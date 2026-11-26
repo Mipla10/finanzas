@@ -94,6 +94,8 @@ la respuesta del núcleo.
 - Cuando abra la app en un dispositivo sin sesión, el sistema deberá
   pedirme la contraseña única de la app (001/RNF-4) antes de mostrar
   cualquier dato.
+- Mientras el aviso de despertar (RF-3) no responda, el botón «Entrar»
+  deberá mostrar «conectando…» y quedar desactivado.
 - Si la contraseña escrita contiene caracteres que no sean ASCII
   imprimibles o espacios (p. ej., «ñ», tildes), entonces el sistema
   deberá rechazarla antes de enviarla y explicar que la contraseña de la
@@ -118,12 +120,20 @@ la respuesta del núcleo.
 ### 4.2 Conexión
 
 **RF-3. Despertar el servidor**
-- Cuando se abra la app, el sistema deberá avisar al núcleo de inmediato
-  con una consulta a `GET /api/v1/health`, para que «despierte» si estaba
-  dormido, mientras yo escribo el monto.
+- En esta spec, **abrir la app** significa abrirla desde cero o que
+  vuelva a primer plano (p. ej., al regresar a ella desde otra app).
+- Cada vez que se abra la app, el sistema deberá:
+  - avisar al núcleo de inmediato con una consulta a
+    `GET /api/v1/health`, para que «despierte» si estaba dormido,
+    mientras yo escribo el monto;
+  - recargar los datos de la pantalla actual (RF-24) y la lista de
+    comercios (RF-11).
 - Mientras esa consulta no responda, el sistema deberá permitirme
   escribir en el formulario, pero mantener «guardar» desactivado y
   mostrar «conectando…».
+- Si la consulta no responde en 90 s, entonces el sistema deberá mostrar
+  «No se pudo conectar con el servidor» y un botón «Reintentar» que la
+  repita, conservando lo escrito.
 - **[revisión]** Un servicio externo gratuito de tareas programadas
   (p. ej., cron-job.org) deberá consultar `GET /api/v1/health` del núcleo
   publicado cada 10 minutos para que no se duerma. Esa ruta es pública y
@@ -148,10 +158,13 @@ la respuesta del núcleo.
   decimales. Por ejemplo, «25000», «25.000» y «$ 25.000» son `2500000`
   centavos; «1.234,56» es `123456`, y «25,5» es `2550` ($ 25,50).
 - El sistema deberá ignorar el signo «$» y todos los espacios.
-- Donde el texto use puntos, el sistema deberá exigir que cada grupo
-  después del primero tenga exactamente tres dígitos. Si no (p. ej.,
-  «25.5» o «1.2345»), entonces deberá rechazarlo como ambiguo y pedirme
-  que lo escriba de nuevo.
+- Donde el texto use puntos, el sistema deberá exigir que el primer grupo
+  tenga de 1 a 3 dígitos y cada grupo siguiente exactamente 3. Si no
+  (p. ej., «25.5», «1.2345» o «1234.567»), entonces deberá rechazarlo
+  como ambiguo y pedirme que lo escriba de nuevo.
+- Si la parte entera empieza por cero y no es exactamente «0» (p. ej.,
+  «05.000» o «007»), entonces el sistema deberá rechazarla. «0,50» sí es
+  válido (`50`).
 - Si el texto lleva el signo «+», termina en coma («25,»), tiene más de
   dos decimales o no es un número, entonces el sistema deberá rechazarlo
   antes de enviarlo.
@@ -209,7 +222,8 @@ la respuesta del núcleo.
   núcleo:
   - de más a menos movimientos vigentes del usuario autenticado que las
     usaron con fecha en los últimos 90 días (contando hoy);
-  - los empates y las categorías sin uso, en orden alfabético.
+  - los empates y las categorías sin uso, en orden alfabético sin
+    distinguir tildes ni mayúsculas.
   Aplica igual a las categorías de gasto y de ingreso (D-4).
 
 **RF-9. Valores por defecto inteligentes**
@@ -238,8 +252,8 @@ la respuesta del núcleo.
 **RF-11. Comercio y nota**
 - El sistema deberá permitir añadir, de forma opcional y sin que estorbe
   al flujo de 3 toques, un comercio y una nota.
-- Cuando se abra la app, el sistema deberá cargar una vez la lista de
-  comercios más usados con el límite máximo que permite el núcleo
+- Cada vez que se abra la app (RF-3), el sistema deberá cargar la lista
+  de comercios más usados con el límite máximo que permite el núcleo
   (001/RF-13), sin cambiar la API.
 - Mientras escriba el comercio, el sistema deberá sugerir los de esa
   lista que coincidan con lo escrito. Los comercios que no estén en esa
@@ -289,7 +303,8 @@ la respuesta del núcleo.
 - El sistema deberá mostrar en una sola pantalla:
   - nombre, tipo, banco padre (si es bolsillo), saldo propio, saldo
     inicial, fecha de inicio y estado;
-  - sus movimientos (el listado de RF-17 filtrado por esa cuenta);
+  - sus movimientos (el listado de RF-17 filtrado por esa cuenta), con
+    filtros propios, independientes de los de la pestaña Movimientos;
   - sus acciones: ajustar (RF-16), renombrar, archivar o desarchivar y
     borrar (RF-21).
 - Donde la cuenta esté archivada, el sistema no deberá ofrecer
@@ -317,13 +332,15 @@ la respuesta del núcleo.
   y tipos, y mostrar u ocultar los anulados.
 - Donde se filtre por un banco, el sistema deberá aclarar en pantalla
   que el filtro no incluye sus bolsillos (001/RF-17).
-- El sistema deberá conservar los filtros elegidos mientras la app siga
-  abierta, aunque cambie de pestaña.
+- El sistema deberá conservar los filtros elegidos en la pestaña
+  Movimientos mientras la app siga abierta, aunque cambie de pestaña.
+- Cuando vuelva a la pestaña Movimientos, el sistema deberá recargar la
+  lista desde el principio, con los filtros conservados (RF-24).
 - El sistema deberá mostrar los totales del conjunto filtrado (ingresos
   con rendimientos por separado, gastos y neto) tal como los devuelve el
   núcleo.
-- El sistema deberá cargar más resultados a medida que avance por la
-  lista, sin recargar los que ya veo.
+- Mientras siga en la lista, el sistema deberá cargar más resultados a
+  medida que avance, sin recargar los que ya veo.
 - El sistema deberá mostrar los anulados marcados como tales y
   distinguir los ajustes, que no suman en los totales.
 - Donde un filtro no tenga resultados, el sistema deberá decirlo y
@@ -433,8 +450,11 @@ la respuesta del núcleo.
   principio 7).
 - El núcleo publicado deberá ejecutarse en modo producción: contraseña
   obligatoria y documentación de la API desactivada (001/RNF-4).
-- El núcleo deberá aceptar peticiones del navegador solo desde la URL de
-  producción de la web y desde `localhost` en desarrollo. Las versiones
+- La web deberá llamar al núcleo directamente, y el núcleo deberá
+  aceptar peticiones del navegador con CORS (una lista de sitios
+  autorizados) solo desde la URL de producción de la web y desde
+  `localhost` en desarrollo. No se usa un proxy de Vercel, para que la IP
+  real del cliente llegue al núcleo (RF-27). Las versiones
   de prueba (*previews*) de Vercel no deberán poder hablar con el núcleo.
   Esta regla se verifica con pruebas automatizadas (CL-29, CL-40).
 - El esquema de la base de datos en producción deberá crearse y
@@ -449,14 +469,25 @@ la respuesta del núcleo.
 
 ### 4.11 Cambios en el núcleo
 
-**RF-27. Límite de intentos fallidos de contraseña**
+**RF-27. Contraseña fuerte y límite de intentos fallidos**
+- La fuerza de la contraseña es la defensa principal y el límite de
+  intentos es una capa extra. Donde el entorno sea producción, el núcleo
+  deberá exigir que `APP_PASSWORD` tenga al menos 16 caracteres; si no,
+  no arranca. En local sigue valiendo el mínimo de 12 (001/RNF-4).
+- El núcleo deberá identificar la IP del cliente con la entrada de
+  `X-Forwarded-For` que agrega el proxy de Render (la de más a la
+  derecha, la confiable), nunca con las entradas que manda el cliente.
 - Si llegan demasiados intentos con contraseña incorrecta desde una
   misma IP (p. ej., 10 en 15 minutos; el plan fija el valor), entonces el
-  núcleo deberá rechazar las siguientes peticiones de esa IP con
-  `429` y un mensaje en español, hasta que pase la ventana de tiempo.
-- El núcleo no deberá contar como fallidas las peticiones con la
-  contraseña correcta.
+  núcleo deberá rechazar **todas** las peticiones de esa IP, incluso con
+  la contraseña correcta, con `429` y un mensaje en español, hasta que
+  pase la ventana de tiempo.
+- Cuando llegue una petición con la contraseña correcta fuera de un
+  bloqueo, el núcleo deberá reiniciar el conteo de fallos de esa IP.
 - `GET /api/v1/health` sigue siendo público y no cuenta para este límite.
+- **Riesgo aceptado (D-7):** en datos móviles muchos celulares comparten
+  la misma IP, así que los fallos de otra persona podrían bloquearme
+  hasta 15 minutos.
 
 **RF-28. Uso de categorías**
 - El núcleo deberá ofrecer, para el usuario autenticado, el orden de sus
@@ -478,7 +509,11 @@ la respuesta del núcleo.
   revisión en mi iPhone 16.
 - **RNF-3. Rendimiento (medición obligatoria):** con el núcleo despierto,
   en mi iPhone 16 con datos móviles 4G, se mide y **debe cumplirse**:
-  - la app abre y el campo de monto tiene el foco en menos de 3 s;
+  - desde abrir la app en frío hasta ver Inicio con sus datos: menos
+    de 3 s;
+  - desde tocar «+» hasta ver el formulario listo para escribir: menos
+    de 1 s, sin contar el toque extra que exija el iPhone para abrir el
+    teclado;
   - tras tocar «guardar», la confirmación aparece en menos de 1 s.
   La espera al despertar el núcleo del plan gratuito queda fuera de esta
   medida; se mitiga con RF-3 y se documenta.
@@ -510,7 +545,8 @@ la respuesta del núcleo.
 - **RNF-10. Aislamiento (test):** la web no añade lecturas ni escrituras
   que se salten el filtro por usuario del núcleo. Cada funcionalidad del
   backend que esta spec añade o cambia (RF-28) incluye su prueba de
-  aislamiento entre dos usuarios (001/RNF-5).
+  aislamiento entre dos usuarios (001/RNF-5). RF-27 queda exento porque
+  no lee ni escribe datos de usuarios.
 - **RNF-11. Preparada para crecer (revisión):** la estructura de
   pantallas y componentes permite añadir el dashboard (003), los usuarios
   (004) y nuevas secciones sin reescribir lo existente.
@@ -531,7 +567,7 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-8 | Toco «guardar» dos veces muy rápido | Se crea un solo movimiento. |
 | CL-9 | Se cae la conexión justo después de tocar «guardar» | Aviso de que no se sabe si se guardó; no reintenta solo; conserva lo escrito. |
 | CL-10 | Abro la app sin internet | Aviso de sin conexión; no deja guardar. |
-| CL-11 | Abro la app con el núcleo dormido | Muestra «conectando…» y me deja escribir; «guardar» queda desactivado hasta que responda el aviso de despertar. |
+| CL-11 | Abro la app con el núcleo dormido | Muestra «conectando…» y me deja escribir; «guardar» (o «Entrar») queda desactivado hasta que responda el aviso de despertar. |
 | CL-12 | La última cuenta usada fue archivada | Propone la primera cuenta activa en el orden del núcleo. |
 | CL-13 | Abro el registro sin tener cuentas | Me invita a crear una cuenta. |
 | CL-14 | Transferencia con origen = destino | La web no lo permite. |
@@ -562,6 +598,14 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-39 | Comercio de longitud máxima y monto cercano al límite técnico a 360 px | El texto se corta con «…»; el monto se ve completo sin romper el diseño. |
 | CL-40 | Una *preview* de Vercel intenta llamar al núcleo publicado | El núcleo no lo permite. |
 | CL-41 | Hay una versión nueva mientras tengo un formulario abierto | La app no se recarga sola; muestra el aviso. |
+| CL-42 | El núcleo no responde al aviso de despertar en 90 s | «No se pudo conectar con el servidor» y botón «Reintentar»; conserva lo escrito. |
+| CL-43 | Escribo «05.000», «007» o «1234.567» | Rechazado. «0,50» se acepta: `50`. |
+| CL-44 | Vuelvo a la app desde otra app | Cuenta como abrirla: aviso de despertar, recarga de la pantalla actual y de los comercios. |
+| CL-45 | Durante un bloqueo por intentos fallidos llega la contraseña correcta desde esa IP | Rechazada con `429` hasta que pase la ventana. |
+| CL-46 | Una petición trae un `X-Forwarded-For` inventado por el cliente | El núcleo usa la entrada que agrega Render, no la inventada. |
+| CL-47 | En producción, `APP_PASSWORD` tiene 15 caracteres | El núcleo no arranca. |
+| CL-48 | Vuelvo a la pestaña Movimientos con filtros puestos | Conserva los filtros y recarga la lista desde el principio. |
+| CL-49 | Filtro los movimientos dentro de la pantalla de una cuenta | No cambian los filtros de la pestaña Movimientos. |
 
 ## 7. Fuera de alcance
 
@@ -628,25 +672,35 @@ La spec 002 está terminada cuando:
   lista de los más usados sin cambiar la API (RF-11), no edita el saldo
   inicial ni la fecha de inicio (RF-21), y «Más» no tiene «datos de la
   app» (RF-23).
+- **D-7** Se acepta que, en datos móviles, una IP compartida con otras
+  personas pueda bloquearme hasta 15 minutos por fallos ajenos (RF-27).
+  La defensa principal es una contraseña de al menos 16 caracteres en
+  producción.
+- **D-8** La web llama al núcleo directamente con CORS; no se usa proxy
+  de Vercel (RF-26), para que el límite de intentos vea la IP real.
 
 ## 10. Cambios en otros documentos y en el núcleo
 
 Aprobados el 2026-11-26:
 
-1. **Núcleo (API):** permitir peticiones del navegador solo desde la URL
-   de producción de la web y desde `localhost` (RF-26). El plan decide si
-   se hace con CORS en el núcleo o con un proxy en Vercel que evita
-   necesitarlo.
+1. **Núcleo (API):** CORS que permite peticiones del navegador solo desde
+   la URL de producción de la web y desde `localhost` (RF-26, D-8).
 2. **Núcleo (API):** un endpoint nuevo con el orden de las categorías por
    uso (RF-28). Lleva sus pruebas, incluida la de aislamiento entre dos
    usuarios (RNF-10).
-3. **Núcleo (API):** límite de intentos fallidos de contraseña por IP,
-   con respuesta `429` y mensaje en español, y su prueba (RF-27).
-4. **AGENTS.md, roadmap:** la 003 pasa a «Dashboard y reportes» (con
+3. **Núcleo (API):** límite de intentos fallidos de contraseña por IP
+   (tomada de `X-Forwarded-For` según RF-27), con respuesta `429` y
+   mensaje en español, y su prueba (RF-27).
+4. **Núcleo (configuración):** en producción, `APP_PASSWORD` exige al
+   menos 16 caracteres (RF-27). Amplía 001/RNF-4 sin editar la spec 001.
+5. **AGENTS.md, roadmap:** la 003 pasa a «Dashboard y reportes» (con
    recomendaciones basadas en reglas simples), la 008 incluye las
    recomendaciones con ML y se añade la 009 (metas de ahorro).
    **Aplicado.**
-5. **AGENTS.md, convención «Dueño»:** la prueba de aislamiento aplica a
+6. **AGENTS.md, convención «Dueño»:** la prueba de aislamiento aplica a
    cada funcionalidad del backend. **Aplicado.**
-6. **Constitución, principio 6:** «cada spec del roadmap», sin rango de
+7. **Constitución, principio 6:** «cada spec del roadmap», sin rango de
    números. **Aplicado.**
+8. **Constitución, principio 1:** en la web, máximo 3 toques además de
+   escribir el monto; un toque que exija el sistema operativo para abrir
+   el teclado no cuenta. **Aplicado.**

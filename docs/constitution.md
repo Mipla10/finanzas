@@ -6,8 +6,10 @@ primero, con su razón.
 
 ## 1. Registrar un gasto toma segundos
 El flujo de registro rápido (web y WhatsApp) es la funcionalidad más
-importante: máximo 3 toques o un mensaje, con valores por defecto
-inteligentes (última cuenta usada, fecha de hoy). Toda decisión de UX se
+importante: en la web, máximo 3 toques además de escribir el monto (un
+toque que exija el sistema operativo para abrir el teclado no cuenta);
+en WhatsApp, un mensaje. Siempre con valores por defecto inteligentes
+(última cuenta usada, fecha de hoy). Toda decisión de UX se
 evalúa contra este flujo. La web es mobile-first y se instala como PWA.
 **Razón:** el proyecto existe porque editar el Excel era tan engorroso que
 dejaba de registrar gastos. Si registrar no es más rápido que no
