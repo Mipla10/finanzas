@@ -26,12 +26,13 @@ Cada spec entrega una versión funcional de punta a punta.
 |------|---------|---------|
 | 001 | Núcleo | Cuentas, movimientos, saldos, categorías. API + BD + tests. Toda entidad con dueño. |
 | 002 | Web | App responsive/PWA: registro rápido, lista de movimientos, saldos. |
-| 003 | Reportes | Gasto por categoría, mes a mes, presupuesto vs. real. |
+| 003 | Dashboard y reportes | Dashboard interactivo: ingresos, gastos, gasto por categoría, promedios, variación mes a mes, ahorro, presupuesto vs. real y recomendaciones. |
 | 004 | Usuarios | Registro de usuarios, autenticación y aislamiento verificado entre usuarios. |
 | 005 | WhatsApp | Agente con LLM y confirmación; número de teléfono ↔ usuario. El backend pasa a Railway. |
 | 006 | Importar | Historial desde mi plantilla de Excel. |
 | 007 | Conciliación | Extractos PDF (Nequi, Lulo), solo para conciliar. |
 | 008 | ML | Sugerencia de categorías e insights. |
+| 009 | Metas | Metas de ahorro (monto, plazo y cuenta) y su avance. Se puede adelantar a cualquier momento después de la 003. |
 
 ## Stack
 - **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 (tipado),
