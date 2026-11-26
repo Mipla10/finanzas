@@ -2,7 +2,7 @@
 
 - **Estado:** Aprobada
 - **Fecha:** 2026-11-26
-- **Roadmap:** segunda versión funcional (002 de 008)
+- **Roadmap:** segunda versión funcional (002 de 009)
 - **Depende de:** spec 001 (núcleo implementado)
 
 ## 1. Contexto y objetivo
@@ -20,7 +20,7 @@ internet**, que me permita llevar mis finanzas desde el celular sin
 volver a usar `/docs`. Al terminar esta spec debo poder:
 
 1. Instalar la app en mi celular y abrirla como cualquier otra app.
-2. Registrar un gasto en **máximo 3 toques**.
+2. Registrar un gasto en **3 toques más escribir el monto**.
 3. Ver de un vistazo cuánto dinero tengo y cuánto he gastado este mes.
 4. Revisar, filtrar, corregir y anular mis movimientos.
 5. Cuadrar el saldo de una cuenta con lo que veo en el banco.
@@ -30,7 +30,7 @@ volver a usar `/docs`. Al terminar esta spec debo poder:
 No es el dashboard de análisis. La visión final incluye una pantalla
 bonita e interactiva con ingresos, gastos, categorías, tablas, promedios,
 variación mes a mes por categoría, ahorro, metas y recomendaciones. Eso
-llega en la spec 003, y las metas de ahorro, en una spec propia (D-3).
+llega en la spec 003, y las metas de ahorro, en la 009 (D-3).
 Esta versión deja una pantalla de inicio simple y una navegación
 **diseñada para que el dashboard se añada después sin rehacerla**.
 
@@ -38,7 +38,7 @@ Esta versión deja una pantalla de inicio simple y una navegación
 
 | Usuario | Descripción |
 |---------|-------------|
-| **Yo (propietario)** | Único usuario en esta versión. Uso la app sobre todo desde el celular, muchas veces de pie o en movimiento, justo después de pagar. |
+| **Yo (propietario)** | Único usuario en esta versión. Uso la app sobre todo desde mi celular (iPhone 16), muchas veces de pie o en movimiento, justo después de pagar. |
 | **Conocidos (futuros)** | Llegan con la spec 004. La web no debe asumir nada que impida tener varios usuarios después (p. ej., datos de un usuario guardados en el dispositivo sin poder borrarse). |
 
 ## 3. Historias de usuario
@@ -76,10 +76,17 @@ Esta versión deja una pantalla de inicio simple y una navegación
 Los criterios de aceptación siguen la notación EARS, igual que la spec
 001. Las referencias a la spec anterior se escriben «001/RF-12».
 
+**Verificación.** Todo RF se verifica con pruebas automatizadas
+(unitarias, de componente o E2E). Las viñetas marcadas **[revisión]**
+se verifican, en cambio, por revisión manual (en mi iPhone 16 cuando
+dependen del celular), porque son subjetivas o no pueden correr en la
+integración continua (RNF-8).
+
 La web **no duplica reglas de negocio**: el núcleo sigue siendo quien
-valida y calcula (saldos, totales, ajustes, advertencias). La web puede
-validar antes de enviar para dar respuestas inmediatas, pero ante
-cualquier diferencia manda la respuesta del núcleo.
+valida y calcula (saldos, totales, ajustes, advertencias, cambios de una
+corrección). La web puede validar el formato antes de enviar para dar
+respuestas inmediatas, pero ante cualquier diferencia o conflicto manda
+la respuesta del núcleo.
 
 ### 4.1 Acceso y sesión
 
@@ -87,35 +94,44 @@ cualquier diferencia manda la respuesta del núcleo.
 - Cuando abra la app en un dispositivo sin sesión, el sistema deberá
   pedirme la contraseña única de la app (001/RNF-4) antes de mostrar
   cualquier dato.
+- Si la contraseña escrita contiene caracteres que no sean ASCII
+  imprimibles o espacios (p. ej., «ñ», tildes), entonces el sistema
+  deberá rechazarla antes de enviarla y explicar que la contraseña de la
+  app no puede contenerlos.
 - Cuando la contraseña sea correcta, el sistema deberá recordarla en ese
   dispositivo y no volver a pedirla hasta que cierre sesión o deje de ser
-  válida.
+  válida. Este riesgo se acepta hasta la spec 004 (D-5).
 - Si la contraseña es incorrecta, entonces el sistema deberá decirlo sin
   revelar nada más y permitirme intentarlo de nuevo.
+- Si el núcleo responde que hubo demasiados intentos fallidos (RF-27),
+  entonces el sistema deberá mostrar su mensaje en español e indicar que
+  espere antes de reintentar.
 - Si el núcleo rechaza la contraseña recordada (p. ej., porque la
   cambié), entonces el sistema deberá olvidarla y volver a pedirla, sin
   perder lo que estaba escribiendo en el formulario abierto.
 
 **RF-2. Cerrar sesión**
 - Cuando cierre sesión, el sistema deberá borrar del dispositivo la
-  contraseña y cualquier dato mío que haya guardado (incluida la última
-  cuenta usada, RF-9).
+  contraseña y cualquier dato mío que haya guardado (incluidas las
+  últimas cuentas usadas, RF-9, y los comercios cargados, RF-11).
 
 ### 4.2 Conexión
 
 **RF-3. Despertar el servidor**
 - Cuando se abra la app, el sistema deberá avisar al núcleo de inmediato
-  para que «despierte» si estaba dormido (el plan gratuito lo apaga tras
-  un rato sin uso), mientras yo escribo el monto.
-- Mientras el núcleo no responda, el sistema deberá mostrar que se está
-  conectando, sin bloquear la escritura del formulario.
-- Un servicio externo gratuito de tareas programadas (p. ej.,
-  cron-job.org) deberá consultar `GET /api/v1/health` del núcleo
-  publicado cada 10 minutos para que no se duerma. Esa ruta es pública
-  y no consulta la base de datos (001/RNF-4), así que el ping no expone
-  datos ni mantiene encendida la base de datos. Las 750 horas gratis al
-  mes de Render alcanzan para un servicio encendido todo el mes (un mes
-  tiene como máximo 744 horas).
+  con una consulta a `GET /api/v1/health`, para que «despierte» si estaba
+  dormido, mientras yo escribo el monto.
+- Mientras esa consulta no responda, el sistema deberá permitirme
+  escribir en el formulario, pero mantener «guardar» desactivado y
+  mostrar «conectando…».
+- **[revisión]** Un servicio externo gratuito de tareas programadas
+  (p. ej., cron-job.org) deberá consultar `GET /api/v1/health` del núcleo
+  publicado cada 10 minutos para que no se duerma. Esa ruta es pública y
+  no consulta la base de datos (001/RNF-4), así que el ping no expone
+  datos ni gasta las horas gratis de Neon. Las 750 horas gratis al mes de
+  Render son por *workspace* y alcanzan para **un solo** servicio
+  encendido todo el mes (un mes tiene como máximo 744 horas); por eso en
+  Render solo va el núcleo.
 
 **RF-4. Sin conexión**
 - Mientras no haya conexión a internet, el sistema deberá mostrar un
@@ -128,19 +144,25 @@ cualquier diferencia manda la respuesta del núcleo.
 
 **RF-5. Escribir montos**
 - El sistema deberá aceptar montos escritos en formato colombiano: punto
-  como separador de miles y coma como separador decimal, con hasta dos
-  decimales. Por ejemplo, «25000», «25.000» y «$ 25.000» son
-  `2500000` centavos, y «1.234,56» es `123456`.
-- El sistema deberá ignorar el signo «$» y los espacios.
-- Si el texto tiene un punto que no va seguido de exactamente tres
-  dígitos (p. ej., «25.5»), entonces el sistema deberá rechazarlo como
-  ambiguo y pedirme que lo escriba de nuevo.
-- Si el monto de un movimiento es cero, negativo, tiene más de dos
-  decimales o no es un número, entonces el sistema deberá rechazarlo antes
-  de enviarlo.
+  como separador de miles y coma como separador decimal, con uno o dos
+  decimales. Por ejemplo, «25000», «25.000» y «$ 25.000» son `2500000`
+  centavos; «1.234,56» es `123456`, y «25,5» es `2550` ($ 25,50).
+- El sistema deberá ignorar el signo «$» y todos los espacios.
+- Donde el texto use puntos, el sistema deberá exigir que cada grupo
+  después del primero tenga exactamente tres dígitos. Si no (p. ej.,
+  «25.5» o «1.2345»), entonces deberá rechazarlo como ambiguo y pedirme
+  que lo escriba de nuevo.
+- Si el texto lleva el signo «+», termina en coma («25,»), tiene más de
+  dos decimales o no es un número, entonces el sistema deberá rechazarlo
+  antes de enviarlo.
+- Si el monto de un movimiento es cero o negativo, entonces el sistema
+  deberá rechazarlo antes de enviarlo.
 - Donde el campo sea un saldo (saldo inicial de una cuenta o saldo real de
-  un ajuste), el sistema deberá aceptar también cero y valores negativos
-  con el signo «-».
+  un ajuste), el sistema deberá:
+  - aceptar también cero y valores negativos;
+  - ofrecer un botón «±» que cambie el signo, porque el teclado numérico
+    del celular no tiene «-»;
+  - aceptar el signo escrito o pegado como «-$ 5.000» o «$ -5.000».
 - El sistema deberá convertir el monto a centavos enteros sin usar
   números decimales con pérdida de precisión (constitución, principio 2).
 - En el celular, el campo de monto deberá abrir el teclado numérico.
@@ -148,43 +170,56 @@ cualquier diferencia manda la respuesta del núcleo.
 **RF-6. Mostrar montos**
 - El sistema deberá mostrar todo monto y saldo en pesos colombianos con
   formato colombiano: «$ 25.000», «$ 1.234,56», «-$ 5.000». Los
-  centavos se muestran solo si son distintos de cero.
-- El sistema deberá distinguir visualmente entradas y salidas (p. ej., un
-  gasto frente a un ingreso) y los saldos negativos.
+  centavos se muestran solo si son distintos de cero, y entonces siempre
+  con dos dígitos («$ 1.234,50»).
+- **[revisión]** El sistema deberá distinguir visualmente entradas y
+  salidas (p. ej., un gasto frente a un ingreso) y los saldos negativos.
+  El signo sí se verifica con pruebas (RNF-9).
 
 **RF-7. Fechas**
-- El sistema deberá proponer como fecha de un movimiento nuevo el día de
-  hoy en Bogotá, y permitir cambiarla con un acceso directo a «ayer» y un
-  selector de fecha.
-- El sistema no deberá permitir elegir fechas futuras.
+- El sistema deberá calcular «hoy» siempre en la zona `America/Bogota`,
+  sin importar la zona horaria del celular.
+- El sistema deberá proponer como fecha de un movimiento nuevo el «hoy»
+  calculado en el momento de abrir el formulario, y recalcularlo cada vez
+  que lo abra.
+- El sistema deberá permitir cambiar la fecha con un acceso directo a
+  «ayer» y un selector de fecha que no ofrezca fechas futuras. El núcleo
+  sigue siendo quien valida las fechas futuras (001/RF-2).
 - El sistema deberá mostrar las fechas en español (p. ej., «hoy», «ayer»,
-  «lun. 23 nov.»).
+  «lun. 23 nov.») y añadir el año solo si no es el año actual
+  («mié. 24 dic. 2025»).
 
 ### 4.4 Registro rápido
 
-**RF-8. Registrar un gasto en 3 toques**
-- El sistema deberá ofrecer, desde cualquier pantalla principal, un botón
-  siempre visible para registrar.
+**RF-8. Registrar un gasto en 3 toques más el monto**
+- El sistema deberá ofrecer en todas las pestañas principales (RF-23) un
+  botón central «+» siempre visible para registrar.
 - Cuando lo toque, el sistema deberá abrir el formulario de gasto con el
-  cursor en el monto y el teclado numérico abierto.
+  cursor en el monto.
 - El sistema deberá permitir guardar un gasto con estos pasos, partiendo
-  de la pantalla de inicio: (1) tocar «registrar», escribir el monto,
-  (2) tocar una categoría y (3) tocar «guardar». Escribir no cuenta como
-  toque; tocar un botón, una opción o un campo sí.
-- El sistema deberá mostrar las categorías de gasto activas como opciones
-  grandes que se tocan directamente, con las que más uso primero.
-- El núcleo deberá calcular ese orden: las categorías se ordenan por
-  cuántos movimientos vigentes las usaron en los últimos 90 días, de
-  más a menos, contando solo los movimientos del usuario autenticado
-  (D-4).
+  de la pantalla de inicio: (1) tocar «+», escribir el monto, (2) tocar
+  una categoría y (3) tocar «guardar». Escribir no cuenta como toque.
+  Tocar un botón, una opción o un campo sí cuenta. Cerrar el teclado no
+  cuenta.
+- **[revisión]** Si el sistema operativo exige un toque extra en el campo
+  para abrir el teclado, se acepta; se comprueba en mi iPhone 16. El
+  conteo de los 3 toques lo verifica la prueba E2E (RNF-1).
+- El sistema deberá mostrar las categorías activas del tipo elegido como
+  opciones grandes que se tocan directamente, en el orden que calcula el
+  núcleo:
+  - de más a menos movimientos vigentes del usuario autenticado que las
+    usaron con fecha en los últimos 90 días (contando hoy);
+  - los empates y las categorías sin uso, en orden alfabético.
+  Aplica igual a las categorías de gasto y de ingreso (D-4).
 
 **RF-9. Valores por defecto inteligentes**
 - El sistema deberá proponer como cuenta la última que usé para ese tipo
-  de movimiento en ese dispositivo; en una transferencia, el último origen
-  y el último destino.
+  de movimiento en un registro nuevo hecho desde ese dispositivo; en una
+  transferencia, el último origen y el último destino. Las correcciones y
+  los registros hechos en otros dispositivos no cuentan.
 - Si no hay una última cuenta o ya no está activa, entonces el sistema
-  deberá proponer la primera cuenta activa y, si no tengo ninguna, invitarme
-  a crear una.
+  deberá proponer la primera cuenta activa en el orden en que la devuelve
+  el núcleo y, si no tengo ninguna, invitarme a crear una.
 - El sistema deberá mostrar la cuenta propuesta y permitir cambiarla con
   un toque antes de guardar.
 
@@ -203,13 +238,20 @@ cualquier diferencia manda la respuesta del núcleo.
 **RF-11. Comercio y nota**
 - El sistema deberá permitir añadir, de forma opcional y sin que estorbe
   al flujo de 3 toques, un comercio y una nota.
-- Mientras escriba el comercio, el sistema deberá sugerir los comercios
-  que ya he usado que coincidan con lo escrito.
+- Cuando se abra la app, el sistema deberá cargar una vez la lista de
+  comercios más usados con el límite máximo que permite el núcleo
+  (001/RF-13), sin cambiar la API.
+- Mientras escriba el comercio, el sistema deberá sugerir los de esa
+  lista que coincidan con lo escrito. Los comercios que no estén en esa
+  lista no se sugieren.
 
 **RF-12. Confirmación, advertencias y doble envío**
 - Cuando el núcleo guarde el movimiento, el sistema deberá confirmarlo de
-  forma breve (monto, categoría o cuentas) y dejarme listo para registrar
-  otro o volver.
+  forma breve (monto, categoría o cuentas) y volver a la pantalla desde
+  la que abrí el registro.
+- El botón «atrás» no deberá volver al formulario de un movimiento ya
+  guardado.
+- **[revisión]** La confirmación es breve y no interrumpe.
 - Cuando el núcleo devuelva advertencias (001/RF-14), el sistema deberá
   mostrarlas junto a la confirmación con la cuenta y su saldo resultante.
 - Mientras un guardado esté en curso, el sistema deberá impedir enviarlo
@@ -225,14 +267,14 @@ cualquier diferencia manda la respuesta del núcleo.
 **RF-13. Pantalla de inicio**
 - Cuando abra la app con sesión, el sistema deberá mostrar:
   - el saldo total (001/RF-16);
-  - el gasto, el ingreso y el neto del mes en curso, con los mismos
-    totales del listado (001/RF-17);
-  - mis últimos movimientos, con acceso al listado completo.
+  - el gasto, el ingreso y el neto del mes en curso (en Bogotá), tal como
+    los devuelve el núcleo para ese rango (001/RF-17);
+  - mis últimos 10 movimientos, con acceso al listado completo.
 - El sistema deberá permitir actualizar los datos de la pantalla
   manualmente.
 - Esta pantalla será la que crezca hasta el dashboard de la spec 003.
 
-### 4.6 Saldos y ajuste
+### 4.6 Cuentas, saldos y ajuste
 
 **RF-14. Saldos**
 - El sistema deberá mostrar el saldo propio de cada cuenta, el subtotal
@@ -240,23 +282,29 @@ cualquier diferencia manda la respuesta del núcleo.
   y el total general, tal como los devuelve el núcleo (001/RF-16).
 - El sistema deberá mostrar las cuentas archivadas con saldo distinto de
   cero, marcadas como archivadas.
-- Cuando toque una cuenta, el sistema deberá llevarme a sus movimientos
-  (filtro por esa cuenta, RF-17) y a sus acciones (ajustar, editar,
-  archivar).
+- Cuando toque una cuenta, el sistema deberá abrir su pantalla de cuenta
+  (RF-15).
 
-**RF-15. Ver una cuenta**
-- El sistema deberá mostrar de cada cuenta su nombre, tipo, banco padre
-  (si es bolsillo), saldo propio, saldo inicial, fecha de inicio y estado.
+**RF-15. Pantalla de cuenta**
+- El sistema deberá mostrar en una sola pantalla:
+  - nombre, tipo, banco padre (si es bolsillo), saldo propio, saldo
+    inicial, fecha de inicio y estado;
+  - sus movimientos (el listado de RF-17 filtrado por esa cuenta);
+  - sus acciones: ajustar (RF-16), renombrar, archivar o desarchivar y
+    borrar (RF-21).
+- Donde la cuenta esté archivada, el sistema no deberá ofrecer
+  «ajustar».
 
 **RF-16. Ajustar al saldo real**
 - Cuando elija ajustar una cuenta, el sistema deberá mostrarme su saldo
-  actual propio y pedirme el saldo real que veo en el banco.
+  actual propio como referencia y pedirme el saldo real que veo en el
+  banco.
 - Donde la cuenta sea un banco con bolsillos, el sistema deberá aclarar
   que se compara solo el saldo propio, sin los bolsillos (001/RF-12).
-- Antes de confirmar, el sistema deberá mostrar la diferencia y si será
-  un ajuste de entrada o de salida.
-- Cuando el núcleo informe que la cuenta ya cuadra, el sistema deberá
-  decirlo sin crear nada.
+- El sistema no deberá calcular la diferencia. Cuando confirme, deberá
+  enviar el saldo real y mostrar el resultado del núcleo: el ajuste
+  creado (monto y si fue de entrada o de salida, con sus advertencias) o
+  que la cuenta ya cuadra.
 
 ### 4.7 Movimientos
 
@@ -267,6 +315,10 @@ cualquier diferencia manda la respuesta del núcleo.
 - El sistema deberá permitir filtrar por rango de fechas (con atajos
   «este mes», «mes pasado» y un rango personalizado), cuentas, categorías
   y tipos, y mostrar u ocultar los anulados.
+- Donde se filtre por un banco, el sistema deberá aclarar en pantalla
+  que el filtro no incluye sus bolsillos (001/RF-17).
+- El sistema deberá conservar los filtros elegidos mientras la app siga
+  abierta, aunque cambie de pestaña.
 - El sistema deberá mostrar los totales del conjunto filtrado (ingresos
   con rendimientos por separado, gastos y neto) tal como los devuelve el
   núcleo.
@@ -293,8 +345,9 @@ cualquier diferencia manda la respuesta del núcleo.
 - El sistema deberá mostrar como opciones la cuenta y la categoría que
   el movimiento ya tiene aunque estén archivadas, marcadas así, y solo
   cuentas y categorías activas como opciones nuevas (001/RF-19).
-- Si la corrección no cambia nada, entonces el sistema deberá decirlo
-  sin enviarla como cambio.
+- El sistema no deberá detectar por su cuenta si la corrección cambia
+  algo: deberá enviarla y mostrar lo que responda el núcleo, también
+  cuando no haya cambios (001/RF-19).
 
 **RF-20. Anular**
 - Cuando elija anular un movimiento, el sistema deberá pedirme
@@ -303,16 +356,16 @@ cualquier diferencia manda la respuesta del núcleo.
 - El sistema no deberá ofrecer anular un movimiento ya anulado ni ninguna
   forma de borrar un movimiento.
 
-### 4.8 Cuentas y categorías
+### 4.8 Administrar cuentas y categorías
 
 **RF-21. Administrar cuentas**
 - El sistema deberá permitir crear una cuenta con nombre, tipo, saldo
   inicial y fecha de inicio (por defecto, hoy), y elegir el banco padre
   solo cuando el tipo sea bolsillo, entre los bancos activos.
-- El sistema deberá permitir renombrar una cuenta y, solo si no tiene
-  movimientos, editar su saldo inicial y su fecha de inicio. Si los tiene,
-  deberá explicarme que el saldo se corrige con un ajuste y ofrecerme
-  hacerlo.
+- El sistema deberá permitir renombrar una cuenta.
+- El sistema no deberá permitir editar el saldo inicial ni la fecha de
+  inicio. Para corregir un saldo, deberá ofrecerme hacer un ajuste
+  (RF-16).
 - El sistema deberá permitir archivar, desarchivar y borrar cuentas,
   mostrando el motivo en español cuando el núcleo lo rechace (p. ej., qué
   bolsillos archivar primero).
@@ -329,71 +382,106 @@ cualquier diferencia manda la respuesta del núcleo.
 ### 4.9 Navegación, mensajes e instalación
 
 **RF-23. Navegación preparada para crecer**
-- El sistema deberá tener una navegación principal siempre a mano en el
-  celular, con acceso directo a: Inicio, Movimientos, Registrar, Cuentas
-  (saldos) y Más (categorías, cerrar sesión y datos de la app).
-- La navegación deberá admitir una sección nueva (Reportes, spec 003) sin
-  reorganizar las existentes.
-- Cuando use la app en una pantalla ancha (computador), el sistema deberá
-  seguir siendo usable, aunque el diseño esté pensado para el celular.
-- El botón «atrás» del celular deberá volver a la pantalla anterior
-  dentro de la app.
+- El sistema deberá tener una barra de navegación inferior siempre
+  visible con cuatro pestañas principales (Inicio, Movimientos, Cuentas
+  y Más) y un botón central «+» para registrar (RF-8).
+- La pestaña «Más» deberá contener solo: categorías, la versión de la app
+  y cerrar sesión.
+- En la spec 003, Reportes deberá poder entrar como quinta pestaña sin
+  cambiar las cuatro existentes. **[revisión]**
+- **[revisión]** Cuando use la app en una pantalla ancha (computador), el
+  sistema deberá seguir siendo usable, aunque el diseño esté pensado para
+  el celular.
+- El botón o gesto «atrás» del celular deberá volver a la pantalla
+  anterior dentro de la app.
 - El sistema deberá mostrarse en tema claro u oscuro según el tema del
   sistema del dispositivo, y cambiar si este cambia (D-1).
 
-**RF-24. Mensajes y estados**
+**RF-24. Datos, mensajes y estados**
+- Cuando abra una pantalla, el sistema deberá volver a pedir sus datos al
+  núcleo, para no mostrar datos viejos de otra sesión o de otro
+  dispositivo. Ante cualquier conflicto, manda la respuesta del núcleo.
 - El sistema deberá mostrar en español los mensajes de error que
   devuelve el núcleo, junto al campo que falló cuando el núcleo lo indique.
 - Si el error no viene del núcleo (sin conexión, servidor caído, error
-  inesperado), entonces el sistema deberá mostrar un mensaje en español
-  que diga qué pasó y qué puedo hacer.
+  inesperado), entonces el sistema deberá mostrar un mensaje en español.
+  **[revisión]** El mensaje dice qué pasó y qué puedo hacer.
 - Mientras se cargan datos, el sistema deberá indicarlo, y cuando no haya
   datos (sin cuentas, sin movimientos), deberá explicarlo y sugerir el
   siguiente paso.
+- El sistema deberá cortar con «…» los textos que no quepan (nombres,
+  comercios, notas) y mostrar montos hasta el límite técnico (001/RF-1)
+  sin romper el diseño a 360 px de ancho.
 
-**RF-25. Instalación como PWA**
-- El sistema deberá poder instalarse en la pantalla de inicio del celular
-  (Android con Chrome e iPhone con Safari), con nombre, ícono propio y
-  abriéndose a pantalla completa, sin la barra del navegador.
-- Cuando haya una versión nueva publicada, el sistema deberá usarla la
-  siguiente vez que abra la app, sin que tenga que reinstalarla.
+**RF-25. Instalación y versiones nuevas**
+- **[revisión]** El sistema deberá poder instalarse en la pantalla de
+  inicio del celular (Safari en iPhone y Chrome en Android), con nombre e
+  ícono propios, y abrirse a pantalla completa, sin la barra del
+  navegador.
+- Cuando haya una versión nueva publicada mientras uso la app, el sistema
+  deberá mostrar un aviso y actualizarse solo cuando toque ese aviso.
+- El sistema nunca deberá recargarse solo con un formulario abierto.
+- **[revisión]** Cuando abra la app desde cero, el sistema deberá usar la
+  última versión publicada, sin que tenga que reinstalarla.
 
 ### 4.10 Publicación
 
-**RF-26. App publicada**
+**RF-26. App publicada** **[revisión]**, salvo lo indicado
 - El sistema deberá estar publicado en internet con HTTPS: la web en
-  Vercel, el núcleo en Render y la base de datos en Neon, todos en plan
-  gratuito (constitución, principio 7).
+  Vercel, el núcleo en Render (único servicio en esa cuenta, RF-3) y la
+  base de datos en Neon, todos en plan gratuito (constitución,
+  principio 7).
 - El núcleo publicado deberá ejecutarse en modo producción: contraseña
   obligatoria y documentación de la API desactivada (001/RNF-4).
-- El núcleo deberá aceptar peticiones del navegador solo desde la web
-  publicada (y desde la web local en desarrollo), no desde cualquier
-  sitio.
+- El núcleo deberá aceptar peticiones del navegador solo desde la URL de
+  producción de la web y desde `localhost` en desarrollo. Las versiones
+  de prueba (*previews*) de Vercel no deberán poder hablar con el núcleo.
+  Esta regla se verifica con pruebas automatizadas (CL-29, CL-40).
 - El esquema de la base de datos en producción deberá crearse y
   actualizarse con las migraciones de Alembic, nunca a mano.
 - Los secretos (contraseña, conexión a la base de datos) deberán
   configurarse en los paneles de cada proveedor, nunca en git.
 - Publicar una versión nueva deberá ser reproducible siguiendo una guía
   escrita en el repositorio. La guía incluye cómo configurar el ping
-  externo de RF-3 y por qué las 750 horas gratis de Render alcanzan para
-  todo el mes.
+  externo de RF-3, por qué las 750 horas de Render (por *workspace*)
+  alcanzan solo para un servicio todo el mes, y el riesgo aceptado de
+  guardar la contraseña en el dispositivo (D-5).
+
+### 4.11 Cambios en el núcleo
+
+**RF-27. Límite de intentos fallidos de contraseña**
+- Si llegan demasiados intentos con contraseña incorrecta desde una
+  misma IP (p. ej., 10 en 15 minutos; el plan fija el valor), entonces el
+  núcleo deberá rechazar las siguientes peticiones de esa IP con
+  `429` y un mensaje en español, hasta que pase la ventana de tiempo.
+- El núcleo no deberá contar como fallidas las peticiones con la
+  contraseña correcta.
+- `GET /api/v1/health` sigue siendo público y no cuenta para este límite.
+
+**RF-28. Uso de categorías**
+- El núcleo deberá ofrecer, para el usuario autenticado, el orden de sus
+  categorías activas según RF-8 (uso en los últimos 90 días y luego orden
+  alfabético), por clase (gasto o ingreso).
+- El cálculo deberá contar solo movimientos vigentes del usuario
+  autenticado, nunca de otros usuarios.
 
 ## 5. Requisitos no funcionales
 
 - **RNF-1. Rapidez de registro (test E2E):** una prueba de punta a punta
-  registra un gasto desde la pantalla de inicio en 3 toques o menos
-  (RF-8) y comprueba que aparece en el listado y que el saldo cambió.
+  registra un gasto desde la pantalla de inicio con 3 toques más escribir
+  el monto (RF-8), y comprueba que aparece en el listado y que el saldo
+  cambió.
 - **RNF-2. Mobile-first (test y revisión):** todas las pantallas se usan
   sin desplazamiento horizontal desde 360 px de ancho, con zonas táctiles
-  de al menos 44 × 44 px. Funciona en las versiones recientes de Chrome
-  (Android) y Safari (iOS).
-- **RNF-3. Rendimiento (medición):** con el núcleo despierto, en un
-  celular de gama media con 4G:
-  - la app abre y el formulario de registro es usable en menos de 3 s;
+  de al menos 44 × 44 px (test). Funciona en las dos últimas versiones
+  mayores de Chrome y Safari (test en los motores que las emulan), con
+  revisión en mi iPhone 16.
+- **RNF-3. Rendimiento (medición obligatoria):** con el núcleo despierto,
+  en mi iPhone 16 con datos móviles 4G, se mide y **debe cumplirse**:
+  - la app abre y el campo de monto tiene el foco en menos de 3 s;
   - tras tocar «guardar», la confirmación aparece en menos de 1 s.
-  La espera al despertar el núcleo del plan gratuito (puede superar los
-  30 s) queda fuera de esta medida, pero se mitiga con RF-3 (ping
-  externo y aviso al abrir) y se documenta.
+  La espera al despertar el núcleo del plan gratuito queda fuera de esta
+  medida; se mitiga con RF-3 y se documenta.
 - **RNF-4. Dinero exacto (test):** la conversión de texto a centavos y de
   centavos a pesos se prueba con pruebas unitarias que cubren todos los
   casos de RF-5 y RF-6 y los casos límite de la sección 6. Ningún cálculo
@@ -403,6 +491,7 @@ cualquier diferencia manda la respuesta del núcleo.
   - la contraseña nunca viaja en la URL ni se escribe en registros;
   - el núcleo rechaza peticiones de navegador desde orígenes no
     permitidos (RF-26);
+  - el núcleo limita los intentos fallidos de contraseña (RF-27);
   - ninguna página de la web muestra datos sin una sesión válida.
 - **RNF-6. Datos sintéticos (revisión):** las pruebas, capturas y demos
   usan datos inventados. Los datos reales viven solo en la base de datos
@@ -410,17 +499,18 @@ cualquier diferencia manda la respuesta del núcleo.
 - **RNF-7. Idioma y formato (test):** toda la interfaz está en español,
   con montos y fechas en formato colombiano.
 - **RNF-8. Verificabilidad (test):** cada RF tiene al menos una prueba
-  automatizada (unitaria, de componente o E2E), salvo los marcados «por
-  revisión». La fecha de «hoy» se puede fijar en las pruebas. La
-  integración continua ejecuta lint, pruebas y compilación de la web
-  además de lo del backend, y la cobertura del backend sigue ≥ 90 %.
-- **RNF-9. Accesibilidad básica (test y revisión):** cada campo tiene su
-  etiqueta, el contraste del texto cumple WCAG AA y la información no se
+  automatizada, salvo las viñetas marcadas **[revisión]** (sección 4).
+  La fecha de «hoy» se puede fijar en las pruebas. La integración
+  continua ejecuta lint, pruebas y compilación de la web además de lo del
+  backend, y la cobertura del backend sigue ≥ 90 %.
+- **RNF-9. Accesibilidad básica (test):** cada campo tiene su etiqueta;
+  el contraste del texto cumple WCAG AA, medido con una herramienta
+  automática en los temas claro y oscuro; y la información no se
   transmite solo con color (p. ej., un gasto lleva signo, no solo rojo).
 - **RNF-10. Aislamiento (test):** la web no añade lecturas ni escrituras
-  que se salten el filtro por usuario del núcleo. Si esta spec añade o
-  cambia un endpoint, este incluye su prueba de aislamiento entre dos
-  usuarios (001/RNF-5).
+  que se salten el filtro por usuario del núcleo. Cada funcionalidad del
+  backend que esta spec añade o cambia (RF-28) incluye su prueba de
+  aislamiento entre dos usuarios (001/RNF-5).
 - **RNF-11. Preparada para crecer (revisión):** la estructura de
   pantallas y componentes permite añadir el dashboard (003), los usuarios
   (004) y nuevas secciones sin reescribir lo existente.
@@ -431,18 +521,18 @@ Montos en centavos: `2500000` = $ 25.000.
 
 | # | Caso | Comportamiento esperado |
 |---|------|------------------------|
-| CL-1 | Escribo «25000», «25.000» o «$ 25.000» | `2500000`. |
+| CL-1 | Escribo «25000», «25.000», «$ 25.000» o «25 000» | `2500000`. |
 | CL-2 | Escribo «1.234,56» | `123456`. |
-| CL-3 | Escribo «25.5» | Rechazado como ambiguo; pide escribirlo de nuevo. |
+| CL-3 | Escribo «25.5» o «1.2345» | Rechazado como ambiguo; pide escribirlo de nuevo. |
 | CL-4 | Escribo «25,555» (tres decimales) | Rechazado. |
 | CL-5 | Escribo «0», «-5.000» o «abc» como monto de un gasto | Rechazado antes de enviar. |
-| CL-6 | Escribo «-5.000» como saldo real de un ajuste | Aceptado: `-500000`. |
+| CL-6 | En un saldo real: «5.000» y toco «±», o escribo «-$ 5.000» o «$ -5.000» | Aceptado: `-500000`. |
 | CL-7 | Monto que supera el límite técnico (001/RF-1) | Rechazado con mensaje en español. |
 | CL-8 | Toco «guardar» dos veces muy rápido | Se crea un solo movimiento. |
 | CL-9 | Se cae la conexión justo después de tocar «guardar» | Aviso de que no se sabe si se guardó; no reintenta solo; conserva lo escrito. |
 | CL-10 | Abro la app sin internet | Aviso de sin conexión; no deja guardar. |
-| CL-11 | Abro la app con el núcleo dormido | Muestra «conectando…», me deja escribir el monto y guarda cuando el núcleo responde. |
-| CL-12 | La última cuenta usada fue archivada | Propone la primera cuenta activa. |
+| CL-11 | Abro la app con el núcleo dormido | Muestra «conectando…» y me deja escribir; «guardar» queda desactivado hasta que responda el aviso de despertar. |
+| CL-12 | La última cuenta usada fue archivada | Propone la primera cuenta activa en el orden del núcleo. |
 | CL-13 | Abro el registro sin tener cuentas | Me invita a crear una cuenta. |
 | CL-14 | Transferencia con origen = destino | La web no lo permite. |
 | CL-15 | Gasto que deja la cuenta en negativo | Se guarda y muestra la advertencia con el saldo resultante. |
@@ -452,22 +542,35 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-19 | Abro un ajuste o un anulado | No aparece la opción de corregir; el ajuste sí puede anularse. |
 | CL-20 | Corrijo un gasto con categoría archivada sin cambiarla | Se permite; la categoría aparece marcada como archivada. |
 | CL-21 | Ajuste de Lulo con bolsillos | Compara solo el saldo propio; la pantalla lo aclara. |
-| CL-22 | Ajuste cuando el saldo real coincide | Informa que la cuenta cuadra; no crea nada. |
+| CL-22 | Ajuste cuando el saldo real coincide | Muestra que la cuenta cuadra, según el núcleo; no crea nada. |
 | CL-23 | Archivar Lulo con bolsillos activos | Muestra el rechazo del núcleo indicando qué bolsillos archivar primero. |
 | CL-24 | Borrar una categoría ya usada | Muestra por qué no se puede y sugiere archivarla. |
 | CL-25 | Cambié la contraseña en el servidor | La app la olvida, la pide de nuevo y conserva el formulario abierto. |
-| CL-26 | Cierro sesión | Se borran la contraseña y la última cuenta usada del dispositivo. |
+| CL-26 | Cierro sesión | Se borran del dispositivo la contraseña, las últimas cuentas usadas y los comercios cargados. |
 | CL-27 | Filtro sin resultados | Lo dice y ofrece quitar los filtros. |
-| CL-28 | Publico una versión nueva | Al reabrir la app instalada se usa la nueva. |
+| CL-28 | Publico una versión nueva **[revisión]** | Con la app abierta aparece un aviso; al tocarlo se actualiza. Al abrirla desde cero se usa la nueva. |
 | CL-29 | Una página externa intenta llamar al núcleo publicado desde el navegador | El núcleo no lo permite. |
+| CL-30 | Escribo «25,5» | `2550` ($ 25,50). |
+| CL-31 | Escribo «+5.000» o «25,» | Rechazado. |
+| CL-32 | Escribo «-$ 5.000» en el monto de un gasto | Rechazado (el signo solo vale en saldos). |
+| CL-33 | Escribo una contraseña con «ñ», tildes o espacios | Rechazada antes de enviarla, con explicación. |
+| CL-34 | 11.º intento fallido de contraseña desde la misma IP en 15 min | El núcleo responde `429`; la app muestra el mensaje y pide esperar. |
+| CL-35 | El celular está en otra zona horaria y en Bogotá ya es otro día | La fecha propuesta es el «hoy» de Bogotá. |
+| CL-36 | Abro el formulario a las 11:59 p. m. y guardo a las 12:01 a. m. | Se guarda con la fecha propuesta al abrir (ayer); la próxima vez que abra el formulario propone el día nuevo. |
+| CL-37 | Toco «atrás» después de guardar un movimiento | No vuelve al formulario guardado. |
+| CL-38 | Abro una cuenta archivada con saldo distinto de cero | No aparece «ajustar». |
+| CL-39 | Comercio de longitud máxima y monto cercano al límite técnico a 360 px | El texto se corta con «…»; el monto se ve completo sin romper el diseño. |
+| CL-40 | Una *preview* de Vercel intenta llamar al núcleo publicado | El núcleo no lo permite. |
+| CL-41 | Hay una versión nueva mientras tengo un formulario abierto | La app no se recarga sola; muestra el aviso. |
 
 ## 7. Fuera de alcance
 
 - **Dashboard y análisis (003):** gráficos, tablas de análisis,
   promedios, variación mes a mes por categoría, ahorro, presupuesto vs.
-  real y saldo a una fecha pasada.
-- **Metas de ahorro:** spec propia después de la 003 (D-3).
-- **Recomendaciones:** spec 003; las que usan ML, en la 008.
+  real, saldo a una fecha pasada y recomendaciones basadas en reglas
+  simples (p. ej., «este mes gastaste 30 % más en Alimentación»).
+- **Recomendaciones con ML:** spec 008.
+- **Metas de ahorro:** spec 009 (D-3).
 - **Sin conexión:** registrar sin internet y sincronizar después. La app
   requiere conexión (puede añadirse en una spec futura).
 - **Usuarios (004):** registro, inicio de sesión por usuario,
@@ -475,24 +578,28 @@ Montos en centavos: `2500000` = $ 25.000.
 - **Otras specs:** WhatsApp (005), importar el Excel (006), conciliación
   (007) y sugerencias de categoría (008).
 - **Interfaz:** notificaciones, atajos de monto como «25k», desbloqueo
-  con huella, otros idiomas, exportar datos y elegir el orden de las
-  cuentas a mano.
-- **Núcleo:** cambios de reglas de negocio. Si la web necesita un cambio
-  en la API, se propone primero en esta spec (sección 10).
+  con huella, otros idiomas, exportar datos, elegir el orden de las
+  cuentas a mano, editar el saldo inicial o la fecha de inicio de una
+  cuenta (se usa un ajuste), ver la diferencia de un ajuste antes de
+  confirmarlo, detectar en la web una corrección sin cambios, y buscar
+  comercios fuera de los más usados.
+- **Núcleo:** cambios de reglas de negocio. Los únicos cambios en la API
+  son los de la sección 4.11 y la sección 10.
 
 ## 8. Criterios de finalización
 
 La spec 002 está terminada cuando:
 
-1. Cada RF (RF-1 a RF-26) tiene pruebas automatizadas que pasan o, donde
-   se indica, revisión, y cada caso límite de la sección 6 está cubierto
-   por al menos una.
+1. Cada RF (RF-1 a RF-28) tiene pruebas automatizadas que pasan, salvo
+   las viñetas **[revisión]**, que están revisadas; y cada caso límite de
+   la sección 6 está cubierto por al menos una prueba o revisión.
 2. La prueba E2E del registro rápido pasa (RNF-1).
 3. La integración continua corre lint, pruebas y compilación de la web y
    del backend, en verde; la cobertura del backend sigue ≥ 90 %.
-4. La app está publicada (RF-26): la instalo en mi celular, inicio
-   sesión, creo mis cuentas reales y registro un gasto real en 3 toques.
-5. RNF-3 se mide en mi celular y se anota el resultado.
+4. La app está publicada (RF-26): la instalo en mi iPhone 16, inicio
+   sesión, creo mis cuentas reales y registro un gasto real en 3 toques
+   más el monto.
+5. RNF-3 se mide en mi iPhone 16 y cumple ambos umbrales.
 6. Por revisión: no hay datos reales en el repositorio, la documentación
    de la API está desactivada en producción y existe la guía de
    publicación.
@@ -504,21 +611,42 @@ La spec 002 está terminada cuando:
   mitigaciones: avisar al núcleo al abrir la app y un ping externo cada
   10 minutos a `/api/v1/health` (RF-3). Se revisa en la 005, cuando el
   núcleo pase a Railway.
-- **D-3** Las metas de ahorro van en una spec propia después de la 003,
-  que pasa a llamarse «Dashboard y reportes» (roadmap de `AGENTS.md`).
+- **D-3** Las metas de ahorro van en la spec 009. La 003 pasa a llamarse
+  «Dashboard y reportes» (roadmap de `AGENTS.md`).
 - **D-4** El núcleo calcula el orden de las categorías por uso en los
   últimos 90 días, con un endpoint nuevo y su prueba de aislamiento
-  (RF-8, RNF-10).
+  (RF-8, RF-28, RNF-10).
+- **D-5** Guardar la contraseña en el dispositivo se acepta hasta la spec
+  004. **Riesgo aceptado:** quien tenga mi celular desbloqueado, o un
+  código malicioso que logre ejecutarse en la web, podría leerla y ver o
+  modificar todos los datos. Se mitiga con HTTPS, el límite de intentos
+  (RF-27) y cerrar sesión borra la contraseña (RF-2). Desaparece en la
+  004, con cuentas de usuario.
+- **D-6** Recortes del QA de clarificación (2026-11-26): la web no
+  muestra la diferencia del ajuste antes de confirmarlo (RF-16), no
+  detecta correcciones sin cambios (RF-19), sugiere comercios solo de la
+  lista de los más usados sin cambiar la API (RF-11), no edita el saldo
+  inicial ni la fecha de inicio (RF-21), y «Más» no tiene «datos de la
+  app» (RF-23).
 
-## 10. Cambios en otros documentos
+## 10. Cambios en otros documentos y en el núcleo
 
 Aprobados el 2026-11-26:
 
-1. **Núcleo (API):** permitir peticiones del navegador desde el origen
-   de la web (RF-26). El plan decide si se hace con CORS en el núcleo o
-   con un proxy en Vercel que evita necesitarlo.
-2. **Núcleo (API):** un endpoint nuevo con el uso de cada categoría en
-   los últimos 90 días (D-4). Lleva sus pruebas, incluida la de
-   aislamiento entre dos usuarios (RNF-10).
-3. **AGENTS.md, roadmap:** la 003 pasa a «Dashboard y reportes» y se
-   añade la spec de metas de ahorro (D-3). **Aplicado.**
+1. **Núcleo (API):** permitir peticiones del navegador solo desde la URL
+   de producción de la web y desde `localhost` (RF-26). El plan decide si
+   se hace con CORS en el núcleo o con un proxy en Vercel que evita
+   necesitarlo.
+2. **Núcleo (API):** un endpoint nuevo con el orden de las categorías por
+   uso (RF-28). Lleva sus pruebas, incluida la de aislamiento entre dos
+   usuarios (RNF-10).
+3. **Núcleo (API):** límite de intentos fallidos de contraseña por IP,
+   con respuesta `429` y mensaje en español, y su prueba (RF-27).
+4. **AGENTS.md, roadmap:** la 003 pasa a «Dashboard y reportes» (con
+   recomendaciones basadas en reglas simples), la 008 incluye las
+   recomendaciones con ML y se añade la 009 (metas de ahorro).
+   **Aplicado.**
+5. **AGENTS.md, convención «Dueño»:** la prueba de aislamiento aplica a
+   cada funcionalidad del backend. **Aplicado.**
+6. **Constitución, principio 6:** «cada spec del roadmap», sin rango de
+   números. **Aplicado.**

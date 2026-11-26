@@ -67,8 +67,8 @@ además demuestran rigor en un portafolio de ciencia de datos.
 
 ## 6. Spec primero, una versión funcional a la vez
 Nada se implementa sin una spec aprobada en `specs/`. Cada spec del
-roadmap (001–008) entrega una versión usable de punta a punta antes de
-empezar la siguiente. Si el código necesita algo que la spec no dice, se
+roadmap entrega una versión usable de punta a punta antes de empezar la
+siguiente. Si el código necesita algo que la spec no dice, se
 actualiza primero la spec.
 **Razón:** SDD evita construir de más y deja documentado el porqué de cada
 decisión. Las versiones incrementales me dan una app útil desde la 002, no
