@@ -93,7 +93,7 @@ en el chat.
     computador.
   - **Commit:** `feat(002): T3 exigir contraseña de 16 caracteres en producción`
 
-- [ ] **T4 · Middleware de CORS**
+- [x] **T4 · Middleware de CORS**
   - **Cubre:** RF-26, RNF-5, CL-29, CL-40 · Plan §5.1
   - **Depende de:** T2
   - **Tests primero:** `tests/integration/test_cors_api.py`:

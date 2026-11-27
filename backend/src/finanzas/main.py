@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from finanzas import __version__
@@ -64,6 +65,16 @@ def create_app(
     )
     app.state.settings = settings
     install_error_handlers(app)
+    # Solo la web propia puede llamar desde un navegador (plan 002 §5.1).
+    # No reemplaza la contraseña: curl llama igual.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,  # lista exacta; sin regex
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+        allow_credentials=False,  # la contraseña va en una cabecera, no en cookies
+        max_age=600,  # el navegador recuerda el permiso 10 min
+    )
 
     # Público: solo /health.
     app.include_router(health.router, prefix=API_PREFIX, responses=error_responses(500))
