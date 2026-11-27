@@ -176,7 +176,7 @@ en el chat.
     sin que las tildes ni las mayúsculas cambien el orden.
   - **Commit:** `feat(002): T8 clave de orden alfabético`
 
-- [ ] **T9 · Servicio de uso de categorías**
+- [x] **T9 · Servicio de uso de categorías**
   - **Cubre:** RF-28 · Plan §5.3
   - **Depende de:** T8
   - **Tests primero:** `tests/integration/test_category_usage_service.py`:
