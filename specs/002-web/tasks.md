@@ -111,7 +111,7 @@ en el chat.
     hablarte?», y el núcleo solo dice que sí a tu web.
   - **Commit:** `feat(002): T4 cors solo para la web propia`
 
-- [ ] **T5 · IP del cliente desde `X-Forwarded-For`**
+- [x] **T5 · IP del cliente desde `X-Forwarded-For`**
   - **Cubre:** RF-27, CL-46 · Plan §5.2 (`client_ip`), R-1
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_client_ip.py`:
