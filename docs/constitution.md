@@ -62,7 +62,9 @@ Cada comportamiento nuevo empieza con un test que falla (TDD). El dominio
 (saldos, transferencias, validaciones) se prueba con tests unitarios puros
 y la API con tests de integración contra PostgreSQL. La cobertura del
 backend debe ser ≥ 90 %. El flujo de registro rápido tiene al menos un
-test E2E. CI corre lint y tests en cada push.
+test E2E. CI corre lint y tests en cada push. Como la rama `main` se
+publica automáticamente, solo recibe cambios fusionados con la CI en
+verde.
 **Razón:** un bug de dinero es silencioso: la app sigue funcionando y
 mostrando números equivocados. Los tests son la única red de seguridad, y
 además demuestran rigor en un portafolio de ciencia de datos.
