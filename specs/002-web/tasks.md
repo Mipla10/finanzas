@@ -125,7 +125,7 @@ en el chat.
     Render y no la que podría inventar quien envía la petición.
   - **Commit:** `feat(002): T5 obtener la ip real del cliente`
 
-- [ ] **T6 · Lógica pura del límite de intentos**
+- [x] **T6 · Lógica pura del límite de intentos**
   - **Cubre:** RF-27 · Plan §5.2 (`domain/login_throttle.py`)
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_login_throttle.py`, con el tiempo
