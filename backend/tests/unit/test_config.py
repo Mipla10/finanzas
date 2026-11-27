@@ -190,3 +190,40 @@ def test_production_accepts_a_vercel_https_origin(
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("CORS_ORIGINS", VERCEL_ORIGIN)
     assert load().cors_origins == [VERCEL_ORIGIN]
+
+
+# --- 002 T3: contraseña de 16+ caracteres en producción (RF-27, plan 002 §5.2) ---
+
+
+def test_s002_cl_47_short_password_in_production(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CL-47: en producción, 15 caracteres no arranca y 16 sí."""
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CORS_ORIGINS", VERCEL_ORIGIN)
+    monkeypatch.setenv("APP_PASSWORD", "clave-prueba-15")  # 15 caracteres
+    with pytest.raises(ValidationError, match="16 caracteres"):
+        load()
+    monkeypatch.setenv("APP_PASSWORD", "clave-prueba-016")  # 16 caracteres
+    assert load().app_password.get_secret_value() == "clave-prueba-016"
+
+
+def test_password_of_12_chars_still_starts_in_local(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)  # 18 caracteres
+    assert load().app_env == "local"
+    monkeypatch.setenv("APP_PASSWORD", "clave-12chr!")  # exactamente 12
+    assert load().app_env == "local"
+
+
+def test_short_production_password_is_not_shown_in_the_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CORS_ORIGINS", VERCEL_ORIGIN)
+    monkeypatch.setenv("APP_PASSWORD", "clave-prueba-15")
+    with pytest.raises(ValidationError) as error:
+        load()
+    assert "clave-prueba-15" not in str(error.value)

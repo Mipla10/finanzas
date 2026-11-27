@@ -80,7 +80,7 @@ en el chat.
     que pueden hablarle.
   - **Commit:** `feat(002): T2 lista de orígenes permitidos`
 
-- [ ] **T3 · Contraseña de 16+ caracteres en producción**
+- [x] **T3 · Contraseña de 16+ caracteres en producción**
   - **Cubre:** RF-27, CL-47 · Plan §5.2
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_config.py`:

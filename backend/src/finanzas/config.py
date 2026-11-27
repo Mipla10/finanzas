@@ -11,6 +11,8 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 REPO_ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 MIN_PASSWORD_LENGTH = 12
+# En internet la contraseña es la defensa principal (plan 002 §5.2, CL-47).
+MIN_PRODUCTION_PASSWORD_LENGTH = 16
 
 
 _ENV_CONFIG = SettingsConfigDict(
@@ -63,6 +65,12 @@ class Settings(DatabaseSettings):
     @model_validator(mode="after")
     def production_rules(self) -> Self:
         if self.app_env == "production":
+            password = self.app_password.get_secret_value()
+            if len(password) < MIN_PRODUCTION_PASSWORD_LENGTH:
+                raise ValueError(
+                    "APP_PASSWORD debe tener al menos "
+                    f"{MIN_PRODUCTION_PASSWORD_LENGTH} caracteres en producción."
+                )
             if not self.cors_origins:
                 raise ValueError("CORS_ORIGINS no puede estar vacío en producción.")
             for origin in self.cors_origins:
