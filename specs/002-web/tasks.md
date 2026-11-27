@@ -50,7 +50,7 @@ en el chat.
 
 **Rama:** `002-fase-1-backend`
 
-- [ ] **T1 · Proteger `main` en GitHub**
+- [x] **T1 · Proteger `main` en GitHub**
   - **Cubre:** regla 8 de AGENTS.md, constitución principio 5 · Plan §10.1, R-12
   - **Depende de:** —
   - **Tests primero:** no aplica.
@@ -64,7 +64,7 @@ en el chat.
     entrar cambios que pasaron todas las pruebas.
   - **Commit:** no aplica (es una configuración de GitHub).
 
-- [ ] **T2 · `CORS_ORIGINS` en la configuración**
+- [x] **T2 · `CORS_ORIGINS` en la configuración**
   - **Cubre:** RF-26 · Plan §5.1
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_config.py`:

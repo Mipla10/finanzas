@@ -28,6 +28,10 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 # finanzas.main crea la app al importarse y exige contraseña (RNF-4).
 # Valor fijo de prueba, no secreto; los tests de config lo quitan a propósito.
 os.environ.setdefault("APP_PASSWORD", "clave-de-prueba-12")
+# Por defecto la app es de producción, que exige CORS_ORIGINS https y una
+# contraseña de 16+ (plan 002 §5.1, §5.2). Las pruebas corren como local; las
+# que prueban producción le pasan a Settings una configuración completa.
+os.environ.setdefault("APP_ENV", "local")
 
 # Valor por defecto = .env.example (credenciales solo locales, no secretas).
 TEST_DATABASE_URL = os.environ.get(

@@ -1,4 +1,4 @@
-"""T3: configuración con contraseña obligatoria (RNF-4, plan §5.6)."""
+"""Configuración: contraseña (001 T3, RNF-4) y despliegue (002 T2, T3, T11)."""
 
 import pytest
 from pydantic import ValidationError
@@ -6,6 +6,9 @@ from pydantic import ValidationError
 from finanzas.config import Settings
 
 VALID_PASSWORD = "clave-de-prueba-12"
+# Producción exige CORS_ORIGINS https (002 T2) y 16+ caracteres (002 T3).
+PRODUCTION_PASSWORD = "clave-de-prueba-de-16"  # 21 caracteres, sintética
+VERCEL_ORIGIN = "https://finanzas-demo.vercel.app"
 
 
 @pytest.fixture(autouse=True)
@@ -13,6 +16,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Cada test parte sin variables de la app (ni del .env real)."""
     monkeypatch.delenv("APP_PASSWORD", raising=False)
     monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
 
 
 def load() -> Settings:
@@ -70,13 +74,15 @@ def test_password_of_12_chars_is_accepted_and_kept_secret(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "local")
     settings = load()
     assert settings.app_password.get_secret_value() == VALID_PASSWORD
     assert VALID_PASSWORD not in repr(settings)  # nunca se imprime en logs
 
 
 def test_app_env_defaults_to_production(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_PASSWORD", PRODUCTION_PASSWORD)
+    monkeypatch.setenv("CORS_ORIGINS", VERCEL_ORIGIN)
     assert load().app_env == "production"
 
 
@@ -84,8 +90,9 @@ def test_app_env_defaults_to_production(monkeypatch: pytest.MonkeyPatch) -> None
 def test_app_env_accepts_local_and_production(
     monkeypatch: pytest.MonkeyPatch, value: str
 ) -> None:
-    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_PASSWORD", PRODUCTION_PASSWORD)
     monkeypatch.setenv("APP_ENV", value)
+    monkeypatch.setenv("CORS_ORIGINS", VERCEL_ORIGIN)
     assert load().app_env == value
 
 
@@ -103,3 +110,83 @@ def test_missing_database_url_prevents_startup(
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(ValidationError, match="database_url"):
         load()
+
+
+# --- 002 T2: CORS_ORIGINS (RF-26, plan 002 §5.1) ---
+
+
+def test_cors_origins_comma_separated_gives_a_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:4173")
+    assert load().cors_origins == ["http://localhost:5173", "http://localhost:4173"]
+
+
+def test_cors_origins_ignores_spaces_and_empty_entries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("CORS_ORIGINS", " http://localhost:5173 , ,")
+    assert load().cors_origins == ["http://localhost:5173"]
+
+
+def test_cors_origins_defaults_to_empty_in_local(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "local")
+    assert load().cors_origins == []
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://localhost:5173/",  # barra final
+        "https://finanzas-demo.vercel.app/app",  # ruta
+        "*",  # comodín
+        "https://*.vercel.app",  # comodín en el host
+        "localhost:5173",  # sin esquema
+        "ftp://localhost:5173",  # esquema que no es web
+        "https://finanzas-demo.vercel.app?x=1",  # consulta
+        "https://usuario@finanzas-demo.vercel.app",  # credenciales
+    ],
+)
+def test_malformed_cors_origin_prevents_startup(
+    monkeypatch: pytest.MonkeyPatch, origin: str
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("CORS_ORIGINS", origin)
+    with pytest.raises(ValidationError, match="CORS_ORIGINS"):
+        load()
+
+
+@pytest.mark.parametrize(
+    "origins",
+    [
+        "",  # lista vacía
+        "http://finanzas-demo.vercel.app",  # sin https
+        "https://localhost:5173",  # localhost
+        f"{VERCEL_ORIGIN},http://localhost:5173",  # uno malo basta
+    ],
+)
+def test_production_rejects_empty_http_or_localhost_origins(
+    monkeypatch: pytest.MonkeyPatch, origins: str
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", PRODUCTION_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CORS_ORIGINS", origins)
+    with pytest.raises(ValidationError, match="CORS_ORIGINS"):
+        load()
+
+
+def test_production_accepts_a_vercel_https_origin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", PRODUCTION_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CORS_ORIGINS", VERCEL_ORIGIN)
+    assert load().cors_origins == [VERCEL_ORIGIN]

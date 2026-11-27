@@ -65,7 +65,12 @@ def validate_body(
 
 
 def make_client() -> TestClient:
-    settings = Settings(_env_file=None, app_password=PASSWORD, app_env="production")
+    settings = Settings(
+        _env_file=None,
+        app_password=PASSWORD,
+        app_env="production",
+        cors_origins=["https://finanzas-demo.vercel.app"],  # sintético
+    )
     app = create_app(settings, protected_routers=[probe])
     return TestClient(app, raise_server_exceptions=False)
 
