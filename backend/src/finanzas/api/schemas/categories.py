@@ -40,3 +40,16 @@ class CategoryOut(BaseModel):
 
 class CategoryList(BaseModel):
     items: list[CategoryOut]
+
+
+class CategoryUsageOut(BaseModel):
+    """Una categoría activa y sus usos en los últimos 90 días (plan 002 §5.3)."""
+
+    id: uuid.UUID
+    name: str
+    kind: CategoryKind
+    uses_last_90_days: int
+
+
+class CategoryUsageList(BaseModel):
+    items: list[CategoryUsageOut]

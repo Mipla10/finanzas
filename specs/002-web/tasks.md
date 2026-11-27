@@ -192,7 +192,7 @@ en el chat.
     los últimos 90 días, para poner primero las que más usas.
   - **Commit:** `feat(002): T9 calcular el uso de categorías`
 
-- [ ] **T10 · `GET /categories/usage` y su aislamiento**
+- [x] **T10 · `GET /categories/usage` y su aislamiento**
   - **Cubre:** RF-28, RNF-10 · Plan §5.3
   - **Depende de:** T9
   - **Tests primero:**

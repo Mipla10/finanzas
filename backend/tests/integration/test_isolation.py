@@ -328,3 +328,20 @@ def test_lists_balances_and_merchants_show_nothing_of_owner_a(
 
     merchants = client.get(f"{API}/merchants").json()["items"]
     assert "Tienda Ajena Prueba" not in [m["merchant"] for m in merchants]
+
+
+@pytest.mark.parametrize("params", [{}, {"kind": "expense"}])
+def test_category_usage_shows_and_counts_only_own_data(
+    client: TestClient, ids: dict[str, str], owner_a: User, params: dict[str, str]
+) -> None:
+    """002 T10 (RNF-10): las categorías de B no aparecen en A, ni al revés, y los
+    movimientos de uno no suman en los conteos del otro."""
+
+    def usage() -> dict[str, int]:
+        response = client.get(f"{API}/categories/usage", params=params)
+        assert response.status_code == 200, response.text
+        return {i["id"]: i["uses_last_90_days"] for i in response.json()["items"]}
+
+    assert usage() == {ids["b_category"]: 1}  # el cliente actúa como owner_b
+    act_as(client, owner_a)
+    assert usage() == {ids["a_category"]: 1}

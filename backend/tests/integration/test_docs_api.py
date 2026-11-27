@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 from finanzas.config import Settings
 from finanzas.main import API_PREFIX, create_app
 
-# Los 23 endpoints de plan §4.2 (archivar y desarchivar cuentan por separado).
+# Los 23 endpoints del plan 001 §4.2 (archivar y desarchivar cuentan por
+# separado) y 1 del plan 002 §5.3.
 ENDPOINTS = {
     ("get", "/health"),
     ("post", "/accounts"),
@@ -33,6 +34,7 @@ ENDPOINTS = {
     ("get", "/movements/{movement_id}/history"),
     ("get", "/balances"),
     ("get", "/merchants"),
+    ("get", "/categories/usage"),  # 002 T10
 }
 
 # Textos por defecto de FastAPI, en inglés: no deben quedar en la documentación.
@@ -60,9 +62,9 @@ def operations(openapi: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]
     }
 
 
-def test_lists_exactly_the_23_endpoints_of_the_plan(openapi: dict[str, Any]) -> None:
+def test_lists_exactly_the_24_endpoints_of_the_plans(openapi: dict[str, Any]) -> None:
     assert set(operations(openapi)) == ENDPOINTS
-    assert len(ENDPOINTS) == 23
+    assert len(ENDPOINTS) == 24
 
 
 @pytest.mark.parametrize("endpoint", sorted(ENDPOINTS))
