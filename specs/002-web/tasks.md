@@ -143,7 +143,7 @@ en el chat.
     sin servidor y adelantando el reloj.
   - **Commit:** `feat(002): T6 lógica del límite de intentos`
 
-- [ ] **T7 · Límite de intentos en la API (`429`)**
+- [x] **T7 · Límite de intentos en la API (`429`)**
   - **Cubre:** RF-27, RNF-5, RNF-7, CL-34, CL-45 · Plan §5.2
   - **Depende de:** T5, T6
   - **Tests primero:** `tests/integration/test_login_throttle_api.py`:

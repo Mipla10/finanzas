@@ -22,6 +22,7 @@ from finanzas.api.schemas.errors import error_responses
 from finanzas.config import Settings
 from finanzas.db.base import make_engine
 from finanzas.domain.dates import SystemClock
+from finanzas.domain.login_throttle import LoginThrottle
 from finanzas.services.bootstrap import ensure_initial_user
 
 API_PREFIX = "/api/v1"
@@ -64,6 +65,8 @@ def create_app(
         openapi_url="/openapi.json" if is_local else None,
     )
     app.state.settings = settings
+    # En memoria: una sola instancia en Render (plan 002 §5.2).
+    app.state.login_throttle = LoginThrottle()
     install_error_handlers(app)
     # Solo la web propia puede llamar desde un navegador (plan 002 §5.1).
     # No reemplaza la contraseña: curl llama igual.
@@ -82,7 +85,7 @@ def create_app(
     # Protegido: todo lo demás exige la contraseña.
     protected = APIRouter(
         dependencies=[Depends(require_password)],
-        responses=error_responses(401, 500),
+        responses=error_responses(401, 429, 500),
     )
     for router in PROTECTED_ROUTERS if protected_routers is None else protected_routers:
         protected.include_router(router)

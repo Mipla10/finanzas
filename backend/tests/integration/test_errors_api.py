@@ -454,6 +454,11 @@ def test_walk_every_error_and_warning_through_the_api(client: TestClient) -> Non
     call("DELETE", "/balances", 405)
     call("GET", "/balances", 401, headers={"Authorization": "Bearer otra"})
     call("GET", "/accounts", 200)  # sin errores: no aporta mensajes
+    # Al final, porque bloquea al cliente. El acierto de arriba reinició el
+    # conteo: 10 fallos seguidos y la siguiente petición → 429 (002 T7).
+    for _ in range(10):
+        call("GET", "/balances", 401, headers={"Authorization": "Bearer otra"})
+    call("GET", "/balances", 429)
 
     expected = set(messages.MESSAGES) - set(NOT_REACHABLE_VIA_API) - {"internal"}
     assert seen >= expected, sorted(expected - seen)

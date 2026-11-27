@@ -27,6 +27,7 @@ HTTP_ERRORS = {
     status.HTTP_401_UNAUTHORIZED: ("unauthorized", "unauthorized"),
     status.HTTP_404_NOT_FOUND: ("not_found", "route_not_found"),
     status.HTTP_405_METHOD_NOT_ALLOWED: ("invalid_data", "method_not_allowed"),
+    status.HTTP_429_TOO_MANY_REQUESTS: ("too_many_requests", "too_many_requests"),
 }
 
 # Tipo de error de Pydantic → (código del catálogo, {parámetro: clave en ctx}).
