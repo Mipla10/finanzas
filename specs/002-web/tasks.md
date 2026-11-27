@@ -163,7 +163,7 @@ en el chat.
     llave buena.
   - **Commit:** `feat(002): T7 bloquear ip tras 10 intentos fallidos`
 
-- [ ] **T8 · Orden alfabético sin tildes (`alpha_key`)**
+- [x] **T8 · Orden alfabético sin tildes (`alpha_key`)**
   - **Cubre:** RF-8, RF-28 · Plan §5.3
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_text.py`:

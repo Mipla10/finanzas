@@ -6,6 +6,8 @@
 - Las longitudes se miden después de limpiar.
 """
 
+import unicodedata
+
 from finanzas.domain.errors import InvalidData
 
 ACCOUNT_NAME_MAX = 60
@@ -26,6 +28,26 @@ def text_key(value: str | None) -> str | None:
     """«  RAPPI » → «rappi». Vacío → None."""
     shown = display_form(value)
     return shown.casefold() if shown else None
+
+
+_TILDE = "\u0303"  # virgulilla combinante: «ñ» en NFD es «n» + U+0303
+
+
+def alpha_key(value: str) -> str:
+    """Clave de orden alfabético español (plan 002 §5.3).
+
+    Sin mayúsculas ni tildes: «Educación» = «educacion». La ñ se conserva y,
+    como U+0303 es mayor que cualquier letra, queda después de toda la n:
+    «Nómina» < «Ñapa» < «Oficina».
+    """
+    decomposed = unicodedata.normalize("NFD", value.casefold())
+    kept = [
+        char
+        for i, char in enumerate(decomposed)
+        if not unicodedata.combining(char)
+        or (char == _TILDE and i > 0 and decomposed[i - 1] == "n")
+    ]
+    return "".join(kept)
 
 
 def _check_length(value: str, field: str, max_length: int) -> str:

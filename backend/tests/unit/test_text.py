@@ -124,3 +124,34 @@ def test_optional_text_limits(
     with pytest.raises(InvalidData) as caught:
         normalize("n" * (max_length + 1))
     assert (caught.value.code, caught.value.field) == ("too_long", field)
+
+
+# --- 002 T8: clave de orden alfabético sin tildes (RF-8, RF-28, plan 002 §5.3) ---
+
+
+def test_alpha_key_ignores_accents() -> None:
+    assert text.alpha_key("Educación") == text.alpha_key("educacion")
+
+
+def test_alpha_key_ignores_case() -> None:
+    assert text.alpha_key("TRANSPORTE") == text.alpha_key("transporte")
+    words = ["banco", "Alimentación", "ahorro", "Casa"]
+    expected = ["ahorro", "Alimentación", "banco", "Casa"]
+    assert sorted(words, key=text.alpha_key) == expected
+
+
+def test_entretenimiento_goes_after_educacion() -> None:
+    words = ["Entretenimiento", "Educación"]
+    assert sorted(words, key=text.alpha_key) == ["Educación", "Entretenimiento"]
+
+
+def test_n_with_tilde_goes_after_n_like_the_spanish_alphabet() -> None:
+    words = ["Ñapa", "Oficina", "Nómina", "Nz"]
+    assert sorted(words, key=text.alpha_key) == ["Nómina", "Nz", "Ñapa", "Oficina"]
+    assert text.alpha_key("ñ") != text.alpha_key("n")
+    assert text.alpha_key("Ñ") == text.alpha_key("ñ")
+
+
+def test_other_marks_are_removed_too() -> None:
+    assert text.alpha_key("Pingüino") == text.alpha_key("pinguino")
+    assert text.alpha_key("Crème") == text.alpha_key("creme")
