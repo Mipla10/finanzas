@@ -228,7 +228,7 @@ en el chat.
     dejar conexiones abiertas que gasten las horas gratis de Neon.
   - **Commit:** `chore(002): T11 configuración para render y neon`
 
-- [ ] **T12 · Fusionar la fase 1**
+- [x] **T12 · Fusionar la fase 1**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T2 a T11
   - **Tests primero:** no aplica.
