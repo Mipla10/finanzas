@@ -14,9 +14,10 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# Los tests inyectan su propia URL; si no, se toma DATABASE_URL del entorno/.env.
+# Los tests inyectan su propia URL; si no, MIGRATION_DATABASE_URL (conexión
+# directa en Neon) o, si falta, DATABASE_URL, del entorno/.env (plan 002 §5.4).
 if not config.get_main_option("sqlalchemy.url"):
-    config.set_main_option("sqlalchemy.url", DatabaseSettings().database_url)
+    config.set_main_option("sqlalchemy.url", DatabaseSettings().migrations_url)
 
 target_metadata = Base.metadata
 

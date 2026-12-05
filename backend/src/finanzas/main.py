@@ -48,7 +48,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Al arrancar: conecta a la BD y siembra el usuario inicial (RF-3)."""
-        engine = make_engine(settings.database_url)
+        engine = make_engine(settings.database_url, pooled=is_local)
         app.state.engine = engine
         with Session(engine) as session:
             app.state.owner_id = ensure_initial_user(session, SystemClock())

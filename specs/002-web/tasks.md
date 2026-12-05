@@ -207,7 +207,7 @@ en el chat.
     y nadie ve las de otra persona.
   - **Commit:** `feat(002): T10 endpoint de uso de categorías`
 
-- [ ] **T11 · Configuración para Render y Neon**
+- [x] **T11 · Configuración para Render y Neon**
   - **Cubre:** RF-26 · Plan §5.4, §7.4, R-2
   - **Depende de:** T2
   - **Tests primero:**

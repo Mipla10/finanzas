@@ -1,9 +1,11 @@
 """Configuración: contraseña (001 T3, RNF-4) y despliegue (002 T2, T3, T11)."""
 
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
-from finanzas.config import Settings
+from finanzas.config import DatabaseSettings, Settings
 
 VALID_PASSWORD = "clave-de-prueba-12"
 # Producción exige CORS_ORIGINS https (002 T2) y 16+ caracteres (002 T3).
@@ -227,3 +229,50 @@ def test_short_production_password_is_not_shown_in_the_error(
     with pytest.raises(ValidationError) as error:
         load()
     assert "clave-prueba-15" not in str(error.value)
+
+
+def test_origin_with_non_numeric_port_prevents_startup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:puerto")
+    with pytest.raises(ValidationError, match="CORS_ORIGINS"):
+        load()
+
+
+# --- 002 T11: conexión para migrar (plan 002 §5.4) ---
+
+APP_URL = "postgresql+psycopg://demo:demo@pooler.example:5432/demo"
+DIRECT_URL = "postgresql+psycopg://demo:demo@direct.example:5432/demo"
+
+
+def test_migration_url_is_optional_and_falls_back_to_database_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", APP_URL)
+    monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
+    settings = DatabaseSettings(_env_file=None)
+    assert settings.migration_database_url is None
+    assert settings.migrations_url == APP_URL
+
+
+@pytest.mark.parametrize("empty", ["", "   "])
+def test_empty_migration_url_falls_back_to_database_url(
+    monkeypatch: pytest.MonkeyPatch, empty: str
+) -> None:
+    """.env.example la trae vacía: vacía = no definida."""
+    monkeypatch.setenv("DATABASE_URL", APP_URL)
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", empty)
+    assert DatabaseSettings(_env_file=None).migrations_url == APP_URL
+
+
+def test_migration_url_wins_when_present(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", APP_URL)
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", DIRECT_URL)
+    assert DatabaseSettings(_env_file=None).migrations_url == DIRECT_URL
+
+
+def test_alembic_uses_the_migrations_url() -> None:
+    env_py = Path(__file__).resolve().parents[2] / "alembic" / "env.py"
+    assert "DatabaseSettings().migrations_url" in env_py.read_text(encoding="utf-8")

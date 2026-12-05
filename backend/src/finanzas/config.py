@@ -30,6 +30,21 @@ class DatabaseSettings(BaseSettings):
     model_config = _ENV_CONFIG
 
     database_url: str
+    # Neon recomienda conexión directa para migrar y con pooler para la app
+    # (plan 002 §5.4). Opcional: si falta o está vacía, se migra con DATABASE_URL.
+    migration_database_url: str | None = None
+
+    @field_validator("migration_database_url")
+    @classmethod
+    def empty_migration_url_is_absent(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return value.strip()
+
+    @property
+    def migrations_url(self) -> str:
+        """URL con la que corre Alembic."""
+        return self.migration_database_url or self.database_url
 
 
 class Settings(DatabaseSettings):
