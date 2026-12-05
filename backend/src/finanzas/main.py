@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from finanzas import __version__
@@ -21,6 +22,7 @@ from finanzas.api.schemas.errors import error_responses
 from finanzas.config import Settings
 from finanzas.db.base import make_engine
 from finanzas.domain.dates import SystemClock
+from finanzas.domain.login_throttle import LoginThrottle
 from finanzas.services.bootstrap import ensure_initial_user
 
 API_PREFIX = "/api/v1"
@@ -46,7 +48,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Al arrancar: conecta a la BD y siembra el usuario inicial (RF-3)."""
-        engine = make_engine(settings.database_url)
+        engine = make_engine(settings.database_url, pooled=is_local)
         app.state.engine = engine
         with Session(engine) as session:
             app.state.owner_id = ensure_initial_user(session, SystemClock())
@@ -63,7 +65,19 @@ def create_app(
         openapi_url="/openapi.json" if is_local else None,
     )
     app.state.settings = settings
+    # En memoria: una sola instancia en Render (plan 002 §5.2).
+    app.state.login_throttle = LoginThrottle()
     install_error_handlers(app)
+    # Solo la web propia puede llamar desde un navegador (plan 002 §5.1).
+    # No reemplaza la contraseña: curl llama igual.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,  # lista exacta; sin regex
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+        allow_credentials=False,  # la contraseña va en una cabecera, no en cookies
+        max_age=600,  # el navegador recuerda el permiso 10 min
+    )
 
     # Público: solo /health.
     app.include_router(health.router, prefix=API_PREFIX, responses=error_responses(500))
@@ -71,7 +85,7 @@ def create_app(
     # Protegido: todo lo demás exige la contraseña.
     protected = APIRouter(
         dependencies=[Depends(require_password)],
-        responses=error_responses(401, 500),
+        responses=error_responses(401, 429, 500),
     )
     for router in PROTECTED_ROUTERS if protected_routers is None else protected_routers:
         protected.include_router(router)

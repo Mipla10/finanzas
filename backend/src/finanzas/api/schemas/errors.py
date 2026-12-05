@@ -14,7 +14,14 @@ class ErrorDetail(BaseModel):
 
 
 class ErrorBody(BaseModel):
-    type: Literal["unauthorized", "not_found", "conflict", "invalid_data", "internal"]
+    type: Literal[
+        "unauthorized",
+        "too_many_requests",
+        "not_found",
+        "conflict",
+        "invalid_data",
+        "internal",
+    ]
     field: str | None  # ruta del campo que falló, o null
     message: str  # en español
     details: list[ErrorDetail]  # errores adicionales si falla más de un campo
@@ -44,6 +51,7 @@ _DESCRIPTIONS = {
     404: "El recurso no existe o es de otro usuario.",
     409: "La operación choca con el estado actual.",
     422: "Datos inválidos.",
+    429: "Demasiados intentos fallidos desde esta IP: espera unos minutos.",
     500: "Error inesperado.",
 }
 

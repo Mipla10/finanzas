@@ -78,6 +78,10 @@ MESSAGES: dict[str, str] = {
     "invalid_json": "El cuerpo de la solicitud no es un JSON válido.",
     # HTTP
     "unauthorized": "Falta la contraseña o es incorrecta.",
+    "too_many_requests": (
+        "Demasiados intentos fallidos. "
+        "Espera unos minutos antes de volver a intentarlo."
+    ),
     "route_not_found": "La ruta no existe.",
     "method_not_allowed": "El método no está permitido en esta ruta.",
     "http_error": "No se pudo procesar la solicitud.",

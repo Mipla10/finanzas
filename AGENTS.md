@@ -26,12 +26,13 @@ Cada spec entrega una versión funcional de punta a punta.
 |------|---------|---------|
 | 001 | Núcleo | Cuentas, movimientos, saldos, categorías. API + BD + tests. Toda entidad con dueño. |
 | 002 | Web | App responsive/PWA: registro rápido, lista de movimientos, saldos. |
-| 003 | Reportes | Gasto por categoría, mes a mes, presupuesto vs. real. |
+| 003 | Dashboard y reportes | Dashboard interactivo: ingresos, gastos, gasto por categoría, promedios, variación mes a mes, ahorro, presupuesto vs. real y recomendaciones basadas en reglas simples. |
 | 004 | Usuarios | Registro de usuarios, autenticación y aislamiento verificado entre usuarios. |
 | 005 | WhatsApp | Agente con LLM y confirmación; número de teléfono ↔ usuario. El backend pasa a Railway. |
 | 006 | Importar | Historial desde mi plantilla de Excel. |
 | 007 | Conciliación | Extractos PDF (Nequi, Lulo), solo para conciliar. |
-| 008 | ML | Sugerencia de categorías e insights. |
+| 008 | ML | Sugerencia de categorías, insights y recomendaciones con ML. |
+| 009 | Metas | Metas de ahorro (monto, plazo y cuenta) y su avance. Se puede adelantar a cualquier momento después de la 003. |
 
 ## Stack
 - **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 (tipado),
@@ -53,7 +54,9 @@ Cada spec entrega una versión funcional de punta a punta.
 ├── docker-compose.yml         # api + postgres (+ web) en local
 ├── .env.example               # variables sin valores reales
 ├── docs/
-│   └── constitution.md
+│   ├── constitution.md
+│   ├── deploy.md              # guía de publicación (desde 002)
+│   └── review-002.md          # revisión manual de la 002 en el celular
 ├── specs/
 │   └── 001-nucleo/
 │       ├── spec.md            # qué y por qué
@@ -77,8 +80,15 @@ Cada spec entrega una versión funcional de punta a punta.
 │       └── perf/              # rendimiento (manual, no corre en CI)
 ├── frontend/
 │   ├── package.json
+│   ├── vercel.json            # rutas de la SPA, caché y CSP
 │   ├── src/
-│   └── tests/                 # Vitest + e2e/ (Playwright)
+│   │   ├── app/               # proveedores, rutas y pestañas
+│   │   ├── lib/               # lógica pura: dinero, fechas, texto
+│   │   ├── api/               # único lugar que habla con el núcleo
+│   │   ├── session/           # contraseña, conexión, versión nueva
+│   │   ├── features/          # pantallas por área
+│   │   └── components/        # piezas visuales (ui/ = shadcn)
+│   └── tests/                 # unit/, components/ (Vitest) y e2e/ (Playwright)
 └── data/                      # IGNORADA por git: datos reales locales
 ```
 
@@ -94,7 +104,11 @@ Cada spec entrega una versión funcional de punta a punta.
     `uv run alembic revision --autogenerate -m "<mensaje>"`
 - Frontend (desde `frontend/`):
   - Instalar: `npm install` · Desarrollo: `npm run dev`
-  - Tests: `npm test` · E2E: `npx playwright test` · Lint: `npm run lint`
+  - Tests: `npm test` · Lint y formato: `npm run lint` (Biome) ·
+    Tipos: `npm run typecheck`
+  - E2E: `npx playwright test`. Necesita PostgreSQL en Docker
+    (`docker compose up -d db`, desde la raíz) y `uv sync` en `backend/`;
+    Playwright arranca el núcleo y la web solo.
 
 ## Convenciones
 - **Idioma:** identificadores, tablas, commits y nombres de archivo en
@@ -110,8 +124,8 @@ Cada spec entrega una versión funcional de punta a punta.
 - **Capas:** `domain/` no importa FastAPI, SQLAlchemy ni nada de red.
 - **Dueño:** toda entidad tiene un usuario dueño. Ninguna consulta ni
   escritura se hace sin filtrar por el usuario autenticado. Cada
-  funcionalidad incluye un test que comprueba que un usuario no ve ni
-  modifica datos de otro.
+  funcionalidad del backend incluye un test que comprueba que un usuario
+  no ve ni modifica datos de otro.
 - **Python:** type hints en todas las funciones públicas; Ruff sin
   errores.
 - **TypeScript:** modo `strict`.
@@ -140,6 +154,12 @@ Cada spec entrega una versión funcional de punta a punta.
    spec.
 7. **Migraciones:** todo cambio de esquema va en una migración de Alembic
    nueva; nunca edites una migración ya aplicada.
+8. **Ramas (desde la spec 002):** cada fase de `tasks.md` se trabaja en
+   su propia rama (`<spec>-fase-<n>-<tema>`, p. ej.
+   `002-fase-1-backend`), con un commit por tarea. La rama se fusiona a
+   `main` con un pull request **solo cuando la CI está en verde**. `main`
+   se publica sola en Render y Vercel, así que nunca se hace push directo
+   de código a `main`.
 
 ## Al terminar cualquier tarea
 - Ejecuta los tests y el lint de la parte que tocaste (backend y/o

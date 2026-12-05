@@ -10,6 +10,7 @@ from finanzas.main import API_PREFIX, create_app
 
 # ASCII obligatorio (RNF-4): las cabeceras HTTP no admiten «ñ» ni tildes.
 PASSWORD = "clave-de-prueba-12"
+PRODUCTION_ORIGIN = "https://finanzas-demo.vercel.app"  # sintético
 
 probe = APIRouter()
 
@@ -20,7 +21,12 @@ def protected_probe() -> dict[str, str]:
 
 
 def make_client(app_env: str = "production") -> TestClient:
-    settings = Settings(_env_file=None, app_password=PASSWORD, app_env=app_env)
+    settings = Settings(
+        _env_file=None,
+        app_password=PASSWORD,
+        app_env=app_env,
+        cors_origins=[PRODUCTION_ORIGIN] if app_env == "production" else [],
+    )
     return TestClient(create_app(settings, protected_routers=[probe]))
 
 

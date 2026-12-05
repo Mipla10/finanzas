@@ -1,15 +1,18 @@
 """Configuración de la app, leída de variables de entorno o del .env (plan §5.6)."""
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # backend/src/finanzas/config.py → raíz del repositorio (donde vive .env).
 REPO_ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 MIN_PASSWORD_LENGTH = 12
+# En internet la contraseña es la defensa principal (plan 002 §5.2, CL-47).
+MIN_PRODUCTION_PASSWORD_LENGTH = 16
 
 
 _ENV_CONFIG = SettingsConfigDict(
@@ -27,6 +30,21 @@ class DatabaseSettings(BaseSettings):
     model_config = _ENV_CONFIG
 
     database_url: str
+    # Neon recomienda conexión directa para migrar y con pooler para la app
+    # (plan 002 §5.4). Opcional: si falta o está vacía, se migra con DATABASE_URL.
+    migration_database_url: str | None = None
+
+    @field_validator("migration_database_url")
+    @classmethod
+    def empty_migration_url_is_absent(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return value.strip()
+
+    @property
+    def migrations_url(self) -> str:
+        """URL con la que corre Alembic."""
+        return self.migration_database_url or self.database_url
 
 
 class Settings(DatabaseSettings):
@@ -37,6 +55,47 @@ class Settings(DatabaseSettings):
 
     app_password: SecretStr
     app_env: Literal["local", "production"] = "production"
+    # Páginas web que el navegador deja hablar con el núcleo (plan 002 §5.1).
+    # NoDecode: llega como texto separado por comas, no como JSON.
+    cors_origins: Annotated[list[str], NoDecode] = []
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def split_cors_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def cors_origins_must_be_exact(cls, origins: list[str]) -> list[str]:
+        for origin in origins:
+            if not _is_exact_origin(origin):
+                raise ValueError(
+                    "CORS_ORIGINS: cada origen debe ser esquema://host[:puerto], "
+                    "sin barra final, ruta ni comodín *."
+                )
+        return origins
+
+    @model_validator(mode="after")
+    def production_rules(self) -> Self:
+        if self.app_env == "production":
+            password = self.app_password.get_secret_value()
+            if len(password) < MIN_PRODUCTION_PASSWORD_LENGTH:
+                raise ValueError(
+                    "APP_PASSWORD debe tener al menos "
+                    f"{MIN_PRODUCTION_PASSWORD_LENGTH} caracteres en producción."
+                )
+            if not self.cors_origins:
+                raise ValueError("CORS_ORIGINS no puede estar vacío en producción.")
+            for origin in self.cors_origins:
+                parts = urlsplit(origin)
+                if parts.scheme != "https" or parts.hostname == "localhost":
+                    raise ValueError(
+                        "CORS_ORIGINS en producción solo admite orígenes https "
+                        "que no sean localhost."
+                    )
+        return self
 
     @field_validator("app_password")
     @classmethod
@@ -53,3 +112,20 @@ class Settings(DatabaseSettings):
                 "sin ñ, tildes ni espacios."
             )
         return value
+
+
+def _is_exact_origin(origin: str) -> bool:
+    """`esquema://host[:puerto]` y nada más: sin ruta, consulta, usuario ni `*`."""
+    if "*" in origin:
+        return False
+    try:
+        parts = urlsplit(origin)
+        parts.port  # noqa: B018 — lanza ValueError si el puerto no es un número
+    except ValueError:
+        return False
+    return (
+        parts.scheme in ("http", "https")
+        and bool(parts.hostname)
+        and "@" not in parts.netloc
+        and origin == f"{parts.scheme}://{parts.netloc}"
+    )

@@ -2,6 +2,7 @@
 
 from sqlalchemy import Engine, MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.pool import NullPool
 
 # Nombres fijos y legibles para índices y restricciones: las migraciones son
 # reproducibles y los errores de la BD dicen qué regla se rompió.
@@ -20,5 +21,12 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-def make_engine(database_url: str) -> Engine:
+def make_engine(database_url: str, *, pooled: bool = True) -> Engine:
+    """`pooled=False` (producción): NullPool, sin conexiones abiertas en reposo.
+
+    El pooler de Neon ya reparte las conexiones, y así una conexión ociosa no
+    puede impedir que Neon se apague (plan 002 §5.4, R-2).
+    """
+    if not pooled:
+        return create_engine(database_url, poolclass=NullPool)
     return create_engine(database_url, pool_pre_ping=True)

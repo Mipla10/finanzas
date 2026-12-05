@@ -27,4 +27,5 @@ USER finanzas
 EXPOSE 8000
 
 # Migrar y luego servir. `exec` deja al servidor recibir las señales de parada.
-CMD ["sh", "-c", "alembic upgrade head && exec fastapi run src/finanzas/main.py --host 0.0.0.0 --port 8000"]
+# Render indica el puerto en la variable PORT; en local se usa 8000.
+CMD ["sh", "-c", "alembic upgrade head && exec fastapi run src/finanzas/main.py --host 0.0.0.0 --port ${PORT:-8000}"]

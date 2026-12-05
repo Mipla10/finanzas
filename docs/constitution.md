@@ -6,8 +6,10 @@ primero, con su razón.
 
 ## 1. Registrar un gasto toma segundos
 El flujo de registro rápido (web y WhatsApp) es la funcionalidad más
-importante: máximo 3 toques o un mensaje, con valores por defecto
-inteligentes (última cuenta usada, fecha de hoy). Toda decisión de UX se
+importante: en la web, máximo 3 toques además de escribir el monto (un
+toque que exija el sistema operativo para abrir el teclado no cuenta);
+en WhatsApp, un mensaje. Siempre con valores por defecto inteligentes
+(última cuenta usada, fecha de hoy). Toda decisión de UX se
 evalúa contra este flujo. La web es mobile-first y se instala como PWA.
 **Razón:** el proyecto existe porque editar el Excel era tan engorroso que
 dejaba de registrar gastos. Si registrar no es más rápido que no
@@ -60,15 +62,17 @@ Cada comportamiento nuevo empieza con un test que falla (TDD). El dominio
 (saldos, transferencias, validaciones) se prueba con tests unitarios puros
 y la API con tests de integración contra PostgreSQL. La cobertura del
 backend debe ser ≥ 90 %. El flujo de registro rápido tiene al menos un
-test E2E. CI corre lint y tests en cada push.
+test E2E. CI corre lint y tests en cada push. Como la rama `main` se
+publica automáticamente, solo recibe cambios fusionados con la CI en
+verde.
 **Razón:** un bug de dinero es silencioso: la app sigue funcionando y
 mostrando números equivocados. Los tests son la única red de seguridad, y
 además demuestran rigor en un portafolio de ciencia de datos.
 
 ## 6. Spec primero, una versión funcional a la vez
 Nada se implementa sin una spec aprobada en `specs/`. Cada spec del
-roadmap (001–008) entrega una versión usable de punta a punta antes de
-empezar la siguiente. Si el código necesita algo que la spec no dice, se
+roadmap entrega una versión usable de punta a punta antes de empezar la
+siguiente. Si el código necesita algo que la spec no dice, se
 actualiza primero la spec.
 **Razón:** SDD evita construir de más y deja documentado el porqué de cada
 decisión. Las versiones incrementales me dan una app útil desde la 002, no

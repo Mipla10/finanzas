@@ -10,6 +10,8 @@ from finanzas.api.schemas.categories import (
     CategoryList,
     CategoryOut,
     CategoryRename,
+    CategoryUsageList,
+    CategoryUsageOut,
 )
 from finanzas.api.schemas.errors import error_responses
 from finanzas.domain.categories import CategoryKind
@@ -54,6 +56,38 @@ def list_categories(
     """
     categories = service.list_categories(session, owner_id, kind, include_archived)
     return CategoryList(items=[CategoryOut.of(c) for c in categories])
+
+
+# Antes de las rutas con {category_id} (plan 002 §5.3).
+@router.get(
+    "/usage",
+    summary="Categorías por uso",
+    response_description="Categorías activas, las más usadas primero.",
+    responses=error_responses(422),
+)
+def category_usage(
+    session: SessionDep,
+    owner_id: OwnerDep,
+    clock: ClockDep,
+    kind: CategoryKind | None = None,
+) -> CategoryUsageList:
+    """Categorías activas ordenadas por cuántos movimientos vigentes las usaron en
+    los últimos 90 días, contando hoy (RF-28). Empates y sin uso, en orden
+    alfabético sin distinguir tildes ni mayúsculas. Sin `kind`, gasto y luego
+    ingreso, cada clase con su orden.
+    """
+    items = service.category_usage(session, owner_id, clock, kind)
+    return CategoryUsageList(
+        items=[
+            CategoryUsageOut(
+                id=item.id,
+                name=item.name,
+                kind=item.kind,
+                uses_last_90_days=item.uses_last_90_days,
+            )
+            for item in items
+        ]
+    )
 
 
 @router.patch(

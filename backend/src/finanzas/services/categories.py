@@ -1,6 +1,8 @@
 """Casos de uso de categorías (RF-6)."""
 
 import uuid
+from dataclasses import dataclass
+from datetime import timedelta
 
 from sqlalchemy.orm import Session
 
@@ -9,7 +11,10 @@ from finanzas.db.repositories import categories as repo
 from finanzas.domain.categories import CategoryKind
 from finanzas.domain.dates import Clock
 from finanzas.domain.errors import Conflict, NotFound
-from finanzas.domain.text import CATEGORY_NAME_MAX, normalize_name
+from finanzas.domain.text import CATEGORY_NAME_MAX, alpha_key, normalize_name
+
+USAGE_WINDOW_DAYS = 90  # contando hoy (plan 002 §5.3)
+_KIND_ORDER = list(CategoryKind)  # gasto primero, luego ingreso
 
 
 def get_category(
@@ -109,3 +114,38 @@ def delete_category(
         raise Conflict("category_in_use")
     session.delete(category)
     session.commit()
+
+
+@dataclass(frozen=True)
+class CategoryUsage:
+    id: uuid.UUID
+    name: str
+    kind: CategoryKind
+    uses_last_90_days: int
+
+
+def category_usage(
+    session: Session,
+    owner_id: uuid.UUID,
+    clock: Clock,
+    kind: CategoryKind | None = None,
+) -> list[CategoryUsage]:
+    """Categorías activas, las más usadas en los últimos 90 días primero (RF-28).
+
+    Empates y sin uso: orden alfabético sin tildes ni mayúsculas; el id deja el
+    orden fijo aunque dos nombres solo difieran en las tildes. Sin `kind`, ambas
+    clases, cada una con su orden.
+    """
+    today = clock.today()
+    since = today - timedelta(days=USAGE_WINDOW_DAYS - 1)
+    rows = repo.usage_counts(session, owner_id, kind, since, today)
+    items = [CategoryUsage(row.id, row.name, row.kind, row.uses) for row in rows]
+    return sorted(
+        items,
+        key=lambda item: (
+            _KIND_ORDER.index(item.kind),
+            -item.uses_last_90_days,
+            alpha_key(item.name),
+            str(item.id),
+        ),
+    )

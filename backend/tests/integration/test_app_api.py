@@ -7,10 +7,16 @@ from finanzas.config import Settings
 from finanzas.main import create_app
 
 TEST_PASSWORD = "clave-de-prueba-12"
+PRODUCTION_ORIGIN = "https://finanzas-demo.vercel.app"  # sintético
 
 
 def client_for(app_env: str) -> TestClient:
-    settings = Settings(_env_file=None, app_password=TEST_PASSWORD, app_env=app_env)
+    settings = Settings(
+        _env_file=None,
+        app_password=TEST_PASSWORD,
+        app_env=app_env,
+        cors_origins=[PRODUCTION_ORIGIN] if app_env == "production" else [],
+    )
     return TestClient(create_app(settings))
 
 
