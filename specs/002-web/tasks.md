@@ -247,7 +247,7 @@ en el chat.
 
 **Rama:** `002-fase-2-frontend-base`
 
-- [ ] **T13 · Proyecto Vite + React + TypeScript estricto**
+- [x] **T13 · Proyecto Vite + React + TypeScript estricto**
   - **Cubre:** base para todo · Plan §1.2, §2.1
   - **Depende de:** T12
   - **Tests primero:** `tests/unit/smoke.test.ts` comprueba que `1 + 1 === 2` y que Vitest corre.
