@@ -279,7 +279,7 @@ en el chat.
     campos, en versión de día y de noche.
   - **Commit:** `feat(002): T14 estilos, componentes base y tema del sistema`
 
-- [ ] **T15 · CI del frontend**
+- [x] **T15 · CI del frontend**
   - **Cubre:** RNF-8, criterio de finalización 3 · Plan §7.5
   - **Depende de:** T13
   - **Tests primero:** no aplica. La CI ejecuta lo que ya existe.
