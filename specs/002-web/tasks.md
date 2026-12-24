@@ -320,7 +320,7 @@ en el chat.
     que tú, y rechaza lo que sea ambiguo, sin usar decimales.
   - **Commit:** `feat(002): T17 convertir texto a centavos`
 
-- [ ] **T18 · Centavos → texto (`formatCents`) e ida y vuelta**
+- [x] **T18 · Centavos → texto (`formatCents`) e ida y vuelta**
   - **Cubre:** RF-6, RNF-4, CL-7 · Plan §3.3, §3.5
   - **Depende de:** T17
   - **Tests primero:** `tests/unit/money-format.test.ts`:

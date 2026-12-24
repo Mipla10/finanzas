@@ -92,3 +92,29 @@ export function parseAmount(
 
 	return { ok: true, cents: negative && cents !== 0 ? -cents : cents };
 }
+
+const NBSP = "\u00A0";
+
+function groupThousands(digits: string): string {
+	return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function formatMagnitude(cents: number): string {
+	const abs = Math.abs(cents);
+	const remainder = abs % 100;
+	const pesos = (abs - remainder) / 100;
+	const grouped = groupThousands(String(pesos));
+	if (remainder === 0) {
+		return grouped;
+	}
+	return `${grouped},${String(remainder).padStart(2, "0")}`;
+}
+
+export function formatForInput(cents: number): string {
+	return formatMagnitude(cents);
+}
+
+export function formatCents(cents: number): string {
+	const sign = cents < 0 ? "-" : "";
+	return `${sign}$${NBSP}${formatMagnitude(cents)}`;
+}
