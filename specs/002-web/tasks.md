@@ -307,7 +307,7 @@ en el chat.
     esté en otro país, y escribe las fechas como las decimos.
   - **Commit:** `feat(002): T16 fechas en bogotá`
 
-- [ ] **T17 · Texto → centavos (`parseAmount`)**
+- [x] **T17 · Texto → centavos (`parseAmount`)**
   - **Cubre:** RF-5, RNF-4, RNF-7, CL-1 a CL-7, CL-30 a CL-32, CL-43 · Plan §3.2, §3.5
   - **Depende de:** T13
   - **Tests primero:** `tests/unit/money-parse.test.ts` con los 31 casos
