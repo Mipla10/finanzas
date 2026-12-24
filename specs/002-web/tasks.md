@@ -291,7 +291,7 @@ en el chat.
   - **En simple:** el robot de pruebas ahora revisa también la web.
   - **Commit:** `ci(002): T15 trabajo de ci para el frontend`
 
-- [ ] **T16 · Reloj y fechas en Bogotá (`lib/clock.ts`, `lib/dates.ts`)**
+- [x] **T16 · Reloj y fechas en Bogotá (`lib/clock.ts`, `lib/dates.ts`)**
   - **Cubre:** RF-7, CL-16, CL-35, CL-36 · Plan §4.9
   - **Depende de:** T13
   - **Tests primero:** `tests/unit/dates.test.ts`:
