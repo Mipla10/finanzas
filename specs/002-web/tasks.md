@@ -263,7 +263,7 @@ en el chat.
     que compila, el que revisa el estilo y el que prueba.
   - **Commit:** `chore(002): T13 crear proyecto frontend`
 
-- [ ] **T14 · Tailwind, shadcn/ui y tema claro u oscuro**
+- [x] **T14 · Tailwind, shadcn/ui y tema claro u oscuro**
   - **Cubre:** RF-23 (tema, D-1) · Plan §2.1
   - **Depende de:** T13
   - **Tests primero:** `tests/components/theme.test.tsx` comprueba que un `Button` de prueba
