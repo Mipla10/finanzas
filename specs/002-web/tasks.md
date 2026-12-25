@@ -333,7 +333,7 @@ en el chat.
     comprueba miles de veces que ir y volver da el mismo número.
   - **Commit:** `feat(002): T18 mostrar centavos en pesos`
 
-- [ ] **T19 · Texto de búsqueda y almacenamiento (`lib/text.ts`, `lib/storage.ts`)**
+- [x] **T19 · Texto de búsqueda y almacenamiento (`lib/text.ts`, `lib/storage.ts`)**
   - **Cubre:** RF-2, RF-11 · Plan §4.5, §4.10
   - **Depende de:** T13
   - **Tests primero:**
