@@ -445,7 +445,7 @@ en el chat.
   - **En simple:** el botón de salir borra del celular todo lo tuyo.
   - **Commit:** `feat(002): T25 pestaña más y cerrar sesión`
 
-- [ ] **T26 · Fusionar la fase 2**
+- [x] **T26 · Fusionar la fase 2**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T13 a T25
   - **Tests primero:** no aplica.
