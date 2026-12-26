@@ -1,0 +1,28 @@
+import type { AmountErrorCode } from "@/lib/money";
+
+export const AMOUNT_ERROR_MESSAGES: Record<AmountErrorCode, string> = {
+	empty: "Escribe un monto.",
+	plus_sign: "No uses el signo «+» en el monto.",
+	negative_not_allowed: "El monto de un movimiento debe ser positivo.",
+	zero_not_allowed: "El monto debe ser mayor que cero.",
+	ambiguous_dots:
+		"No entendí el monto. Usa punto solo para los miles (25.000) y coma para los centavos (25.000,50).",
+	leading_zero: "El monto no puede empezar por cero, salvo «0» o «0,50».",
+	too_many_decimals: "Escribe máximo dos decimales después de la coma.",
+	invalid: "No entendí el monto. Escríbelo como 25.000 o 1.234,56.",
+	too_large: "El monto supera el límite permitido.",
+};
+
+export const LOGIN_MESSAGES = {
+	empty: "Escribe la contraseña.",
+	invalid_characters:
+		"La contraseña de la app solo usa letras sin tildes, números y símbolos, sin espacios.",
+	wrong_password: "Contraseña incorrecta.",
+	unexpected: "Algo salió mal. Intenta de nuevo en un momento.",
+} as const;
+
+export const CONNECTION_MESSAGES = {
+	connecting: "Conectando…",
+	failed: "No se pudo conectar con el servidor",
+	offline: "Sin conexión. No se puede guardar hasta que vuelva.",
+} as const;

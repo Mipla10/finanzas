@@ -29,6 +29,7 @@ htmlcov/
 # Node
 node_modules/
 dist/
+coverage/
 
 # Editor / SO
 .vscode/

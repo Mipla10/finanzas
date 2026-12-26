@@ -228,7 +228,7 @@ en el chat.
     dejar conexiones abiertas que gasten las horas gratis de Neon.
   - **Commit:** `chore(002): T11 configuración para render y neon`
 
-- [ ] **T12 · Fusionar la fase 1**
+- [x] **T12 · Fusionar la fase 1**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T2 a T11
   - **Tests primero:** no aplica.
@@ -247,7 +247,7 @@ en el chat.
 
 **Rama:** `002-fase-2-frontend-base`
 
-- [ ] **T13 · Proyecto Vite + React + TypeScript estricto**
+- [x] **T13 · Proyecto Vite + React + TypeScript estricto**
   - **Cubre:** base para todo · Plan §1.2, §2.1
   - **Depende de:** T12
   - **Tests primero:** `tests/unit/smoke.test.ts` comprueba que `1 + 1 === 2` y que Vitest corre.
@@ -263,7 +263,7 @@ en el chat.
     que compila, el que revisa el estilo y el que prueba.
   - **Commit:** `chore(002): T13 crear proyecto frontend`
 
-- [ ] **T14 · Tailwind, shadcn/ui y tema claro u oscuro**
+- [x] **T14 · Tailwind, shadcn/ui y tema claro u oscuro**
   - **Cubre:** RF-23 (tema, D-1) · Plan §2.1
   - **Depende de:** T13
   - **Tests primero:** `tests/components/theme.test.tsx` comprueba que un `Button` de prueba
@@ -279,7 +279,7 @@ en el chat.
     campos, en versión de día y de noche.
   - **Commit:** `feat(002): T14 estilos, componentes base y tema del sistema`
 
-- [ ] **T15 · CI del frontend**
+- [x] **T15 · CI del frontend**
   - **Cubre:** RNF-8, criterio de finalización 3 · Plan §7.5
   - **Depende de:** T13
   - **Tests primero:** no aplica. La CI ejecuta lo que ya existe.
@@ -291,7 +291,7 @@ en el chat.
   - **En simple:** el robot de pruebas ahora revisa también la web.
   - **Commit:** `ci(002): T15 trabajo de ci para el frontend`
 
-- [ ] **T16 · Reloj y fechas en Bogotá (`lib/clock.ts`, `lib/dates.ts`)**
+- [x] **T16 · Reloj y fechas en Bogotá (`lib/clock.ts`, `lib/dates.ts`)**
   - **Cubre:** RF-7, CL-16, CL-35, CL-36 · Plan §4.9
   - **Depende de:** T13
   - **Tests primero:** `tests/unit/dates.test.ts`:
@@ -307,7 +307,7 @@ en el chat.
     esté en otro país, y escribe las fechas como las decimos.
   - **Commit:** `feat(002): T16 fechas en bogotá`
 
-- [ ] **T17 · Texto → centavos (`parseAmount`)**
+- [x] **T17 · Texto → centavos (`parseAmount`)**
   - **Cubre:** RF-5, RNF-4, RNF-7, CL-1 a CL-7, CL-30 a CL-32, CL-43 · Plan §3.2, §3.5
   - **Depende de:** T13
   - **Tests primero:** `tests/unit/money-parse.test.ts` con los 31 casos
@@ -320,7 +320,7 @@ en el chat.
     que tú, y rechaza lo que sea ambiguo, sin usar decimales.
   - **Commit:** `feat(002): T17 convertir texto a centavos`
 
-- [ ] **T18 · Centavos → texto (`formatCents`) e ida y vuelta**
+- [x] **T18 · Centavos → texto (`formatCents`) e ida y vuelta**
   - **Cubre:** RF-6, RNF-4, CL-7 · Plan §3.3, §3.5
   - **Depende de:** T17
   - **Tests primero:** `tests/unit/money-format.test.ts`:
@@ -333,7 +333,7 @@ en el chat.
     comprueba miles de veces que ir y volver da el mismo número.
   - **Commit:** `feat(002): T18 mostrar centavos en pesos`
 
-- [ ] **T19 · Texto de búsqueda y almacenamiento (`lib/text.ts`, `lib/storage.ts`)**
+- [x] **T19 · Texto de búsqueda y almacenamiento (`lib/text.ts`, `lib/storage.ts`)**
   - **Cubre:** RF-2, RF-11 · Plan §4.5, §4.10
   - **Depende de:** T13
   - **Tests primero:**
@@ -347,7 +347,7 @@ en el chat.
     cerrar sesión.
   - **Commit:** `feat(002): T19 búsqueda de texto y almacenamiento local`
 
-- [ ] **T20 · Cliente de la API y errores tipados**
+- [x] **T20 · Cliente de la API y errores tipados**
   - **Cubre:** RF-24, RF-12 (sin reintentar), CL-9 · Plan §4.1, §4.2
   - **Depende de:** T13
   - **Tests primero:** `tests/components/api-client.test.ts` con MSW:
@@ -367,7 +367,7 @@ en el chat.
     cualquier problema a una de pocas categorías claras.
   - **Commit:** `feat(002): T20 cliente de la api con errores tipados`
 
-- [ ] **T21 · Configuración de TanStack Query**
+- [x] **T21 · Configuración de TanStack Query**
   - **Cubre:** RF-24 (recargar al abrir), RF-3 (recargar en primer plano) · Plan §4.3
   - **Depende de:** T20
   - **Tests primero:** `tests/components/query-client.test.tsx`:
@@ -381,7 +381,7 @@ en el chat.
     pide datos frescos al abrir una pantalla o al volver a la app.
   - **Commit:** `feat(002): T21 configuración de datos del servidor`
 
-- [ ] **T22 · Sesión y capa de login**
+- [x] **T22 · Sesión y capa de login**
   - **Cubre:** RF-1, CL-25, CL-33, CL-34 · Plan §4.5
   - **Depende de:** T19, T21
   - **Tests primero:** `tests/components/login.test.tsx` con MSW:
@@ -399,7 +399,7 @@ en el chat.
     deja de valer, la vuelve a pedir sin borrar lo que escribías.
   - **Commit:** `feat(002): T22 sesión con contraseña recordada`
 
-- [ ] **T23 · Conexión: despertar, conectando y sin conexión**
+- [x] **T23 · Conexión: despertar, conectando y sin conexión**
   - **Cubre:** RF-3, RF-4, CL-10, CL-11, CL-42, CL-44 · Plan §4.4, §4.7
   - **Depende de:** T21
   - **Tests primero:** `tests/components/connection.test.tsx` con MSW y
@@ -418,7 +418,7 @@ en el chat.
     muestra «conectando…» hasta que contesta, sin impedirte escribir.
   - **Commit:** `feat(002): T23 despertar al núcleo y estado de conexión`
 
-- [ ] **T24 · Estructura: barra inferior, pestañas y rutas**
+- [x] **T24 · Estructura: barra inferior, pestañas y rutas**
   - **Cubre:** RF-23, RNF-2, RNF-11 · Plan §1.3, §1.4
   - **Depende de:** T14, T22, T23
   - **Tests primero:** `tests/components/tabbar.test.tsx`:
@@ -434,7 +434,7 @@ en el chat.
     pantallas vacías, con espacio para la pestaña Reportes de la 003.
   - **Commit:** `feat(002): T24 navegación con pestañas y botón central`
 
-- [ ] **T25 · Pestaña «Más» y cerrar sesión**
+- [x] **T25 · Pestaña «Más» y cerrar sesión**
   - **Cubre:** RF-2, RF-23, CL-26 · Plan §4.5
   - **Depende de:** T24
   - **Tests primero:** `tests/components/more.test.tsx`:
