@@ -471,6 +471,9 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
   (`isPending`), el botón queda desactivado. Además, una referencia en el
   formulario ignora un segundo envío que llegue antes de que React vuelva
   a dibujar el botón (CL-8).
+- **Texto del botón (RF-9):** en el registro, el botón dice «Guardar en
+  ‹cuenta›» o «Transferir a ‹destino›». Sin cuenta elegida dice
+  «Guardar». «conectando…» reemplaza todo el texto.
 
 ### 4.2 Errores en pantalla (RF-24)
 
@@ -1199,7 +1202,8 @@ export function tapCounter(page) {
 **Prueba RNF-1** (`tests/e2e/quick-register.spec.ts`):
 1. Abrir `/` con sesión iniciada y el núcleo listo, y leer el saldo de
    «Banco Demo».
-2. `tap(«+»)`, `type("25000")`, `tap(«Alimentación»)` y `tap(«Guardar»)`.
+2. `tap(«+»)`, `type("25000")`, `tap(«Alimentación»)` y
+   `tap(«Guardar en Banco Demo»)`.
 3. Comprobar que `count ≤ 3`, que aparece la confirmación y que se volvió
    a `/`.
 4. Ir a Movimientos y ver «$ 25.000 · Alimentación · hoy».

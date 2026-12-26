@@ -581,6 +581,8 @@ en el chat.
     - al guardar, aparece la confirmación y se vuelve a la pantalla de
       origen;
     - `S002 CL-37:` después, «atrás» no vuelve al formulario;
+    - el botón dice «Guardar en ‹cuenta›» o «Transferir a ‹destino›»,
+      «Guardar» si no hay cuenta y «conectando…» mientras conecta;
     - se invalidan saldos, totales, movimientos, uso y comercios.
   - **Hecho cuando:** el test pasa.
   - **En simple:** tocar «Guardar» registra una sola vez, te confirma y
@@ -613,7 +615,7 @@ en el chat.
   - **Depende de:** T35
   - **Tests primero:** `tests/e2e/quick-register.spec.ts`:
     - con `tapCounter`, toca «+», escribe «25000», toca «Alimentación» y
-      toca «Guardar»;
+      toca «Guardar en Banco Demo»;
     - comprueba que hubo ≤ 3 toques, que se ve la confirmación y que se
       volvió a `/`;
     - el listado muestra «$ 25.000 · Alimentación · hoy»;
