@@ -1,7 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { createQueryClient } from "@/api/queries";
+import { ConnectionBanner } from "@/components/Banner";
 import { LoginLayer } from "@/features/login/LoginLayer";
+import { ConnectionProvider } from "@/session/ConnectionProvider";
 import { SessionProvider, useSession } from "@/session/SessionProvider";
 
 export function App({ apiUrl }: { apiUrl: string }) {
@@ -9,8 +11,11 @@ export function App({ apiUrl }: { apiUrl: string }) {
 	return (
 		<QueryClientProvider client={queryClient}>
 			<SessionProvider apiUrl={apiUrl}>
-				<Placeholder />
-				<LoginLayer />
+				<ConnectionProvider apiUrl={apiUrl}>
+					<ConnectionBanner />
+					<Placeholder />
+					<LoginLayer />
+				</ConnectionProvider>
 			</SessionProvider>
 		</QueryClientProvider>
 	);

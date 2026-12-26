@@ -399,7 +399,7 @@ en el chat.
     deja de valer, la vuelve a pedir sin borrar lo que escribías.
   - **Commit:** `feat(002): T22 sesión con contraseña recordada`
 
-- [ ] **T23 · Conexión: despertar, conectando y sin conexión**
+- [x] **T23 · Conexión: despertar, conectando y sin conexión**
   - **Cubre:** RF-3, RF-4, CL-10, CL-11, CL-42, CL-44 · Plan §4.4, §4.7
   - **Depende de:** T21
   - **Tests primero:** `tests/components/connection.test.tsx` con MSW y

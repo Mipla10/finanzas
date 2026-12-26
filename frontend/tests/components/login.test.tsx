@@ -13,6 +13,7 @@ import {
 } from "vitest";
 import { createQueryClient } from "@/api/queries";
 import { LoginLayer } from "@/features/login/LoginLayer";
+import { ConnectionProvider } from "@/session/ConnectionProvider";
 import { SessionProvider, useSession } from "@/session/SessionProvider";
 
 const BASE_URL = "http://api.test";
@@ -38,6 +39,9 @@ beforeEach(() => {
 	validPassword = GOOD;
 	received = [];
 	server.use(
+		http.get(`${BASE_URL}/api/v1/health`, () =>
+			HttpResponse.json({ status: "ok" }),
+		),
 		http.get(`${BASE_URL}/api/v1/balances`, ({ request }) => {
 			const header = request.headers.get("authorization");
 			received.push(header);
@@ -88,18 +92,22 @@ function renderApp() {
 	return render(
 		<QueryClientProvider client={createQueryClient()}>
 			<SessionProvider apiUrl={BASE_URL}>
-				<DemoScreen />
-				<LoginLayer />
+				<ConnectionProvider apiUrl={BASE_URL}>
+					<DemoScreen />
+					<LoginLayer />
+				</ConnectionProvider>
 			</SessionProvider>
 		</QueryClientProvider>,
 	);
 }
 
-function submit(password: string) {
+async function submit(password: string) {
 	fireEvent.change(screen.getByLabelText("Contraseña"), {
 		target: { value: password },
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+	const button = await screen.findByRole("button", { name: "Entrar" });
+	await waitFor(() => expect(button).toBeEnabled());
+	fireEvent.click(button);
 }
 
 async function expectLoginHidden() {
@@ -128,7 +136,7 @@ describe("login layer", () => {
 
 	it("remembers a correct password, hides the layer and loads the data", async () => {
 		renderApp();
-		submit(GOOD);
+		await submit(GOOD);
 
 		await expectLoginHidden();
 		await screen.findByText("total: 777");
@@ -145,7 +153,7 @@ describe("login layer", () => {
 
 	it("says only «Contraseña incorrecta.» on 401 and allows another try", async () => {
 		renderApp();
-		submit("wrong-password-1");
+		await submit("wrong-password-1");
 
 		expect((await screen.findByRole("alert")).textContent).toBe(
 			"Contraseña incorrecta.",
@@ -153,7 +161,7 @@ describe("login layer", () => {
 		expect(localStorage.getItem(PASSWORD_KEY)).toBeNull();
 		expect(received).toHaveLength(1);
 
-		submit(GOOD);
+		await submit(GOOD);
 		await expectLoginHidden();
 	});
 
@@ -161,7 +169,7 @@ describe("login layer", () => {
 		"S002 CL-33: rejects «%s» without sending anything",
 		async (password) => {
 			renderApp();
-			submit(password);
+			await submit(password);
 
 			expect(await screen.findByRole("alert")).toHaveTextContent(
 				"La contraseña de la app solo usa letras sin tildes, números y símbolos, sin espacios.",
@@ -173,7 +181,7 @@ describe("login layer", () => {
 
 	it("asks for a password when the field is empty, without sending anything", async () => {
 		renderApp();
-		submit("");
+		await submit("");
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"Escribe la contraseña.",
@@ -188,7 +196,7 @@ describe("login layer", () => {
 			),
 		);
 		renderApp();
-		submit(GOOD);
+		await submit(GOOD);
 
 		expect((await screen.findByRole("alert")).textContent).toBe(THROTTLED);
 		expect(localStorage.getItem(PASSWORD_KEY)).toBeNull();
@@ -199,7 +207,7 @@ describe("login layer", () => {
 			http.get(`${BASE_URL}/api/v1/balances`, () => HttpResponse.error()),
 		);
 		renderApp();
-		submit(GOOD);
+		await submit(GOOD);
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"Revisa tu conexión",
@@ -212,6 +220,7 @@ describe("login layer", () => {
 		fireEvent.change(screen.getByLabelText("Contraseña"), {
 			target: { value: "wrong-password-1" },
 		});
+		await screen.findByRole("button", { name: "Entrar" });
 		const form = screen.getByLabelText("Contraseña").closest("form");
 		if (!form) {
 			throw new Error("El campo debe estar dentro de un formulario.");
@@ -236,7 +245,7 @@ describe("login layer", () => {
 		await screen.findByRole("dialog");
 		expect(localStorage.getItem(PASSWORD_KEY)).toBeNull();
 
-		submit(validPassword);
+		await submit(validPassword);
 		await expectLoginHidden();
 		expect(screen.getByLabelText("Nota")).toHaveValue("almuerzo a medias");
 		await waitFor(() =>
@@ -265,14 +274,16 @@ describe("login layer", () => {
 							slowRequest = request;
 						}}
 					/>
-					<DemoScreen />
-					<LoginLayer />
+					<ConnectionProvider apiUrl={BASE_URL}>
+						<DemoScreen />
+						<LoginLayer />
+					</ConnectionProvider>
 				</SessionProvider>
 			</QueryClientProvider>,
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Lenta" }));
 		await screen.findByRole("dialog");
-		submit(GOOD);
+		await submit(GOOD);
 		await expectLoginHidden();
 
 		answerOld();

@@ -20,3 +20,9 @@ export const LOGIN_MESSAGES = {
 	wrong_password: "Contraseña incorrecta.",
 	unexpected: "Algo salió mal. Intenta de nuevo en un momento.",
 } as const;
+
+export const CONNECTION_MESSAGES = {
+	connecting: "Conectando…",
+	failed: "No se pudo conectar con el servidor",
+	offline: "Sin conexión. No se puede guardar hasta que vuelva.",
+} as const;

@@ -1,5 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
+import { useConnection } from "@/session/ConnectionProvider";
+import { useSession } from "@/session/SessionProvider";
 
 const MAX_QUERY_RETRIES = 1;
 
@@ -10,6 +12,16 @@ function shouldRetryQuery(failureCount: number, error: Error): boolean {
 		error instanceof ApiError &&
 		error.kind === "network"
 	);
+}
+
+/**
+ * Valor de `enabled` para toda consulta: sin contraseña contaría como intento
+ * fallido, y con el núcleo dormido solo habría varias peticiones esperando.
+ */
+export function useQueriesEnabled(): boolean {
+	const { isActive } = useSession();
+	const { canSave } = useConnection();
+	return isActive && canSave;
 }
 
 export function createQueryClient(): QueryClient {

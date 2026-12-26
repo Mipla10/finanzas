@@ -1,5 +1,6 @@
 import { type FormEvent, useRef, useState } from "react";
 import { ApiError } from "@/api/errors";
+import { ConnectionBanner } from "@/components/Banner";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -10,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LOGIN_MESSAGES } from "@/lib/messages";
+import { useConnection } from "@/session/ConnectionProvider";
 import { useSession } from "@/session/SessionProvider";
 
 /** ASCII imprimible sin espacios: lo mismo que exige el núcleo en APP_PASSWORD. */
@@ -33,6 +35,7 @@ export function LoginLayer() {
 				showCloseButton={false}
 				className="inset-0 z-[60] flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col items-center justify-center overflow-y-auto rounded-none border-0 bg-background text-foreground"
 			>
+				<ConnectionBanner />
 				<LoginForm />
 			</DialogContent>
 		</Dialog>
@@ -41,6 +44,7 @@ export function LoginLayer() {
 
 function LoginForm() {
 	const { login } = useSession();
+	const { status, canSave } = useConnection();
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [isSending, setIsSending] = useState(false);
@@ -49,7 +53,7 @@ function LoginForm() {
 
 	async function handleSubmit(event: FormEvent) {
 		event.preventDefault();
-		if (sending.current) {
+		if (sending.current || !canSave) {
 			return;
 		}
 		if (password === "") {
@@ -71,6 +75,13 @@ function LoginForm() {
 			sending.current = false;
 			setIsSending(false);
 		}
+	}
+
+	let buttonLabel = "Entrar";
+	if (isSending) {
+		buttonLabel = "Entrando…";
+	} else if (status === "connecting") {
+		buttonLabel = "conectando…";
 	}
 
 	return (
@@ -103,8 +114,8 @@ function LoginForm() {
 					</p>
 				)}
 			</div>
-			<Button type="submit" disabled={isSending}>
-				{isSending ? "Entrando…" : "Entrar"}
+			<Button type="submit" disabled={isSending || !canSave}>
+				{buttonLabel}
 			</Button>
 		</form>
 	);
