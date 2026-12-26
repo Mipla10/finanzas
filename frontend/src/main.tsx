@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "@/app/App";
 import "./styles/index.css";
 
 const rootElement = document.getElementById("root");
@@ -7,8 +8,13 @@ if (!rootElement) {
 	throw new Error("No se encontró el elemento raíz (#root).");
 }
 
+const apiUrl = import.meta.env.VITE_API_URL;
+if (!apiUrl) {
+	throw new Error("Falta VITE_API_URL: copia .env.example a .env.local.");
+}
+
 createRoot(rootElement).render(
 	<StrictMode>
-		<main className="min-h-dvh bg-background text-foreground" />
+		<App apiUrl={apiUrl} />
 	</StrictMode>,
 );

@@ -12,3 +12,11 @@ export const AMOUNT_ERROR_MESSAGES: Record<AmountErrorCode, string> = {
 	invalid: "No entendí el monto. Escríbelo como 25.000 o 1.234,56.",
 	too_large: "El monto supera el límite permitido.",
 };
+
+export const LOGIN_MESSAGES = {
+	empty: "Escribe la contraseña.",
+	invalid_characters:
+		"La contraseña de la app solo usa letras sin tildes, números y símbolos, sin espacios.",
+	wrong_password: "Contraseña incorrecta.",
+	unexpected: "Algo salió mal. Intenta de nuevo en un momento.",
+} as const;

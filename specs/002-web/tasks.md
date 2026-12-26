@@ -381,7 +381,7 @@ en el chat.
     pide datos frescos al abrir una pantalla o al volver a la app.
   - **Commit:** `feat(002): T21 configuración de datos del servidor`
 
-- [ ] **T22 · Sesión y capa de login**
+- [x] **T22 · Sesión y capa de login**
   - **Cubre:** RF-1, CL-25, CL-33, CL-34 · Plan §4.5
   - **Depende de:** T19, T21
   - **Tests primero:** `tests/components/login.test.tsx` con MSW:
