@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
 	createContext,
 	type ReactNode,
@@ -18,6 +19,8 @@ export interface Session {
 	api: ApiClient;
 	/** Prueba la contraseña y, si sirve, la recuerda. Si no, lanza un `ApiError`. */
 	login: (password: string) => Promise<void>;
+	/** Borra del dispositivo todo lo de la persona y vuelve a pedir la contraseña. */
+	logout: () => void;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -28,6 +31,7 @@ interface SessionProviderProps {
 }
 
 export function SessionProvider({ apiUrl, children }: SessionProviderProps) {
+	const queryClient = useQueryClient();
 	const [password, setPassword] = useState(() => storage.get(PASSWORD_KEY));
 
 	// Cada contraseña tiene su propio cliente: así, un 401 que llega tarde solo
@@ -61,9 +65,15 @@ export function SessionProvider({ apiUrl, children }: SessionProviderProps) {
 		[apiUrl],
 	);
 
+	const logout = useCallback(() => {
+		storage.clearAll();
+		queryClient.clear();
+		setPassword(null);
+	}, [queryClient]);
+
 	const session = useMemo(
-		() => ({ isActive: password !== null, api, login }),
-		[password, api, login],
+		() => ({ isActive: password !== null, api, login, logout }),
+		[password, api, login, logout],
 	);
 
 	return <SessionContext value={session}>{children}</SessionContext>;

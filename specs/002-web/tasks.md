@@ -434,7 +434,7 @@ en el chat.
     pantallas vacías, con espacio para la pestaña Reportes de la 003.
   - **Commit:** `feat(002): T24 navegación con pestañas y botón central`
 
-- [ ] **T25 · Pestaña «Más» y cerrar sesión**
+- [x] **T25 · Pestaña «Más» y cerrar sesión**
   - **Cubre:** RF-2, RF-23, CL-26 · Plan §4.5
   - **Depende de:** T24
   - **Tests primero:** `tests/components/more.test.tsx`:

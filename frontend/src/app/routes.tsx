@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
 import { AppShell } from "@/components/AppShell";
+import { MoreScreen } from "@/features/more/MoreScreen";
 
 /** Pantalla provisional: cada tarea de la fase 4 reemplaza la suya. */
 function ComingSoon({ title }: { title: string }) {
@@ -31,7 +32,7 @@ export const routes: RouteObject[] = [
 				element: <ComingSoon title="Cuentas archivadas" />,
 			},
 			{ path: "/cuentas/:id", element: <ComingSoon title="Cuenta" /> },
-			{ path: "/mas", element: <ComingSoon title="Más" /> },
+			{ path: "/mas", element: <MoreScreen /> },
 			{ path: "/mas/categorias", element: <ComingSoon title="Categorías" /> },
 			{ path: "*", element: <Navigate to="/" replace /> },
 		],
