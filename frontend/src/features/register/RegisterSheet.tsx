@@ -1,9 +1,15 @@
 import { X } from "lucide-react";
 import { type RefObject, useId, useState } from "react";
+import { useAccounts } from "@/api/queries";
 import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
 import { Button } from "@/components/ui/button";
+import { AccountPicker } from "@/features/register/AccountPicker";
 import { AmountInput } from "@/features/register/AmountInput";
 import { CategoryGrid } from "@/features/register/CategoryGrid";
+import {
+	getLastAccounts,
+	proposeAccount,
+} from "@/features/register/lastAccounts";
 import { cn } from "@/lib/utils";
 
 interface RegisterSheetProps {
@@ -71,6 +77,12 @@ function RegisterForm({
 }: Pick<RegisterSheetProps, "isOpen" | "amountRef">) {
 	const [amount, setAmount] = useState("");
 	const [categoryId, setCategoryId] = useState<string | null>(null);
+	const [chosenAccountId, setChosenAccountId] = useState<string | null>(null);
+	const accounts = useAccounts(isOpen);
+	const account = proposeAccount(accounts.data?.items ?? [], [
+		chosenAccountId,
+		getLastAccounts().expense,
+	]);
 	return (
 		<form
 			className="flex flex-col gap-6"
@@ -87,6 +99,12 @@ function RegisterForm({
 				value={categoryId}
 				onChange={setCategoryId}
 				isActive={isOpen}
+			/>
+			<AccountPicker
+				legend="Cuenta"
+				query={accounts}
+				value={account?.id ?? null}
+				onChange={setChosenAccountId}
 			/>
 		</form>
 	);

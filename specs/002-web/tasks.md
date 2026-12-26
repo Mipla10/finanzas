@@ -501,7 +501,7 @@ en el chat.
     que más usas primero.
   - **Commit:** `feat(002): T29 categorías ordenadas por uso`
 
-- [ ] **T30 · Cuenta propuesta (`AccountPicker`, `lastAccounts`)**
+- [x] **T30 · Cuenta propuesta (`AccountPicker`, `lastAccounts`)**
   - **Cubre:** RF-9, CL-12, CL-13 · Plan §4.5
   - **Depende de:** T28
   - **Tests primero:** `tests/components/account-picker.test.tsx`:

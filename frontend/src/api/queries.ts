@@ -1,6 +1,6 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
-import type { CategoryKind, CategoryUsageList } from "@/api/types";
+import type { AccountList, CategoryKind, CategoryUsageList } from "@/api/types";
 import { useConnection } from "@/session/ConnectionProvider";
 import { useSession } from "@/session/SessionProvider";
 
@@ -23,6 +23,20 @@ export function useQueriesEnabled(): boolean {
 	const { isActive } = useSession();
 	const { canSave } = useConnection();
 	return isActive && canSave;
+}
+
+/** Todas las cuentas, también las archivadas, en el orden del núcleo. */
+export function useAccounts(isActive: boolean) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["accounts"],
+		queryFn: () =>
+			api.request<AccountList>("GET", "/accounts", {
+				query: { include_archived: true },
+			}),
+		enabled: isEnabled && isActive,
+	});
 }
 
 /** Categorías activas de una clase, de más a menos usadas. */
