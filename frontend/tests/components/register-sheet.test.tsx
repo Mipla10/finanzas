@@ -33,6 +33,9 @@ beforeEach(() => {
 		http.get(`${BASE_URL}/api/v1/health`, () =>
 			HttpResponse.json({ status: "ok" }),
 		),
+		http.get(`${BASE_URL}/api/v1/categories/usage`, () =>
+			HttpResponse.json({ items: [] }),
+		),
 	);
 	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});

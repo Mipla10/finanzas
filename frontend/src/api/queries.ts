@@ -1,5 +1,6 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
+import type { CategoryKind, CategoryUsageList } from "@/api/types";
 import { useConnection } from "@/session/ConnectionProvider";
 import { useSession } from "@/session/SessionProvider";
 
@@ -22,6 +23,20 @@ export function useQueriesEnabled(): boolean {
 	const { isActive } = useSession();
 	const { canSave } = useConnection();
 	return isActive && canSave;
+}
+
+/** Categorías activas de una clase, de más a menos usadas. */
+export function useCategoryUsage(kind: CategoryKind, isActive: boolean) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["categoryUsage", kind],
+		queryFn: () =>
+			api.request<CategoryUsageList>("GET", "/categories/usage", {
+				query: { kind },
+			}),
+		enabled: isEnabled && isActive,
+	});
 }
 
 export function createQueryClient(): QueryClient {

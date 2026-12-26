@@ -488,7 +488,7 @@ en el chat.
     con el cursor listo en el monto.
   - **Commit:** `feat(002): T28 hoja de registro con foco inmediato`
 
-- [ ] **T29 · Categorías como opciones grandes, en orden de uso**
+- [x] **T29 · Categorías como opciones grandes, en orden de uso**
   - **Cubre:** RF-8, RF-28 (consumo) · Plan §4.3
   - **Depende de:** T28
   - **Tests primero:** `tests/components/category-grid.test.tsx` con MSW:

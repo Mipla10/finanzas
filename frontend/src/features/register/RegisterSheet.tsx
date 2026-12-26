@@ -3,6 +3,7 @@ import { type RefObject, useId, useState } from "react";
 import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
 import { Button } from "@/components/ui/button";
 import { AmountInput } from "@/features/register/AmountInput";
+import { CategoryGrid } from "@/features/register/CategoryGrid";
 import { cn } from "@/lib/utils";
 
 interface RegisterSheetProps {
@@ -58,20 +59,35 @@ export function RegisterSheet({
 						<X className="size-6" aria-hidden="true" />
 					</Button>
 				</header>
-				<RegisterForm key={formKey} amountRef={amountRef} />
+				<RegisterForm key={formKey} isOpen={isOpen} amountRef={amountRef} />
 			</div>
 		</div>
 	);
 }
 
-function RegisterForm({ amountRef }: Pick<RegisterSheetProps, "amountRef">) {
+function RegisterForm({
+	isOpen,
+	amountRef,
+}: Pick<RegisterSheetProps, "isOpen" | "amountRef">) {
 	const [amount, setAmount] = useState("");
+	const [categoryId, setCategoryId] = useState<string | null>(null);
 	return (
-		<AmountInput
-			ref={amountRef}
-			label="Monto"
-			value={amount}
-			onChange={setAmount}
-		/>
+		<form
+			className="flex flex-col gap-6"
+			onSubmit={(event) => event.preventDefault()}
+		>
+			<AmountInput
+				ref={amountRef}
+				label="Monto"
+				value={amount}
+				onChange={setAmount}
+			/>
+			<CategoryGrid
+				kind="expense"
+				value={categoryId}
+				onChange={setCategoryId}
+				isActive={isOpen}
+			/>
+		</form>
 	);
 }
