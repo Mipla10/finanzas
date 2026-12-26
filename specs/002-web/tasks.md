@@ -418,7 +418,7 @@ en el chat.
     muestra «conectando…» hasta que contesta, sin impedirte escribir.
   - **Commit:** `feat(002): T23 despertar al núcleo y estado de conexión`
 
-- [ ] **T24 · Estructura: barra inferior, pestañas y rutas**
+- [x] **T24 · Estructura: barra inferior, pestañas y rutas**
   - **Cubre:** RF-23, RNF-2, RNF-11 · Plan §1.3, §1.4
   - **Depende de:** T14, T22, T23
   - **Tests primero:** `tests/components/tabbar.test.tsx`:

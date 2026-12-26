@@ -1,0 +1,39 @@
+import { Navigate, type RouteObject } from "react-router";
+import { AppShell } from "@/components/AppShell";
+
+/** Pantalla provisional: cada tarea de la fase 4 reemplaza la suya. */
+function ComingSoon({ title }: { title: string }) {
+	return (
+		<>
+			<h1 className="text-2xl font-semibold">{title}</h1>
+			<p className="mt-2 text-muted-foreground">
+				Esta pantalla está en construcción.
+			</p>
+		</>
+	);
+}
+
+export const routes: RouteObject[] = [
+	{
+		element: <AppShell />,
+		children: [
+			{ path: "/", element: <ComingSoon title="Inicio" /> },
+			{ path: "/movimientos", element: <ComingSoon title="Movimientos" /> },
+			{ path: "/movimientos/:id", element: <ComingSoon title="Movimiento" /> },
+			{
+				path: "/movimientos/:id/corregir",
+				element: <ComingSoon title="Corregir movimiento" />,
+			},
+			{ path: "/cuentas", element: <ComingSoon title="Cuentas" /> },
+			{ path: "/cuentas/nueva", element: <ComingSoon title="Nueva cuenta" /> },
+			{
+				path: "/cuentas/archivadas",
+				element: <ComingSoon title="Cuentas archivadas" />,
+			},
+			{ path: "/cuentas/:id", element: <ComingSoon title="Cuenta" /> },
+			{ path: "/mas", element: <ComingSoon title="Más" /> },
+			{ path: "/mas/categorias", element: <ComingSoon title="Categorías" /> },
+			{ path: "*", element: <Navigate to="/" replace /> },
+		],
+	},
+];
