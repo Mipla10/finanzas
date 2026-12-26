@@ -6,6 +6,7 @@ import { AccountPicker } from "@/features/register/AccountPicker";
 import { AmountInput } from "@/features/register/AmountInput";
 import { CategoryGrid } from "@/features/register/CategoryGrid";
 import { DateChips } from "@/features/register/DateChips";
+import { ExtraFields } from "@/features/register/ExtraFields";
 import {
 	getLastAccounts,
 	proposeAccount,
@@ -81,6 +82,8 @@ export function MovementForm({ isOpen, amountRef }: MovementFormProps) {
 	const [amount, setAmount] = useState("");
 	const today = useOpeningDay(isOpen);
 	const [chosenDate, setChosenDate] = useState<string | null>(null);
+	const [merchant, setMerchant] = useState("");
+	const [note, setNote] = useState("");
 	// Por clase y por tipo: volver a un tipo encuentra lo que se eligió en él.
 	const [categoryIds, setCategoryIds] = useState<
 		Partial<Record<CategoryKind, string>>
@@ -166,6 +169,12 @@ export function MovementForm({ isOpen, amountRef }: MovementFormProps) {
 				today={today}
 				value={chosenDate ?? today}
 				onChange={setChosenDate}
+			/>
+			<ExtraFields
+				merchant={merchant}
+				onMerchantChange={setMerchant}
+				note={note}
+				onNoteChange={setNote}
 			/>
 			<div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
 				{transferProblem && (

@@ -1,10 +1,17 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
-import type { AccountList, CategoryKind, CategoryUsageList } from "@/api/types";
+import type {
+	AccountList,
+	CategoryKind,
+	CategoryUsageList,
+	MerchantList,
+} from "@/api/types";
 import { useConnection } from "@/session/ConnectionProvider";
 import { useSession } from "@/session/SessionProvider";
 
 const MAX_QUERY_RETRIES = 1;
+/** El máximo que permite el núcleo. */
+const MERCHANTS_LIMIT = 200;
 
 /** Solo se repite un corte de red: repetir un 401 gastaría intentos de entrada. */
 function shouldRetryQuery(failureCount: number, error: Error): boolean {
@@ -50,6 +57,24 @@ export function useCategoryUsage(kind: CategoryKind, isActive: boolean) {
 				query: { kind },
 			}),
 		enabled: isEnabled && isActive,
+	});
+}
+
+/**
+ * Comercios más usados. Se piden al abrir la app y al volver a ella, no cada vez
+ * que el formulario se vacía y se monta de nuevo.
+ */
+export function useMerchants() {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["merchants"],
+		queryFn: () =>
+			api.request<MerchantList>("GET", "/merchants", {
+				query: { limit: MERCHANTS_LIMIT },
+			}),
+		enabled: isEnabled,
+		refetchOnMount: false,
 	});
 }
 

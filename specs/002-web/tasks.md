@@ -549,7 +549,7 @@ en el chat.
     ayer.
   - **Commit:** `feat(002): T32 elegir la fecha del movimiento`
 
-- [ ] **T33 · Comercio con sugerencias y nota**
+- [x] **T33 · Comercio con sugerencias y nota**
   - **Cubre:** RF-11, CL-44 (comercios) · Plan §4.10
   - **Depende de:** T28
   - **Tests primero:** `tests/components/merchant-input.test.tsx` con MSW:

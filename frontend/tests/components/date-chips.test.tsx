@@ -28,6 +28,9 @@ const server = setupServer(
 	http.get(`${BASE_URL}/api/v1/health`, () =>
 		HttpResponse.json({ status: "ok" }),
 	),
+	http.get(`${BASE_URL}/api/v1/merchants`, () =>
+		HttpResponse.json({ items: [] }),
+	),
 	http.get(`${BASE_URL}/api/v1/categories/usage`, () =>
 		HttpResponse.json({ items: [] }),
 	),
