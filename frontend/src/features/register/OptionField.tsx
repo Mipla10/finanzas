@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
 import { useLastingNotice } from "@/components/Banner";
+import { FieldError } from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
 
 interface OptionFieldProps<T> {
@@ -10,6 +11,7 @@ interface OptionFieldProps<T> {
 	/** Qué se está cargando, en plural y femenino: «categorías», «cuentas». */
 	noun: string;
 	query: UseQueryResult<T>;
+	error?: string;
 	children: (data: T) => ReactNode;
 }
 
@@ -18,8 +20,10 @@ export function OptionField<T>({
 	legend,
 	noun,
 	query,
+	error,
 	children,
 }: OptionFieldProps<T>) {
+	const errorId = useId();
 	const isDisconnected = useLastingNotice();
 
 	let content: ReactNode;
@@ -45,9 +49,13 @@ export function OptionField<T>({
 	}
 
 	return (
-		<fieldset className="min-w-0">
+		<fieldset
+			className="min-w-0"
+			aria-describedby={error ? errorId : undefined}
+		>
 			<legend className="mb-2 text-sm font-medium">{legend}</legend>
 			{content}
+			{error && <FieldError id={errorId} message={error} />}
 		</fieldset>
 	);
 }

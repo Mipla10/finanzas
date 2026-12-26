@@ -178,7 +178,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 
 		const parsed = parseJsonSafely(text);
 		if (!parsed.ok) {
-			throw new ApiError("unexpected", { status: response.status });
+			// Una respuesta de éxito ilegible no prueba que no se haya guardado: decir
+			// «intenta de nuevo» podría duplicar el movimiento (CL-9).
+			throw new ApiError(isMutation ? "unknown_outcome" : "unexpected", {
+				status: response.status,
+			});
 		}
 		return parsed.data as T;
 	}

@@ -89,7 +89,8 @@ const radios = (name: string) =>
 		"radio",
 	);
 const chosen = (name: string) => radios(name).find((x) => x.checked)?.value;
-const save = () => screen.getByRole("button", { name: "Guardar" });
+const save = () =>
+	screen.getByRole("button", { name: /^(Guardar|Transferir a)/ });
 const amount = () => screen.getByLabelText("Monto");
 
 function pick(groupName: string, value: string) {

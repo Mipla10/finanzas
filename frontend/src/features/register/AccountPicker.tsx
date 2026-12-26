@@ -13,6 +13,7 @@ interface AccountPickerProps {
 	/** Id de la cuenta propuesta o elegida. */
 	value: string | null;
 	onChange: (id: string) => void;
+	error?: string;
 }
 
 export function AccountPicker({
@@ -20,9 +21,10 @@ export function AccountPicker({
 	query,
 	value,
 	onChange,
+	error,
 }: AccountPickerProps) {
 	return (
-		<OptionField legend={legend} noun="cuentas" query={query}>
+		<OptionField legend={legend} noun="cuentas" query={query} error={error}>
 			{({ items }) => {
 				const active = items.filter((account) => !account.archived);
 				return active.length > 0 ? (

@@ -1,5 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { type MouseEvent, useId, useState } from "react";
+import { FieldError } from "@/components/FieldError";
 import { OPTION_CLASS, SelectedBadge } from "@/features/register/OptionField";
 import { formatDay, isFuture, yesterday } from "@/lib/dates";
 import { DATE_MESSAGES } from "@/lib/messages";
@@ -13,12 +14,20 @@ interface DateChipsProps {
 	/** Fecha elegida, «AAAA-MM-DD». */
 	value: string;
 	onChange: (day: string) => void;
+	/** Por qué el núcleo rechazó la fecha. */
+	error?: string;
 }
 
-export function DateChips({ today, value, onChange }: DateChipsProps) {
+export function DateChips({
+	today,
+	value,
+	onChange,
+	error: rejection,
+}: DateChipsProps) {
 	const name = useId();
 	const errorId = useId();
-	const [error, setError] = useState<string | null>(null);
+	const [invalidDay, setInvalidDay] = useState<string | null>(null);
+	const error = invalidDay ?? rejection;
 	const shortcuts = [
 		{ label: "Hoy", day: today },
 		{ label: "Ayer", day: yesterday(today) },
@@ -28,10 +37,10 @@ export function DateChips({ today, value, onChange }: DateChipsProps) {
 	function choose(day: string) {
 		// `max` no garantiza que el calendario del iPhone impida elegirla (R-4).
 		if (day !== "" && (!ISO_DAY.test(day) || isFuture(day, today))) {
-			setError(DATE_MESSAGES.future);
+			setInvalidDay(DATE_MESSAGES.future);
 			return;
 		}
-		setError(null);
+		setInvalidDay(null);
 		onChange(day || today); // «Borrar» en el calendario vuelve a hoy.
 	}
 
@@ -69,7 +78,7 @@ export function DateChips({ today, value, onChange }: DateChipsProps) {
 					<input
 						type="date"
 						aria-label="Otra fecha"
-						aria-invalid={error !== null}
+						aria-invalid={error !== undefined}
 						aria-describedby={error ? errorId : undefined}
 						max={today}
 						value={value}
@@ -80,11 +89,7 @@ export function DateChips({ today, value, onChange }: DateChipsProps) {
 					{isOther && <SelectedBadge />}
 				</div>
 			</div>
-			{error && (
-				<p id={errorId} role="alert" className="mt-2 text-sm text-destructive">
-					{error}
-				</p>
-			)}
+			{error && <FieldError id={errorId} message={error} />}
 		</fieldset>
 	);
 }

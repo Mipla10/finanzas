@@ -45,6 +45,14 @@ export function MerchantInput({
 				type="text"
 				autoComplete="off"
 				maxLength={MERCHANT_MAX_LENGTH}
+				enterKeyHint="done"
+				onKeyDown={(event) => {
+					// Sin esto, «Intro» en el teclado del celular guardaría el movimiento.
+					if (event.key === "Enter") {
+						event.preventDefault();
+						event.currentTarget.blur();
+					}
+				}}
 				value={value}
 				onChange={(event) => {
 					setIsTyping(true);

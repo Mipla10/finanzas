@@ -564,7 +564,7 @@ en el chat.
   - **En simple:** escribes «rap» y la app te sugiere «Rappi».
   - **Commit:** `feat(002): T33 comercio con sugerencias`
 
-- [ ] **T34 · Guardar: confirmación, advertencias y doble envío**
+- [x] **T34 · Guardar: confirmación, advertencias y doble envío**
   - **Cubre:** RF-12, RF-3 (guardar desactivado), CL-8, CL-9, CL-11, CL-15, CL-17, CL-37 · Plan §4.1, §4.2, §1.3
   - **Depende de:** T23, T31, T32, T33
   - **Tests primero:** `tests/components/register-save.test.tsx` con MSW:
@@ -1118,7 +1118,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RF-6 | T18, T49, T67 |
 | RF-7 | T16, T32 |
 | RF-8 | T8, T28, T29, T36, T64 |
-| RF-9 | T30 |
+| RF-9 | T30, T34 |
 | RF-10 | T31, T50 |
 | RF-11 | T19, T33 |
 | RF-12 | T20, T34, T67 |

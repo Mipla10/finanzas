@@ -1,4 +1,5 @@
 import { type Ref, useEffect, useId, useState } from "react";
+import { FieldError } from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,10 @@ interface AmountInputProps {
 	onChange: (text: string) => void;
 	/** Un saldo admite cero y negativos, y ofrece el botón «±». */
 	isBalance?: boolean;
+	/** Ya se intentó guardar: un campo vacío también es un error. */
+	isRequired?: boolean;
+	/** Por qué el núcleo rechazó el monto. */
+	error?: string;
 	ref?: Ref<HTMLInputElement>;
 }
 
@@ -24,6 +29,8 @@ export function AmountInput({
 	value,
 	onChange,
 	isBalance = false,
+	isRequired = false,
+	error: rejection,
 	ref,
 }: AmountInputProps) {
 	const id = useId();
@@ -38,8 +45,12 @@ export function AmountInput({
 	}, [value]);
 
 	const result = parseAmount(value, { isBalance });
-	const showError =
-		!result.ok && settledValue === value && !NOT_STARTED.test(value);
+	let error = rejection;
+	if (NOT_STARTED.test(value)) {
+		error = isRequired ? AMOUNT_ERROR_MESSAGES.empty : undefined;
+	} else if (!result.ok && settledValue === value) {
+		error = AMOUNT_ERROR_MESSAGES[result.error];
+	}
 
 	return (
 		<div className="flex flex-col gap-2">
@@ -69,7 +80,7 @@ export function AmountInput({
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
 					onBlur={() => setSettledValue(value)}
-					aria-invalid={showError}
+					aria-invalid={error !== undefined}
 					aria-describedby={messageId}
 				/>
 			</div>
@@ -79,11 +90,7 @@ export function AmountInput({
 						{`= ${formatCents(result.cents)}`}
 					</p>
 				)}
-				{showError && (
-					<p role="alert" className="text-destructive">
-						{AMOUNT_ERROR_MESSAGES[result.error]}
-					</p>
-				)}
+				{error && <FieldError message={error} />}
 			</div>
 		</div>
 	);

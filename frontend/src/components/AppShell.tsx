@@ -1,7 +1,9 @@
+import { useCallback, useState } from "react";
 import { Outlet, ScrollRestoration } from "react-router";
 import { TABS } from "@/app/nav";
 import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
 import { TabBar } from "@/components/TabBar";
+import { type Notice, Toast } from "@/components/Toast";
 import { RegisterSheet } from "@/features/register/RegisterSheet";
 import { useRegisterSheet } from "@/features/register/useRegisterSheet";
 import { cn } from "@/lib/utils";
@@ -10,6 +12,8 @@ import { cn } from "@/lib/utils";
 export function AppShell() {
 	const hasNotice = useLastingNotice();
 	const { isOpen, open, close, amountRef, formKey } = useRegisterSheet();
+	const [notice, setNotice] = useState<Notice | null>(null);
+	const closeNotice = useCallback(() => setNotice(null), []);
 	return (
 		<>
 			<div
@@ -33,7 +37,9 @@ export function AppShell() {
 				onClose={close}
 				amountRef={amountRef}
 				formKey={formKey}
+				onNotice={setNotice}
 			/>
+			<Toast notice={notice} onClose={closeNotice} />
 			<ScrollRestoration />
 		</>
 	);

@@ -18,6 +18,7 @@ interface CategoryGridProps {
 	onChange: (id: string) => void;
 	/** Se piden al abrir la hoja, no mientras espera oculta. */
 	isActive: boolean;
+	error?: string;
 }
 
 /** Categorías como opciones grandes, en el orden de uso que calcula el núcleo. */
@@ -26,10 +27,16 @@ export function CategoryGrid({
 	value,
 	onChange,
 	isActive,
+	error,
 }: CategoryGridProps) {
 	const query = useCategoryUsage(kind, isActive);
 	return (
-		<OptionField legend="Categoría" noun="categorías" query={query}>
+		<OptionField
+			legend="Categoría"
+			noun="categorías"
+			query={query}
+			error={error}
+		>
 			{({ items }) =>
 				items.length > 0 ? (
 					<OptionGrid

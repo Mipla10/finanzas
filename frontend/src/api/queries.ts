@@ -22,6 +22,16 @@ function shouldRetryQuery(failureCount: number, error: Error): boolean {
 	);
 }
 
+/** Lo que cambia al guardar un movimiento: se vuelve a pedir (plan §4.3). */
+export const MOVEMENT_QUERY_KEYS = [
+	"balances",
+	"monthTotals",
+	"movements",
+	"accountMovements",
+	"categoryUsage",
+	"merchants",
+] as const;
+
 /**
  * Valor de `enabled` para toda consulta: sin contraseña contaría como intento
  * fallido, y con el núcleo dormido solo habría varias peticiones esperando.

@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { type RefObject, useId } from "react";
 import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
+import type { Notice } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { MovementForm } from "@/features/register/MovementForm";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,8 @@ interface RegisterSheetProps {
 	amountRef: RefObject<HTMLInputElement | null>;
 	/** Al cambiar, el formulario empieza de cero. */
 	formKey: number;
+	/** Cuenta el resultado de guardar, también si la hoja ya se cerró. */
+	onNotice: (notice: Notice) => void;
 }
 
 /**
@@ -22,6 +25,7 @@ export function RegisterSheet({
 	onClose,
 	amountRef,
 	formKey,
+	onNotice,
 }: RegisterSheetProps) {
 	const titleId = useId();
 	const hasNotice = useLastingNotice();
@@ -58,7 +62,13 @@ export function RegisterSheet({
 						<X className="size-6" aria-hidden="true" />
 					</Button>
 				</header>
-				<MovementForm key={formKey} isOpen={isOpen} amountRef={amountRef} />
+				<MovementForm
+					key={formKey}
+					isOpen={isOpen}
+					amountRef={amountRef}
+					onSaved={onClose}
+					onNotice={onNotice}
+				/>
 			</div>
 		</div>
 	);
