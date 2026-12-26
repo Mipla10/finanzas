@@ -460,7 +460,7 @@ en el chat.
 
 **Rama:** `002-fase-3-registro`
 
-- [ ] **T27 · Campo de monto (`AmountInput`)**
+- [x] **T27 · Campo de monto (`AmountInput`)**
   - **Cubre:** RF-5, CL-6 · Plan §3.4
   - **Depende de:** T26
   - **Tests primero:** `tests/components/amount-input.test.tsx`:

@@ -118,3 +118,12 @@ export function formatCents(cents: number): string {
 	const sign = cents < 0 ? "-" : "";
 	return `${sign}$${NBSP}${formatMagnitude(cents)}`;
 }
+
+const NEGATIVE_TEXT = /^(\$?\s*)-\s*(.*)$/s;
+
+/** Pone o quita el «-» del texto de un saldo, sin tocar el resto (botón ±). */
+export function toggleSign(text: string): string {
+	const trimmed = text.trim();
+	const negative = NEGATIVE_TEXT.exec(trimmed);
+	return negative ? `${negative[1]}${negative[2]}` : `-${trimmed}`;
+}
