@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { AccountPicker } from "@/features/register/AccountPicker";
 import { AmountInput } from "@/features/register/AmountInput";
 import { CategoryGrid } from "@/features/register/CategoryGrid";
+import { DateChips } from "@/features/register/DateChips";
 import {
 	getLastAccounts,
 	proposeAccount,
 	proposeTransfer,
 } from "@/features/register/lastAccounts";
 import { type RegisterType, TypeSwitch } from "@/features/register/TypeSwitch";
+import { todayBogota } from "@/lib/dates";
 import { TRANSFER_MESSAGES } from "@/lib/messages";
 import { useConnection } from "@/session/ConnectionProvider";
 
@@ -51,6 +53,22 @@ function resolveAccounts(
 	return { from: null, to: to?.id ?? null };
 }
 
+/**
+ * El «hoy» de Bogotá en el momento de abrir. No cambia mientras la hoja sigue
+ * abierta, aunque pase la medianoche, y se recalcula en la próxima apertura.
+ */
+function useOpeningDay(isOpen: boolean): string {
+	const [day, setDay] = useState(() => todayBogota());
+	const [wasOpen, setWasOpen] = useState(isOpen);
+	if (isOpen !== wasOpen) {
+		setWasOpen(isOpen);
+		if (isOpen) {
+			setDay(todayBogota());
+		}
+	}
+	return day;
+}
+
 interface MovementFormProps {
 	/** La hoja está abierta. Oculta, no pide datos. */
 	isOpen: boolean;
@@ -61,6 +79,8 @@ export function MovementForm({ isOpen, amountRef }: MovementFormProps) {
 	const { canSave } = useConnection();
 	const [type, setType] = useState<RegisterType>("expense");
 	const [amount, setAmount] = useState("");
+	const today = useOpeningDay(isOpen);
+	const [chosenDate, setChosenDate] = useState<string | null>(null);
 	// Por clase y por tipo: volver a un tipo encuentra lo que se eligió en él.
 	const [categoryIds, setCategoryIds] = useState<
 		Partial<Record<CategoryKind, string>>
@@ -142,6 +162,11 @@ export function MovementForm({ isOpen, amountRef }: MovementFormProps) {
 					}
 				/>
 			)}
+			<DateChips
+				today={today}
+				value={chosenDate ?? today}
+				onChange={setChosenDate}
+			/>
 			<div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
 				{transferProblem && (
 					<p role="alert" className="text-sm text-destructive">

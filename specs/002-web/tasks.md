@@ -532,7 +532,7 @@ en el chat.
     transferencias y rendimientos.
   - **Commit:** `feat(002): T31 cambiar de tipo de movimiento`
 
-- [ ] **T32 · Fecha: hoy, ayer y selector**
+- [x] **T32 · Fecha: hoy, ayer y selector**
   - **Cubre:** RF-7, CL-16, CL-35, CL-36 · Plan §4.9
   - **Depende de:** T28
   - **Tests primero:** `tests/components/date-chips.test.tsx` con reloj

@@ -77,6 +77,19 @@ export function NoOptions({ message, to, action }: NoOptionsProps) {
 	);
 }
 
+/** Aspecto de una opción grande; se marca sola si su campo está elegido. */
+export const OPTION_CLASS =
+	"relative flex min-h-12 min-w-0 cursor-pointer items-center rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background";
+
+/** Va fuera del flujo: elegir no debe mover lo que hay debajo. */
+export function SelectedBadge() {
+	return (
+		<span className="absolute -top-1.5 -right-1.5 rounded-full border-2 border-background bg-foreground p-0.5 text-background">
+			<Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+		</span>
+	);
+}
+
 export interface Option {
 	id: string;
 	label: string;
@@ -95,10 +108,7 @@ export function OptionGrid({ options, value, onChange }: OptionGridProps) {
 	return (
 		<div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
 			{options.map(({ id, label, detail }) => (
-				<label
-					key={id}
-					className="relative flex min-h-12 min-w-0 cursor-pointer items-center rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background"
-				>
+				<label key={id} className={OPTION_CLASS}>
 					<input
 						type="radio"
 						name={name}
@@ -116,12 +126,7 @@ export function OptionGrid({ options, value, onChange }: OptionGridProps) {
 							</>
 						)}
 					</span>
-					{value === id && (
-						// Fuera del flujo: elegir no debe mover lo que hay debajo.
-						<span className="absolute -top-1.5 -right-1.5 rounded-full border-2 border-background bg-foreground p-0.5 text-background">
-							<Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
-						</span>
-					)}
+					{value === id && <SelectedBadge />}
 				</label>
 			))}
 		</div>

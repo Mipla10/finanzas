@@ -32,3 +32,8 @@ export const TRANSFER_MESSAGES = {
 	same_account: "La cuenta de destino debe ser distinta de la de origen.",
 	needs_two_accounts: "Para transferir necesitas dos cuentas activas.",
 } as const;
+
+export const DATE_MESSAGES = {
+	/** El mismo texto que da el núcleo (`date_in_future`). */
+	future: "No se admiten fechas futuras.",
+} as const;
