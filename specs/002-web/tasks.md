@@ -367,7 +367,7 @@ en el chat.
     cualquier problema a una de pocas categorías claras.
   - **Commit:** `feat(002): T20 cliente de la api con errores tipados`
 
-- [ ] **T21 · Configuración de TanStack Query**
+- [x] **T21 · Configuración de TanStack Query**
   - **Cubre:** RF-24 (recargar al abrir), RF-3 (recargar en primer plano) · Plan §4.3
   - **Depende de:** T20
   - **Tests primero:** `tests/components/query-client.test.tsx`:
