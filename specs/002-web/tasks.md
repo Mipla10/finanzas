@@ -347,7 +347,7 @@ en el chat.
     cerrar sesión.
   - **Commit:** `feat(002): T19 búsqueda de texto y almacenamiento local`
 
-- [ ] **T20 · Cliente de la API y errores tipados**
+- [x] **T20 · Cliente de la API y errores tipados**
   - **Cubre:** RF-24, RF-12 (sin reintentar), CL-9 · Plan §4.1, §4.2
   - **Depende de:** T13
   - **Tests primero:** `tests/components/api-client.test.ts` con MSW:
