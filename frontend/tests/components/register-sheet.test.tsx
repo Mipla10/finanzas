@@ -50,7 +50,7 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-const NAME = "Nuevo gasto";
+const NAME = "Registrar";
 const sheet = () => screen.getByRole("dialog", { name: NAME });
 /** Oculta no tiene nombre accesible: se busca por su título. */
 function hiddenSheet() {

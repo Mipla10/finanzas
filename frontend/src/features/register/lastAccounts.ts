@@ -75,3 +75,24 @@ export function proposeAccount(
 	}
 	return active[0] ?? null;
 }
+
+/**
+ * Origen y destino para una transferencia nueva, siempre distintos entre sí.
+ * `to` es null si no hay dos cuentas activas.
+ */
+export function proposeTransfer(
+	accounts: readonly AccountOut[],
+	last: LastAccounts["transfer"],
+): { from: string | null; to: string | null } {
+	const active = accounts.filter((account) => !account.archived);
+	const ifActive = (id: string | undefined) =>
+		active.find((account) => account.id === id)?.id;
+	const firstExcept = (id: string | undefined) =>
+		active.find((account) => account.id !== id)?.id;
+
+	const lastTo = ifActive(last?.to);
+	const from = ifActive(last?.from) ?? firstExcept(lastTo) ?? lastTo;
+	const to =
+		lastTo !== undefined && lastTo !== from ? lastTo : firstExcept(from);
+	return { from: from ?? null, to: to ?? null };
+}

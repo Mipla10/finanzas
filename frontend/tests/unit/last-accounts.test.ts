@@ -3,6 +3,7 @@ import type { AccountOut } from "@/api/types";
 import {
 	getLastAccounts,
 	proposeAccount,
+	proposeTransfer,
 	rememberAccounts,
 } from "@/features/register/lastAccounts";
 
@@ -83,5 +84,41 @@ describe("proposeAccount", () => {
 	it("proposes nothing when there is no active account", () => {
 		expect(proposeAccount([], ["a1"])).toBeNull();
 		expect(proposeAccount([account("a1", true)], ["a1"])).toBeNull();
+	});
+});
+
+describe("proposeTransfer", () => {
+	const accounts = [account("old", true), account("a1"), account("a2")];
+
+	it.each([
+		[undefined, { from: "a1", to: "a2" }],
+		[
+			{ from: "a2", to: "a1" },
+			{ from: "a2", to: "a1" },
+		],
+		[
+			{ from: "old", to: "a1" },
+			{ from: "a2", to: "a1" },
+		],
+		[
+			{ from: "a1", to: "old" },
+			{ from: "a1", to: "a2" },
+		],
+		[
+			{ from: "a2", to: "a2" },
+			{ from: "a2", to: "a1" },
+		],
+	])("with %j proposes two different active accounts", (last, expected) => {
+		expect(proposeTransfer(accounts, last)).toEqual(expected);
+	});
+
+	it("has no destination without two active accounts", () => {
+		const one = [account("old", true), account("a1")];
+		expect(proposeTransfer(one, undefined)).toEqual({ from: "a1", to: null });
+		expect(proposeTransfer(one, { from: "old", to: "a1" })).toEqual({
+			from: "a1",
+			to: null,
+		});
+		expect(proposeTransfer([], undefined)).toEqual({ from: null, to: null });
 	});
 });

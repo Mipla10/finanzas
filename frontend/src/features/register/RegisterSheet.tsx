@@ -1,15 +1,8 @@
 import { X } from "lucide-react";
-import { type RefObject, useId, useState } from "react";
-import { useAccounts } from "@/api/queries";
+import { type RefObject, useId } from "react";
 import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
 import { Button } from "@/components/ui/button";
-import { AccountPicker } from "@/features/register/AccountPicker";
-import { AmountInput } from "@/features/register/AmountInput";
-import { CategoryGrid } from "@/features/register/CategoryGrid";
-import {
-	getLastAccounts,
-	proposeAccount,
-} from "@/features/register/lastAccounts";
+import { MovementForm } from "@/features/register/MovementForm";
 import { cn } from "@/lib/utils";
 
 interface RegisterSheetProps {
@@ -48,13 +41,13 @@ export function RegisterSheet({
 			{hasNotice && <ConnectionBanner />}
 			<div
 				className={cn(
-					"mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+					"mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))]",
 					hasNotice && "pt-[calc(4.25rem+env(safe-area-inset-top))]",
 				)}
 			>
 				<header className="flex items-center justify-between">
 					<h2 id={titleId} className="text-xl font-semibold">
-						Nuevo gasto
+						Registrar
 					</h2>
 					<Button
 						variant="ghost"
@@ -65,47 +58,8 @@ export function RegisterSheet({
 						<X className="size-6" aria-hidden="true" />
 					</Button>
 				</header>
-				<RegisterForm key={formKey} isOpen={isOpen} amountRef={amountRef} />
+				<MovementForm key={formKey} isOpen={isOpen} amountRef={amountRef} />
 			</div>
 		</div>
-	);
-}
-
-function RegisterForm({
-	isOpen,
-	amountRef,
-}: Pick<RegisterSheetProps, "isOpen" | "amountRef">) {
-	const [amount, setAmount] = useState("");
-	const [categoryId, setCategoryId] = useState<string | null>(null);
-	const [chosenAccountId, setChosenAccountId] = useState<string | null>(null);
-	const accounts = useAccounts(isOpen);
-	const account = proposeAccount(accounts.data?.items ?? [], [
-		chosenAccountId,
-		getLastAccounts().expense,
-	]);
-	return (
-		<form
-			className="flex flex-col gap-6"
-			onSubmit={(event) => event.preventDefault()}
-		>
-			<AmountInput
-				ref={amountRef}
-				label="Monto"
-				value={amount}
-				onChange={setAmount}
-			/>
-			<CategoryGrid
-				kind="expense"
-				value={categoryId}
-				onChange={setCategoryId}
-				isActive={isOpen}
-			/>
-			<AccountPicker
-				legend="Cuenta"
-				query={accounts}
-				value={account?.id ?? null}
-				onChange={setChosenAccountId}
-			/>
-		</form>
 	);
 }

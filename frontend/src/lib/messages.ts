@@ -26,3 +26,9 @@ export const CONNECTION_MESSAGES = {
 	failed: "No se pudo conectar con el servidor",
 	offline: "Sin conexión. No se puede guardar hasta que vuelva.",
 } as const;
+
+export const TRANSFER_MESSAGES = {
+	/** El mismo texto que da el núcleo (`same_account`). */
+	same_account: "La cuenta de destino debe ser distinta de la de origen.",
+	needs_two_accounts: "Para transferir necesitas dos cuentas activas.",
+} as const;

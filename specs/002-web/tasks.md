@@ -516,7 +516,7 @@ en el chat.
     te la propone.
   - **Commit:** `feat(002): T30 cuenta propuesta por tipo`
 
-- [ ] **T31 · Tipos de movimiento y transferencias**
+- [x] **T31 · Tipos de movimiento y transferencias**
   - **Cubre:** RF-10, CL-14, CL-18 · Plan §1.2
   - **Depende de:** T29, T30
   - **Tests primero:** `tests/components/type-switch.test.tsx`:
