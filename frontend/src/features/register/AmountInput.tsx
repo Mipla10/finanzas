@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { type Ref, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ interface AmountInputProps {
 	onChange: (text: string) => void;
 	/** Un saldo admite cero y negativos, y ofrece el botón «±». */
 	isBalance?: boolean;
+	ref?: Ref<HTMLInputElement>;
 }
 
 export function AmountInput({
@@ -23,6 +24,7 @@ export function AmountInput({
 	value,
 	onChange,
 	isBalance = false,
+	ref,
 }: AmountInputProps) {
 	const id = useId();
 	const messageId = `${id}-message`;
@@ -58,6 +60,7 @@ export function AmountInput({
 					</Button>
 				)}
 				<Input
+					ref={ref}
 					id={id}
 					type="text"
 					inputMode="decimal"

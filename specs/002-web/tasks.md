@@ -474,7 +474,7 @@ en el chat.
     pesos y un botón para el signo menos.
   - **Commit:** `feat(002): T27 campo de monto`
 
-- [ ] **T28 · Hoja de registro y foco en el mismo toque**
+- [x] **T28 · Hoja de registro y foco en el mismo toque**
   - **Cubre:** RF-8, CL-37 (historial) · Plan §1.3, §4.6
   - **Depende de:** T27
   - **Tests primero:** `tests/components/register-sheet.test.tsx`:
