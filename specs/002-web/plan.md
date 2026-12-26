@@ -454,6 +454,8 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
     si r no es 2xx:
         si el cuerpo es el error estándar (plan 001 §4.4):
             lanzar ApiError("http", status, type, field, message, details)
+        si esMutación y status es 502, 503 o 504:
+            lanzar ApiError("unknown_outcome")   # respondió el proxy, no el núcleo
         si no: lanzar ApiError("unexpected")
     devolver cuerpo JSON (o nada si es 204)
 ```
@@ -483,7 +485,7 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
 | `http` sin `field` o con un campo desconocido | El `message` del núcleo arriba del formulario |
 | `unauthorized` | Aparece la capa de login; el formulario queda intacto debajo |
 | `rate_limited` | El mensaje del núcleo y «Espera unos minutos antes de volver a intentarlo» |
-| `unknown_outcome` (mutación) | «No sabemos si se guardó. Revisa tus movimientos antes de volver a intentarlo.» con un enlace a Movimientos. No reintenta y conserva lo escrito |
+| `unknown_outcome` (mutación; también un 502, 503 o 504 que no viene del núcleo) | «No sabemos si se guardó. Revisa tus movimientos antes de volver a intentarlo.» con un enlace a Movimientos. No reintenta y conserva lo escrito |
 | `network` / `timeout` (consulta) | «No se pudo cargar. Revisa tu conexión.» con «Reintentar» |
 | `unexpected` | «Algo salió mal en el servidor. Intenta de nuevo en un momento.» |
 

@@ -385,4 +385,55 @@ describe("api client", () => {
 			},
 		);
 	});
+
+	it.each([502, 503, 504])(
+		"S002 CL-9: a %i from the proxy does not prove that nothing was saved",
+		async (status) => {
+			const answer = () => new HttpResponse("<html></html>", { status });
+			server.use(
+				http.post(`${BASE_URL}/api/v1/movements`, answer),
+				http.get(`${BASE_URL}/api/v1/movements`, answer),
+			);
+			const client = createApiClient({
+				baseUrl: BASE_URL,
+				getPassword: () => "demo-password-1234",
+				onUnauthorized: vi.fn(),
+			});
+
+			await expect(client.request("POST", "/movements")).rejects.toMatchObject({
+				kind: "unknown_outcome",
+				status,
+			});
+			await expect(client.request("GET", "/movements")).rejects.toMatchObject({
+				kind: "unexpected",
+			});
+		},
+	);
+
+	it("an error explained by the core is never an unknown outcome", async () => {
+		server.use(
+			http.post(`${BASE_URL}/api/v1/movements`, () =>
+				HttpResponse.json(
+					{
+						error: {
+							type: "internal_error",
+							field: null,
+							message: "Ocurrió un error inesperado. Intenta de nuevo.",
+							details: [],
+						},
+					},
+					{ status: 500 },
+				),
+			),
+		);
+		const client = createApiClient({
+			baseUrl: BASE_URL,
+			getPassword: () => "demo-password-1234",
+			onUnauthorized: vi.fn(),
+		});
+
+		await expect(client.request("POST", "/movements")).rejects.toMatchObject({
+			kind: "http",
+		});
+	});
 });

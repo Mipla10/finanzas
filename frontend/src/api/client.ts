@@ -1,6 +1,7 @@
 import { ApiError, isStandardErrorBody } from "@/api/errors";
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
+const GATEWAY_ERRORS = [502, 503, 504];
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
@@ -169,7 +170,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 					details,
 				});
 			}
-			throw new ApiError("unexpected", { status: response.status });
+			// Respondió el proxy de Render, no el núcleo: el guardado pudo llegar.
+			const isUnknown = isMutation && GATEWAY_ERRORS.includes(response.status);
+			throw new ApiError(isUnknown ? "unknown_outcome" : "unexpected", {
+				status: response.status,
+			});
 		}
 
 		if (response.status === 204) {
