@@ -26,3 +26,20 @@ export const CONNECTION_MESSAGES = {
 	failed: "No se pudo conectar con el servidor",
 	offline: "Sin conexión. No se puede guardar hasta que vuelva.",
 } as const;
+
+export const TRANSFER_MESSAGES = {
+	/** El mismo texto que da el núcleo (`same_account`). */
+	same_account: "La cuenta de destino debe ser distinta de la de origen.",
+	needs_two_accounts: "Para transferir necesitas dos cuentas activas.",
+} as const;
+
+export const SAVE_MESSAGES = {
+	category_required: "Elige una categoría.",
+	account_required: "Elige una cuenta.",
+	not_saved: "No se guardó el movimiento",
+} as const;
+
+export const DATE_MESSAGES = {
+	/** El mismo texto que da el núcleo (`date_in_future`). */
+	future: "No se admiten fechas futuras.",
+} as const;

@@ -65,3 +65,50 @@ jobs:
         run: npm test -- --coverage
       - name: Build
         run: npm run build
+
+  # La app completa en un iPhone y un Android simulados (plan 002 §7.3, §7.5).
+  e2e:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Credenciales SOLO de CI: no son secretas.
+          POSTGRES_USER: finanzas
+          POSTGRES_PASSWORD: finanzas
+          POSTGRES_DB: finanzas_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Instalar dependencias del núcleo
+        working-directory: backend
+        run: uv sync --frozen
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependencias de la web
+        run: npm ci
+      - name: Instalar navegadores
+        run: npx playwright install --with-deps chromium webkit
+      - name: Pruebas E2E
+        run: npx playwright test
+      - name: Guardar el reporte si falla
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7

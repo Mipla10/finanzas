@@ -1,9 +1,17 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
+import type {
+	AccountList,
+	CategoryKind,
+	CategoryUsageList,
+	MerchantList,
+} from "@/api/types";
 import { useConnection } from "@/session/ConnectionProvider";
 import { useSession } from "@/session/SessionProvider";
 
 const MAX_QUERY_RETRIES = 1;
+/** El máximo que permite el núcleo. */
+const MERCHANTS_LIMIT = 200;
 
 /** Solo se repite un corte de red: repetir un 401 gastaría intentos de entrada. */
 function shouldRetryQuery(failureCount: number, error: Error): boolean {
@@ -14,6 +22,16 @@ function shouldRetryQuery(failureCount: number, error: Error): boolean {
 	);
 }
 
+/** Lo que cambia al guardar un movimiento: se vuelve a pedir (plan §4.3). */
+export const MOVEMENT_QUERY_KEYS = [
+	"balances",
+	"monthTotals",
+	"movements",
+	"accountMovements",
+	"categoryUsage",
+	"merchants",
+] as const;
+
 /**
  * Valor de `enabled` para toda consulta: sin contraseña contaría como intento
  * fallido, y con el núcleo dormido solo habría varias peticiones esperando.
@@ -22,6 +40,52 @@ export function useQueriesEnabled(): boolean {
 	const { isActive } = useSession();
 	const { canSave } = useConnection();
 	return isActive && canSave;
+}
+
+/** Todas las cuentas, también las archivadas, en el orden del núcleo. */
+export function useAccounts(isActive: boolean) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["accounts"],
+		queryFn: () =>
+			api.request<AccountList>("GET", "/accounts", {
+				query: { include_archived: true },
+			}),
+		enabled: isEnabled && isActive,
+	});
+}
+
+/** Categorías activas de una clase, de más a menos usadas. */
+export function useCategoryUsage(kind: CategoryKind, isActive: boolean) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["categoryUsage", kind],
+		queryFn: () =>
+			api.request<CategoryUsageList>("GET", "/categories/usage", {
+				query: { kind },
+			}),
+		enabled: isEnabled && isActive,
+	});
+}
+
+/**
+ * Comercios más usados. Se piden al abrir la app y al volver a ella, no cada vez
+ * que el formulario se vacía y se monta de nuevo.
+ */
+export function useMerchants() {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["merchants"],
+		queryFn: () =>
+			api.request<MerchantList>("GET", "/merchants", {
+				query: { limit: MERCHANTS_LIMIT },
+			}),
+		enabled: isEnabled,
+		refetchOnMount: false,
+	});
 }
 
 export function createQueryClient(): QueryClient {

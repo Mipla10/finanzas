@@ -445,7 +445,7 @@ en el chat.
   - **En simple:** el botón de salir borra del celular todo lo tuyo.
   - **Commit:** `feat(002): T25 pestaña más y cerrar sesión`
 
-- [ ] **T26 · Fusionar la fase 2**
+- [x] **T26 · Fusionar la fase 2**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T13 a T25
   - **Tests primero:** no aplica.
@@ -460,7 +460,7 @@ en el chat.
 
 **Rama:** `002-fase-3-registro`
 
-- [ ] **T27 · Campo de monto (`AmountInput`)**
+- [x] **T27 · Campo de monto (`AmountInput`)**
   - **Cubre:** RF-5, CL-6 · Plan §3.4
   - **Depende de:** T26
   - **Tests primero:** `tests/components/amount-input.test.tsx`:
@@ -474,7 +474,7 @@ en el chat.
     pesos y un botón para el signo menos.
   - **Commit:** `feat(002): T27 campo de monto`
 
-- [ ] **T28 · Hoja de registro y foco en el mismo toque**
+- [x] **T28 · Hoja de registro y foco en el mismo toque**
   - **Cubre:** RF-8, CL-37 (historial) · Plan §1.3, §4.6
   - **Depende de:** T27
   - **Tests primero:** `tests/components/register-sheet.test.tsx`:
@@ -488,7 +488,7 @@ en el chat.
     con el cursor listo en el monto.
   - **Commit:** `feat(002): T28 hoja de registro con foco inmediato`
 
-- [ ] **T29 · Categorías como opciones grandes, en orden de uso**
+- [x] **T29 · Categorías como opciones grandes, en orden de uso**
   - **Cubre:** RF-8, RF-28 (consumo) · Plan §4.3
   - **Depende de:** T28
   - **Tests primero:** `tests/components/category-grid.test.tsx` con MSW:
@@ -501,7 +501,7 @@ en el chat.
     que más usas primero.
   - **Commit:** `feat(002): T29 categorías ordenadas por uso`
 
-- [ ] **T30 · Cuenta propuesta (`AccountPicker`, `lastAccounts`)**
+- [x] **T30 · Cuenta propuesta (`AccountPicker`, `lastAccounts`)**
   - **Cubre:** RF-9, CL-12, CL-13 · Plan §4.5
   - **Depende de:** T28
   - **Tests primero:** `tests/components/account-picker.test.tsx`:
@@ -516,7 +516,7 @@ en el chat.
     te la propone.
   - **Commit:** `feat(002): T30 cuenta propuesta por tipo`
 
-- [ ] **T31 · Tipos de movimiento y transferencias**
+- [x] **T31 · Tipos de movimiento y transferencias**
   - **Cubre:** RF-10, CL-14, CL-18 · Plan §1.2
   - **Depende de:** T29, T30
   - **Tests primero:** `tests/components/type-switch.test.tsx`:
@@ -532,7 +532,7 @@ en el chat.
     transferencias y rendimientos.
   - **Commit:** `feat(002): T31 cambiar de tipo de movimiento`
 
-- [ ] **T32 · Fecha: hoy, ayer y selector**
+- [x] **T32 · Fecha: hoy, ayer y selector**
   - **Cubre:** RF-7, CL-16, CL-35, CL-36 · Plan §4.9
   - **Depende de:** T28
   - **Tests primero:** `tests/components/date-chips.test.tsx` con reloj
@@ -549,7 +549,7 @@ en el chat.
     ayer.
   - **Commit:** `feat(002): T32 elegir la fecha del movimiento`
 
-- [ ] **T33 · Comercio con sugerencias y nota**
+- [x] **T33 · Comercio con sugerencias y nota**
   - **Cubre:** RF-11, CL-44 (comercios) · Plan §4.10
   - **Depende de:** T28
   - **Tests primero:** `tests/components/merchant-input.test.tsx` con MSW:
@@ -564,7 +564,7 @@ en el chat.
   - **En simple:** escribes «rap» y la app te sugiere «Rappi».
   - **Commit:** `feat(002): T33 comercio con sugerencias`
 
-- [ ] **T34 · Guardar: confirmación, advertencias y doble envío**
+- [x] **T34 · Guardar: confirmación, advertencias y doble envío**
   - **Cubre:** RF-12, RF-3 (guardar desactivado), CL-8, CL-9, CL-11, CL-15, CL-17, CL-37 · Plan §4.1, §4.2, §1.3
   - **Depende de:** T23, T31, T32, T33
   - **Tests primero:** `tests/components/register-save.test.tsx` con MSW:
@@ -581,6 +581,8 @@ en el chat.
     - al guardar, aparece la confirmación y se vuelve a la pantalla de
       origen;
     - `S002 CL-37:` después, «atrás» no vuelve al formulario;
+    - el botón dice «Guardar en ‹cuenta›» o «Transferir a ‹destino›»,
+      «Guardar» si no hay cuenta y «conectando…» mientras conecta;
     - se invalidan saldos, totales, movimientos, uso y comercios.
   - **Hecho cuando:** el test pasa.
   - **En simple:** tocar «Guardar» registra una sola vez, te confirma y
@@ -588,7 +590,7 @@ en el chat.
     borrar nada.
   - **Commit:** `feat(002): T34 guardar movimiento con confirmación`
 
-- [ ] **T35 · Entorno E2E y su CI**
+- [x] **T35 · Entorno E2E y su CI**
   - **Cubre:** RNF-6, RNF-8, criterio de finalización 3 · Plan §7.3, §7.5
   - **Depende de:** T34
   - **Tests primero:** `tests/e2e/smoke.spec.ts` abre la app, entra con
@@ -608,16 +610,18 @@ en el chat.
     de mentira.
   - **Commit:** `test(002): T35 entorno e2e con playwright`
 
-- [ ] **T36 · E2E del registro rápido con conteo de toques**
+- [x] **T36 · E2E del registro rápido con conteo de toques**
   - **Cubre:** RNF-1, RF-8, criterio de finalización 2 · Plan §7.3
   - **Depende de:** T35
   - **Tests primero:** `tests/e2e/quick-register.spec.ts`:
     - con `tapCounter`, toca «+», escribe «25000», toca «Alimentación» y
-      toca «Guardar»;
+      toca «Guardar en Banco Demo»;
     - comprueba que hubo ≤ 3 toques, que se ve la confirmación y que se
       volvió a `/`;
-    - el listado muestra «$ 25.000 · Alimentación · hoy»;
-    - el saldo de «Banco Demo» bajó exactamente `2500000`.
+    - por la API, hay un solo movimiento nuevo, con el monto, la categoría
+      y la fecha de hoy;
+    - por la API, el saldo de «Banco Demo» bajó exactamente `2500000`.
+      (Que las pantallas lo muestren se comprueba en la T50.)
     - Además, en `tests/traceability.test.ts`: el archivo no usa
       `.click(`, `.tap(`, `.fill(` ni `.check(` directamente.
   - **Hecho cuando:** pasa en los proyectos `iphone` y `android`.
@@ -813,6 +817,8 @@ en el chat.
   - **Cubre:** RF-10, RF-15 a RF-22, CL-15, CL-17, CL-23, CL-24 · Plan §7.3
   - **Depende de:** T49
   - **Tests primero:** `tests/e2e/flows.spec.ts`:
+    - tras un registro rápido, Movimientos muestra «$ 25.000 ·
+      Alimentación · hoy» y Cuentas muestra el saldo nuevo;
     - ingreso, transferencia y rendimiento;
     - corregir y ver el historial;
     - anular;
@@ -1116,7 +1122,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RF-6 | T18, T49, T67 |
 | RF-7 | T16, T32 |
 | RF-8 | T8, T28, T29, T36, T64 |
-| RF-9 | T30 |
+| RF-9 | T30, T34 |
 | RF-10 | T31, T50 |
 | RF-11 | T19, T33 |
 | RF-12 | T20, T34, T67 |

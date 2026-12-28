@@ -1,0 +1,75 @@
+import { X } from "lucide-react";
+import { type RefObject, useId } from "react";
+import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
+import type { Notice } from "@/components/Toast";
+import { Button } from "@/components/ui/button";
+import { MovementForm } from "@/features/register/MovementForm";
+import { cn } from "@/lib/utils";
+
+interface RegisterSheetProps {
+	isOpen: boolean;
+	onClose: () => void;
+	amountRef: RefObject<HTMLInputElement | null>;
+	/** Al cambiar, el formulario empieza de cero. */
+	formKey: number;
+	/** Cuenta el resultado de guardar, también si la hoja ya se cerró. */
+	onNotice: (notice: Notice) => void;
+}
+
+/**
+ * Registro rápido. Siempre está montada y oculta, para poder enfocar el monto
+ * en el mismo toque que la abre. Quien la usa bloquea el fondo con `inert`.
+ */
+export function RegisterSheet({
+	isOpen,
+	onClose,
+	amountRef,
+	formKey,
+	onNotice,
+}: RegisterSheetProps) {
+	const titleId = useId();
+	const hasNotice = useLastingNotice();
+	return (
+		<div
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby={titleId}
+			hidden={!isOpen}
+			onKeyDown={(event) => {
+				if (event.key === "Escape") {
+					onClose();
+				}
+			}}
+			className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background text-foreground"
+		>
+			{hasNotice && <ConnectionBanner />}
+			<div
+				className={cn(
+					"mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))]",
+					hasNotice && "pt-[calc(4.25rem+env(safe-area-inset-top))]",
+				)}
+			>
+				<header className="flex items-center justify-between">
+					<h2 id={titleId} className="text-xl font-semibold">
+						Registrar
+					</h2>
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label="Cerrar"
+						onClick={onClose}
+					>
+						<X className="size-6" aria-hidden="true" />
+					</Button>
+				</header>
+				<MovementForm
+					key={formKey}
+					isOpen={isOpen}
+					amountRef={amountRef}
+					onSaved={onClose}
+					onNotice={onNotice}
+				/>
+			</div>
+		</div>
+	);
+}

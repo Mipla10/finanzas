@@ -1,6 +1,7 @@
 import { ApiError, isStandardErrorBody } from "@/api/errors";
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
+const GATEWAY_ERRORS = [502, 503, 504];
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
@@ -169,7 +170,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 					details,
 				});
 			}
-			throw new ApiError("unexpected", { status: response.status });
+			// Respondió el proxy de Render, no el núcleo: el guardado pudo llegar.
+			const isUnknown = isMutation && GATEWAY_ERRORS.includes(response.status);
+			throw new ApiError(isUnknown ? "unknown_outcome" : "unexpected", {
+				status: response.status,
+			});
 		}
 
 		if (response.status === 204) {
@@ -178,7 +183,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 
 		const parsed = parseJsonSafely(text);
 		if (!parsed.ok) {
-			throw new ApiError("unexpected", { status: response.status });
+			// Una respuesta de éxito ilegible no prueba que no se haya guardado: decir
+			// «intenta de nuevo» podría duplicar el movimiento (CL-9).
+			throw new ApiError(isMutation ? "unknown_outcome" : "unexpected", {
+				status: response.status,
+			});
 		}
 		return parsed.data as T;
 	}

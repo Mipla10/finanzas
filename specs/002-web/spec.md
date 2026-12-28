@@ -236,6 +236,9 @@ la respuesta del núcleo.
   el núcleo y, si no tengo ninguna, invitarme a crear una.
 - El sistema deberá mostrar la cuenta propuesta y permitir cambiarla con
   un toque antes de guardar.
+- El botón de guardar deberá nombrar la cuenta elegida: «Guardar en
+  Nequi». En una transferencia deberá nombrar el destino: «Transferir a
+  Nequi». Si el nombre no cabe, se recorta con «…».
 
 **RF-10. Otros tipos de movimiento**
 - El sistema deberá permitir cambiar el tipo en el formulario de

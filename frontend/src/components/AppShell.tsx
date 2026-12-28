@@ -1,30 +1,46 @@
+import { useCallback, useState } from "react";
 import { Outlet, ScrollRestoration } from "react-router";
 import { TABS } from "@/app/nav";
-import { ConnectionBanner } from "@/components/Banner";
+import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
 import { TabBar } from "@/components/TabBar";
+import { type Notice, Toast } from "@/components/Toast";
+import { RegisterSheet } from "@/features/register/RegisterSheet";
+import { useRegisterSheet } from "@/features/register/useRegisterSheet";
 import { cn } from "@/lib/utils";
-import { useConnection } from "@/session/ConnectionProvider";
 
-/** Lo que rodea a toda pantalla: aviso de conexión, contenido y barra inferior. */
+/** Lo que rodea a toda pantalla: avisos, contenido, barra y hoja de registro. */
 export function AppShell() {
-	const { status } = useConnection();
-	// «Conectando…» suele durar un instante: tapa sin empujar. Los avisos que se
-	// quedan sí hacen espacio para no ocultar el título.
-	const noticeStays = status === "failed" || status === "offline";
+	const hasNotice = useLastingNotice();
+	const { isOpen, open, close, amountRef, formKey } = useRegisterSheet();
+	const [notice, setNotice] = useState<Notice | null>(null);
+	const closeNotice = useCallback(() => setNotice(null), []);
 	return (
-		<div className="min-h-dvh bg-background text-foreground">
-			<ConnectionBanner />
-			<main
-				className={cn(
-					"mx-auto max-w-2xl px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]",
-					noticeStays && "pt-[calc(5rem+env(safe-area-inset-top))]",
-				)}
+		<>
+			<div
+				data-shell
+				inert={isOpen}
+				className="min-h-dvh bg-background text-foreground"
 			>
-				<Outlet />
-			</main>
-			{/* La hoja de registro que abre el «+» llega en la T28. */}
-			<TabBar tabs={TABS} onRegister={() => {}} />
+				<ConnectionBanner />
+				<main
+					className={cn(
+						"mx-auto max-w-2xl px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]",
+						hasNotice && "pt-[calc(5rem+env(safe-area-inset-top))]",
+					)}
+				>
+					<Outlet />
+				</main>
+				<TabBar tabs={TABS} onRegister={open} />
+			</div>
+			<RegisterSheet
+				isOpen={isOpen}
+				onClose={close}
+				amountRef={amountRef}
+				formKey={formKey}
+				onNotice={setNotice}
+			/>
+			<Toast notice={notice} onClose={closeNotice} />
 			<ScrollRestoration />
-		</div>
+		</>
 	);
 }

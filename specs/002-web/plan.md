@@ -454,6 +454,8 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
     si r no es 2xx:
         si el cuerpo es el error estándar (plan 001 §4.4):
             lanzar ApiError("http", status, type, field, message, details)
+        si esMutación y status es 502, 503 o 504:
+            lanzar ApiError("unknown_outcome")   # respondió el proxy, no el núcleo
         si no: lanzar ApiError("unexpected")
     devolver cuerpo JSON (o nada si es 204)
 ```
@@ -471,6 +473,9 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
   (`isPending`), el botón queda desactivado. Además, una referencia en el
   formulario ignora un segundo envío que llegue antes de que React vuelva
   a dibujar el botón (CL-8).
+- **Texto del botón (RF-9):** en el registro, el botón dice «Guardar en
+  ‹cuenta›» o «Transferir a ‹destino›». Sin cuenta elegida dice
+  «Guardar». «conectando…» reemplaza todo el texto.
 
 ### 4.2 Errores en pantalla (RF-24)
 
@@ -480,7 +485,7 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
 | `http` sin `field` o con un campo desconocido | El `message` del núcleo arriba del formulario |
 | `unauthorized` | Aparece la capa de login; el formulario queda intacto debajo |
 | `rate_limited` | El mensaje del núcleo y «Espera unos minutos antes de volver a intentarlo» |
-| `unknown_outcome` (mutación) | «No sabemos si se guardó. Revisa tus movimientos antes de volver a intentarlo.» con un enlace a Movimientos. No reintenta y conserva lo escrito |
+| `unknown_outcome` (mutación; también un 502, 503 o 504 que no viene del núcleo) | «No sabemos si se guardó. Revisa tus movimientos antes de volver a intentarlo.» con un enlace a Movimientos. No reintenta y conserva lo escrito |
 | `network` / `timeout` (consulta) | «No se pudo cargar. Revisa tu conexión.» con «Reintentar» |
 | `unexpected` | «Algo salió mal en el servidor. Intenta de nuevo en un momento.» |
 
@@ -1197,14 +1202,19 @@ export function tapCounter(page) {
 ```
 
 **Prueba RNF-1** (`tests/e2e/quick-register.spec.ts`):
-1. Abrir `/` con sesión iniciada y el núcleo listo, y leer el saldo de
-   «Banco Demo».
-2. `tap(«+»)`, `type("25000")`, `tap(«Alimentación»)` y `tap(«Guardar»)`.
+1. Abrir `/` con sesión iniciada y el núcleo listo, y leer por la API el
+   saldo de «Banco Demo».
+2. `tap(«+»)`, `type("25000")`, `tap(«Alimentación»)` y
+   `tap(«Guardar en Banco Demo»)`.
 3. Comprobar que `count ≤ 3`, que aparece la confirmación y que se volvió
    a `/`.
-4. Ir a Movimientos y ver «$ 25.000 · Alimentación · hoy».
-5. Ir a Cuentas y comprobar que el saldo de «Banco Demo» bajó
-   exactamente `2500000` centavos.
+4. Comprobar por la API que hay un solo movimiento nuevo, con el monto, la
+   categoría y la fecha de hoy.
+5. Comprobar por la API que el saldo de «Banco Demo» bajó exactamente
+   `2500000` centavos.
+
+Las pantallas de Movimientos y Cuentas se construyen después (fase 4). Que
+muestren ese registro se comprueba en `flows.spec.ts` (T50).
 
 **Regla anti-trampa:** una prueba de `tests/traceability.test.ts`
 comprueba que `quick-register.spec.ts` no llama directamente a
@@ -1212,6 +1222,8 @@ comprueba que `quick-register.spec.ts` no llama directamente a
 contador, así ningún toque se escapa del conteo.
 
 **Otras E2E:**
+- tras un registro rápido, Movimientos muestra «$ 25.000 · Alimentación ·
+  hoy» y Cuentas muestra el saldo nuevo;
 - registrar ingreso, transferencia y rendimiento;
 - corregir y anular con historial;
 - ajustar «ya cuadra» y con diferencia;

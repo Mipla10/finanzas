@@ -21,6 +21,15 @@ export function Banner({ children, action }: BannerProps) {
 	);
 }
 
+/**
+ * Hay un aviso que se queda, y la pantalla debe hacerle espacio para no ocultar
+ * el título. «Conectando…» suele durar un instante: tapa sin empujar.
+ */
+export function useLastingNotice(): boolean {
+	const { status } = useConnection();
+	return status === "failed" || status === "offline";
+}
+
 /** Estado de la conexión, fijo arriba para no mover lo que hay en pantalla. */
 export function ConnectionBanner() {
 	const { status, wakeUp } = useConnection();
