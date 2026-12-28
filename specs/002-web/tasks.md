@@ -629,7 +629,7 @@ en el chat.
     toma 3 toques más escribir el monto.
   - **Commit:** `test(002): T36 e2e del registro en tres toques`
 
-- [ ] **T37 · Fusionar la fase 3**
+- [x] **T37 · Fusionar la fase 3**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T27 a T36
   - **Tests primero:** no aplica.
