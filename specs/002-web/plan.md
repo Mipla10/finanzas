@@ -501,9 +501,9 @@ en español y `balance_cents`) se muestran en la confirmación (RF-12).
 | `latestMovements` | `GET /movements?limit=10` (los últimos 10, de cualquier mes) | Al abrir Inicio, y al volver a primer plano |
 | `movements(filtros)` | `GET /movements` con `limit=50` y `offset` (consulta infinita) | Al entrar a Movimientos: **empieza** desde la primera página, con los filtros conservados (RF-17, CL-48). La lista se olvida al salir de la pestaña (`gcTime: 0`), así que al volver se hace una sola petición |
 | `accountMovements(id, filtros)` | Igual, con `account_id` | Filtros propios de la pantalla (CL-49) |
-| `accounts` | `GET /accounts?include_archived=true` | Al abrir el registro o Cuentas |
+| `accounts` | `GET /accounts?include_archived=true` | Al abrir el registro, Cuentas o Movimientos |
 | `categoryUsage(kind)` | `GET /categories/usage?kind=…` (nuevo, §5.3) | Al abrir el registro |
-| `categories` | `GET /categories?include_archived=true` | Al abrir Categorías o «corregir» |
+| `categories` | `GET /categories?include_archived=true` | Al abrir Categorías, «corregir» o Movimientos |
 | `merchants` | `GET /merchants?limit=200` (el máximo del núcleo) | Al abrir la app o volver a primer plano (RF-11) |
 | `movement(id)` / `history(id)` | `GET /movements/{id}` y `/history` | Al abrir el detalle |
 
