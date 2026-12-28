@@ -610,7 +610,7 @@ en el chat.
     de mentira.
   - **Commit:** `test(002): T35 entorno e2e con playwright`
 
-- [ ] **T36 · E2E del registro rápido con conteo de toques**
+- [x] **T36 · E2E del registro rápido con conteo de toques**
   - **Cubre:** RNF-1, RF-8, criterio de finalización 2 · Plan §7.3
   - **Depende de:** T35
   - **Tests primero:** `tests/e2e/quick-register.spec.ts`:
