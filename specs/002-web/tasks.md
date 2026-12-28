@@ -703,7 +703,7 @@ en el chat.
     filtros te esperen al volver.
   - **Commit:** `feat(002): T41 filtros de movimientos`
 
-- [ ] **T42 · Pantalla de cuenta**
+- [x] **T42 · Pantalla de cuenta**
   - **Cubre:** RF-15, CL-38, CL-49 · Plan §1.3
   - **Depende de:** T39, T40
   - **Tests primero:** `tests/components/account-screen.test.tsx`:

@@ -18,13 +18,19 @@ const LOAD_AHEAD = "400px";
 
 interface MovementListProps {
 	filters: MovementQuery;
+	/** Solo los movimientos de esta cuenta. */
+	accountId?: string;
 	/** Solo cuando hay filtros puestos. */
 	onClearFilters?: () => void;
 }
 
 /** Totales y movimientos por día; al bajar va cargando más. */
-export function MovementList({ filters, onClearFilters }: MovementListProps) {
-	const query = useMovements(filters);
+export function MovementList({
+	filters,
+	accountId,
+	onClearFilters,
+}: MovementListProps) {
+	const query = useMovements(filters, accountId);
 	const today = todayBogota();
 	const pages = query.data?.pages;
 	const days = pages && groupByDay(pages);
@@ -43,7 +49,13 @@ export function MovementList({ filters, onClearFilters }: MovementListProps) {
 						action={{ label: "Quitar filtros", onClick: onClearFilters }}
 					/>
 				) : (
-					<EmptyState message="Aún no tienes movimientos. Toca «+» para registrar el primero." />
+					<EmptyState
+						message={
+							accountId
+								? "Esta cuenta aún no tiene movimientos."
+								: "Aún no tienes movimientos. Toca «+» para registrar el primero."
+						}
+					/>
 				))}
 			{days && days.length > 0 && totals && (
 				<>

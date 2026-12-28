@@ -159,15 +159,25 @@ export function useLatestMovements() {
 	});
 }
 
-/** La lista filtrada, de a 50. Pedir más no vuelve a pedir lo que ya se ve. */
-export function useMovements(filters: MovementQuery) {
+/**
+ * La lista filtrada, de a 50. Pedir más no vuelve a pedir lo que ya se ve. Con
+ * `accountId`, solo los movimientos de esa cuenta.
+ */
+export function useMovements(filters: MovementQuery, accountId?: string) {
 	const { api } = useSession();
 	const isEnabled = useQueriesEnabled();
 	return useInfiniteQuery({
-		queryKey: ["movements", filters],
+		queryKey: accountId
+			? ["accountMovements", accountId, filters]
+			: ["movements", filters],
 		queryFn: ({ pageParam }) =>
 			api.request<MovementListOut>("GET", "/movements", {
-				query: { ...filters, limit: PAGE_LIMIT, offset: pageParam },
+				query: {
+					...filters,
+					...(accountId && { account_id: accountId }),
+					limit: PAGE_LIMIT,
+					offset: pageParam,
+				},
 			}),
 		initialPageParam: 0,
 		getNextPageParam: ({ items, page }) => {

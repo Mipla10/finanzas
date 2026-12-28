@@ -35,6 +35,8 @@ interface MovementFiltersProps {
 	filters: Filters;
 	onChange: (filters: Filters) => void;
 	today: string;
+	/** En la pantalla de una cuenta sobran. */
+	withAccounts?: boolean;
 }
 
 /** Las fechas siempre a la vista; lo demás, plegado. Cada toque se aplica ya. */
@@ -42,8 +44,9 @@ export function MovementFilters({
 	filters,
 	onChange,
 	today,
+	withAccounts = true,
 }: MovementFiltersProps) {
-	const accounts = useAccounts(true);
+	const accounts = useAccounts(withAccounts);
 	const categories = useCategories();
 	const change = (changes: Partial<Filters>) =>
 		onChange({ ...filters, ...changes });
@@ -87,19 +90,21 @@ export function MovementFilters({
 					/>
 				</summary>
 				<div className="flex flex-col gap-4 pt-2 pb-2">
-					<OptionField legend="Cuentas" noun="cuentas" query={accounts}>
-						{({ items }) => (
-							<OptionChecks
-								options={items.map(({ id, name, type, archived }) => ({
-									id,
-									label: name,
-									detail: describe(ACCOUNT_TYPE_LABELS[type], archived),
-								}))}
-								values={filters.accounts}
-								onChange={(ids) => change({ accounts: ids })}
-							/>
-						)}
-					</OptionField>
+					{withAccounts && (
+						<OptionField legend="Cuentas" noun="cuentas" query={accounts}>
+							{({ items }) => (
+								<OptionChecks
+									options={items.map(({ id, name, type, archived }) => ({
+										id,
+										label: name,
+										detail: describe(ACCOUNT_TYPE_LABELS[type], archived),
+									}))}
+									values={filters.accounts}
+									onChange={(ids) => change({ accounts: ids })}
+								/>
+							)}
+						</OptionField>
+					)}
 					<OptionField legend="Categorías" noun="categorías" query={categories}>
 						{({ items }) => (
 							<OptionChecks

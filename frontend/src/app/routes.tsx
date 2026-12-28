@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
 import { AppShell } from "@/components/AppShell";
+import { AccountScreen } from "@/features/accounts/AccountScreen";
 import { AccountsScreen } from "@/features/accounts/AccountsScreen";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
@@ -34,7 +35,7 @@ export const routes: RouteObject[] = [
 				path: "/cuentas/archivadas",
 				element: <ComingSoon title="Cuentas archivadas" />,
 			},
-			{ path: "/cuentas/:id", element: <ComingSoon title="Cuenta" /> },
+			{ path: "/cuentas/:id", element: <AccountScreen /> },
 			{ path: "/mas", element: <MoreScreen /> },
 			{ path: "/mas/categorias", element: <ComingSoon title="Categorías" /> },
 			{ path: "*", element: <Navigate to="/" replace /> },
