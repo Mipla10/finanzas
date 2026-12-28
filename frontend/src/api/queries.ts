@@ -1,4 +1,4 @@
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
 import type {
 	AccountList,
@@ -7,6 +7,7 @@ import type {
 	CategoryUsageList,
 	MerchantList,
 	MovementListOut,
+	MovementType,
 } from "@/api/types";
 import type { DateRange } from "@/lib/dates";
 import { useConnection } from "@/session/ConnectionProvider";
@@ -16,6 +17,17 @@ const MAX_QUERY_RETRIES = 1;
 /** El máximo que permite el núcleo. */
 const MERCHANTS_LIMIT = 200;
 const LATEST_LIMIT = 10;
+const PAGE_LIMIT = 50;
+
+/** Con los nombres del núcleo: se envían tal cual. */
+export type MovementFilters = {
+	date_from?: string;
+	date_to?: string;
+	account_id?: string[];
+	category_id?: string[];
+	type?: MovementType[];
+	include_voided?: boolean;
+};
 
 /** Solo se repite un corte de red: repetir un 401 gastaría intentos de entrada. */
 function shouldRetryQuery(failureCount: number, error: Error): boolean {
@@ -129,6 +141,27 @@ export function useLatestMovements() {
 				query: { limit: LATEST_LIMIT },
 			}),
 		enabled: isEnabled,
+	});
+}
+
+/** La lista filtrada, de a 50. Pedir más no vuelve a pedir lo que ya se ve. */
+export function useMovements(filters: MovementFilters) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useInfiniteQuery({
+		queryKey: ["movements", filters],
+		queryFn: ({ pageParam }) =>
+			api.request<MovementListOut>("GET", "/movements", {
+				query: { ...filters, limit: PAGE_LIMIT, offset: pageParam },
+			}),
+		initialPageParam: 0,
+		getNextPageParam: ({ items, page }) => {
+			const next = page.offset + items.length;
+			return items.length > 0 && next < page.total_items ? next : undefined;
+		},
+		enabled: isEnabled,
+		// Al salir se olvida: al volver empieza desde la primera página (CL-48).
+		gcTime: 0,
 	});
 }
 

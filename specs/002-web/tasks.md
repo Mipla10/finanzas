@@ -672,7 +672,7 @@ en el chat.
     bolsillos juntos.
   - **Commit:** `feat(002): T39 pantalla de saldos`
 
-- [ ] **T40 · Lista de movimientos**
+- [x] **T40 · Lista de movimientos**
   - **Cubre:** RF-17, CL-27 · Plan §4.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/movement-list.test.tsx` con MSW:

@@ -3,9 +3,14 @@ import { ApiError } from "@/api/errors";
 import { useLastingNotice } from "@/components/Banner";
 import { Button } from "@/components/ui/button";
 
+type QueryState = Pick<
+	UseQueryResult<unknown>,
+	"data" | "isError" | "error"
+> & { refetch: () => unknown };
+
 interface LoadingStateProps {
 	/** Todo lo que la pantalla necesita del núcleo. */
-	queries: readonly UseQueryResult<unknown>[];
+	queries: readonly QueryState[];
 	/** Qué se está cargando, en plural: «tus datos». */
 	noun: string;
 }

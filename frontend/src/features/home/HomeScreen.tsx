@@ -7,6 +7,7 @@ import { Money } from "@/components/Money";
 import { Section } from "@/components/Section";
 import { Button } from "@/components/ui/button";
 import { MovementRow } from "@/features/movements/MovementRow";
+import { TotalsList } from "@/features/movements/TotalsList";
 import { currentMonthRange, todayBogota } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { useConnection } from "@/session/ConnectionProvider";
@@ -53,20 +54,7 @@ export function HomeScreen() {
 			)}
 			{totals && (
 				<Section title="Este mes">
-					<dl className="grid grid-cols-[1fr_auto] gap-y-2">
-						<dt>Ingresos</dt>
-						<dd className="text-right">
-							<Money cents={totals.income_cents} direction="in" />
-						</dd>
-						<dt>Gastos</dt>
-						<dd className="text-right">
-							<Money cents={totals.expense_cents} direction="out" />
-						</dd>
-						<dt className="font-medium">Neto</dt>
-						<dd className="text-right font-medium">
-							<Money cents={totals.net_cents} />
-						</dd>
-					</dl>
+					<TotalsList totals={totals} />
 				</Section>
 			)}
 			{latest.data && balances.data && (

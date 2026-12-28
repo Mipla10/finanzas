@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import type { MovementOut } from "@/api/types";
 import { Money } from "@/components/Money";
 import { formatDay } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 const TYPE_LABELS: Record<MovementOut["type"], string> = {
 	expense: "Gasto",
@@ -28,17 +29,22 @@ function directionOf(movement: MovementOut): "in" | "out" | undefined {
 
 interface MovementRowProps {
 	movement: MovementOut;
-	today: string;
+	/** Sin él no muestra el día: ya lo dice el título del grupo. */
+	today?: string;
 }
 
-/** Un movimiento en una lista: categoría o cuentas, tipo, comercio, día y monto. */
+/** Un movimiento en una lista: categoría o cuentas, tipo, comercio, monto y día. */
 export function MovementRow({ movement, today }: MovementRowProps) {
 	const title =
 		movement.category?.name ??
 		[movement.from_account?.name, movement.to_account?.name]
 			.filter(Boolean)
 			.join(" → ");
-	const detail = [TYPE_LABELS[movement.type], movement.merchant]
+	const detail = [
+		movement.voided && "Anulado",
+		TYPE_LABELS[movement.type],
+		movement.merchant,
+	]
 		.filter(Boolean)
 		.join(" · ");
 
@@ -58,11 +64,21 @@ export function MovementRow({ movement, today }: MovementRowProps) {
 				<Money
 					cents={movement.amount_cents}
 					direction={directionOf(movement)}
-					className="block font-medium"
-				/>{" "}
-				<span className="block text-sm text-muted-foreground">
-					{formatDay(movement.date, today)}
-				</span>
+					className={cn(
+						"block font-medium",
+						// Un ajuste no es dinero ganado: sin el verde de los ingresos.
+						movement.type === "adjustment" && "text-foreground",
+						movement.voided && "text-muted-foreground line-through",
+					)}
+				/>
+				{today && (
+					<>
+						{" "}
+						<span className="block text-sm text-muted-foreground">
+							{formatDay(movement.date, today)}
+						</span>
+					</>
+				)}
 			</span>
 		</Link>
 	);

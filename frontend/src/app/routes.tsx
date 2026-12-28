@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { AccountsScreen } from "@/features/accounts/AccountsScreen";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
+import { MovementsScreen } from "@/features/movements/MovementsScreen";
 
 /** Pantalla provisional: cada tarea de la fase 4 reemplaza la suya. */
 function ComingSoon({ title }: { title: string }) {
@@ -21,7 +22,7 @@ export const routes: RouteObject[] = [
 		element: <AppShell />,
 		children: [
 			{ path: "/", element: <HomeScreen /> },
-			{ path: "/movimientos", element: <ComingSoon title="Movimientos" /> },
+			{ path: "/movimientos", element: <MovementsScreen /> },
 			{ path: "/movimientos/:id", element: <ComingSoon title="Movimiento" /> },
 			{
 				path: "/movimientos/:id/corregir",
