@@ -618,8 +618,10 @@ en el chat.
       toca «Guardar en Banco Demo»;
     - comprueba que hubo ≤ 3 toques, que se ve la confirmación y que se
       volvió a `/`;
-    - el listado muestra «$ 25.000 · Alimentación · hoy»;
-    - el saldo de «Banco Demo» bajó exactamente `2500000`.
+    - por la API, hay un solo movimiento nuevo, con el monto, la categoría
+      y la fecha de hoy;
+    - por la API, el saldo de «Banco Demo» bajó exactamente `2500000`.
+      (Que las pantallas lo muestren se comprueba en la T50.)
     - Además, en `tests/traceability.test.ts`: el archivo no usa
       `.click(`, `.tap(`, `.fill(` ni `.check(` directamente.
   - **Hecho cuando:** pasa en los proyectos `iphone` y `android`.
@@ -815,6 +817,8 @@ en el chat.
   - **Cubre:** RF-10, RF-15 a RF-22, CL-15, CL-17, CL-23, CL-24 · Plan §7.3
   - **Depende de:** T49
   - **Tests primero:** `tests/e2e/flows.spec.ts`:
+    - tras un registro rápido, Movimientos muestra «$ 25.000 ·
+      Alimentación · hoy» y Cuentas muestra el saldo nuevo;
     - ingreso, transferencia y rendimiento;
     - corregir y ver el historial;
     - anular;
