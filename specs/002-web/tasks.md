@@ -590,7 +590,7 @@ en el chat.
     borrar nada.
   - **Commit:** `feat(002): T34 guardar movimiento con confirmación`
 
-- [ ] **T35 · Entorno E2E y su CI**
+- [x] **T35 · Entorno E2E y su CI**
   - **Cubre:** RNF-6, RNF-8, criterio de finalización 3 · Plan §7.3, §7.5
   - **Depende de:** T34
   - **Tests primero:** `tests/e2e/smoke.spec.ts` abre la app, entra con
