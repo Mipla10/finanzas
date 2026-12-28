@@ -4,6 +4,7 @@ import { TABS } from "@/app/nav";
 import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
 import { TabBar } from "@/components/TabBar";
 import { type Notice, Toast } from "@/components/Toast";
+import { FiltersProvider } from "@/features/movements/filtersStore";
 import { RegisterSheet } from "@/features/register/RegisterSheet";
 import { useRegisterSheet } from "@/features/register/useRegisterSheet";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,9 @@ export function AppShell() {
 						hasNotice && "pt-[calc(5rem+env(safe-area-inset-top))]",
 					)}
 				>
-					<Outlet />
+					<FiltersProvider>
+						<Outlet />
+					</FiltersProvider>
 				</main>
 				<TabBar tabs={TABS} onRegister={open} />
 			</div>

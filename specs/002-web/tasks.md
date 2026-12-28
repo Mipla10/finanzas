@@ -689,7 +689,7 @@ en el chat.
     medida que bajas.
   - **Commit:** `feat(002): T40 lista de movimientos`
 
-- [ ] **T41 · Filtros de Movimientos**
+- [x] **T41 · Filtros de Movimientos**
   - **Cubre:** RF-17, CL-48 · Plan §4.3
   - **Depende de:** T40
   - **Tests primero:** `tests/components/movement-filters.test.tsx`:

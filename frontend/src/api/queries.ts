@@ -4,6 +4,7 @@ import type {
 	AccountList,
 	BalancesOut,
 	CategoryKind,
+	CategoryList,
 	CategoryUsageList,
 	MerchantList,
 	MovementListOut,
@@ -20,12 +21,12 @@ const LATEST_LIMIT = 10;
 const PAGE_LIMIT = 50;
 
 /** Con los nombres del núcleo: se envían tal cual. */
-export type MovementFilters = {
+export type MovementQuery = {
 	date_from?: string;
 	date_to?: string;
-	account_id?: string[];
-	category_id?: string[];
-	type?: MovementType[];
+	account_id?: readonly string[];
+	category_id?: readonly string[];
+	type?: readonly MovementType[];
 	include_voided?: boolean;
 };
 
@@ -70,6 +71,20 @@ export function useAccounts(isActive: boolean) {
 				query: { include_archived: true },
 			}),
 		enabled: isEnabled && isActive,
+	});
+}
+
+/** Todas las categorías, también las archivadas. */
+export function useCategories() {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["categories"],
+		queryFn: () =>
+			api.request<CategoryList>("GET", "/categories", {
+				query: { include_archived: true },
+			}),
+		enabled: isEnabled,
 	});
 }
 
@@ -145,7 +160,7 @@ export function useLatestMovements() {
 }
 
 /** La lista filtrada, de a 50. Pedir más no vuelve a pedir lo que ya se ve. */
-export function useMovements(filters: MovementFilters) {
+export function useMovements(filters: MovementQuery) {
 	const { api } = useSession();
 	const isEnabled = useQueriesEnabled();
 	return useInfiniteQuery({

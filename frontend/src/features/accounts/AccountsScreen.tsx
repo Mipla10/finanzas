@@ -1,18 +1,12 @@
 import { Link } from "react-router";
 import { useBalances } from "@/api/queries";
-import type { AccountBalanceOut, AccountType } from "@/api/types";
+import type { AccountBalanceOut } from "@/api/types";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { Money } from "@/components/Money";
 import { Section } from "@/components/Section";
+import { ACCOUNT_TYPE_LABELS } from "@/features/accounts/accountTypes";
 import { groupBalances } from "@/features/accounts/groupBalances";
-
-const TYPE_LABELS: Record<AccountType, string> = {
-	bank: "Banco",
-	pocket: "Bolsillo",
-	digital_wallet: "Billetera digital",
-	cash: "Efectivo",
-};
 
 /** Cuánto hay en cada cuenta. Los subtotales y el total vienen del núcleo. */
 export function AccountsScreen() {
@@ -71,7 +65,10 @@ export function AccountsScreen() {
 
 function AccountRow({ account }: { account: AccountBalanceOut }) {
 	// La marca va primero: si no cabe todo, se recorta el tipo.
-	const detail = [account.archived && "Archivada", TYPE_LABELS[account.type]]
+	const detail = [
+		account.archived && "Archivada",
+		ACCOUNT_TYPE_LABELS[account.type],
+	]
 		.filter(Boolean)
 		.join(" · ");
 

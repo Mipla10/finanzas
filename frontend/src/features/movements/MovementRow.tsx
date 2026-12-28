@@ -1,16 +1,9 @@
 import { Link } from "react-router";
 import type { MovementOut } from "@/api/types";
 import { Money } from "@/components/Money";
+import { MOVEMENT_TYPE_LABELS } from "@/features/movements/movementTypes";
 import { formatDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-
-const TYPE_LABELS: Record<MovementOut["type"], string> = {
-	expense: "Gasto",
-	income: "Ingreso",
-	transfer: "Transferencia",
-	yield: "Rendimiento",
-	adjustment: "Ajuste",
-};
 
 /** Una transferencia mueve dinero propio: ni entra ni sale. */
 function directionOf(movement: MovementOut): "in" | "out" | undefined {
@@ -42,7 +35,7 @@ export function MovementRow({ movement, today }: MovementRowProps) {
 			.join(" → ");
 	const detail = [
 		movement.voided && "Anulado",
-		TYPE_LABELS[movement.type],
+		MOVEMENT_TYPE_LABELS[movement.type],
 		movement.merchant,
 	]
 		.filter(Boolean)

@@ -109,6 +109,12 @@ beforeEach(() => {
 		http.get(`${BASE_URL}/api/v1/balances`, () =>
 			HttpResponse.json({ accounts: [], groups: [], total_cents: 0 }),
 		),
+		http.get(`${BASE_URL}/api/v1/accounts`, () =>
+			HttpResponse.json({ items: [] }),
+		),
+		http.get(`${BASE_URL}/api/v1/categories`, () =>
+			HttpResponse.json({ items: [] }),
+		),
 		http.get(`${BASE_URL}/api/v1/movements`, ({ request }) => {
 			const { search, searchParams } = new URL(request.url);
 			searches.push(search);

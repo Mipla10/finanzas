@@ -42,4 +42,6 @@ export const SAVE_MESSAGES = {
 export const DATE_MESSAGES = {
 	/** El mismo texto que da el núcleo (`date_in_future`). */
 	future: "No se admiten fechas futuras.",
+	/** El mismo texto que da el núcleo (`date_range_inverted`). */
+	inverted: "La fecha inicial no puede ser posterior a la final.",
 } as const;

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import {
-	type MovementFilters,
+	type MovementQuery,
 	useMovements,
 	useQueriesEnabled,
 } from "@/api/queries";
@@ -17,7 +17,7 @@ import { formatDay, todayBogota } from "@/lib/dates";
 const LOAD_AHEAD = "400px";
 
 interface MovementListProps {
-	filters: MovementFilters;
+	filters: MovementQuery;
 	/** Solo cuando hay filtros puestos. */
 	onClearFilters?: () => void;
 }

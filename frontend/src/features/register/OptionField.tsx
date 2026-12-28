@@ -114,29 +114,91 @@ interface OptionGridProps {
 export function OptionGrid({ options, value, onChange }: OptionGridProps) {
 	const name = useId();
 	return (
-		<div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
-			{options.map(({ id, label, detail }) => (
-				<label key={id} className={OPTION_CLASS}>
-					<input
-						type="radio"
-						name={name}
-						value={id}
-						checked={value === id}
-						onChange={() => onChange(id)}
-						className="sr-only"
-					/>
-					<span className="min-w-0 flex-1 wrap-break-word">
-						<span className="block font-medium">{label}</span>
-						{detail && (
-							<>
-								{/* Para que un lector de pantalla no los lea pegados. */}{" "}
-								<span className="block text-xs">{detail}</span>
-							</>
-						)}
-					</span>
-					{value === id && <SelectedBadge />}
-				</label>
+		<div className={GRID_CLASS}>
+			{options.map((option) => (
+				<OptionCard
+					key={option.id}
+					option={option}
+					type="radio"
+					name={name}
+					isChecked={value === option.id}
+					onChange={() => onChange(option.id)}
+				/>
 			))}
 		</div>
+	);
+}
+
+interface OptionChecksProps<T extends string> {
+	options: readonly (Option & { id: T })[];
+	values: readonly T[];
+	onChange: (ids: T[]) => void;
+}
+
+/** Opciones grandes: se eligen varias, o ninguna. */
+export function OptionChecks<T extends string>({
+	options,
+	values,
+	onChange,
+}: OptionChecksProps<T>) {
+	return (
+		<div className={GRID_CLASS}>
+			{options.map((option) => (
+				<OptionCard
+					key={option.id}
+					option={option}
+					type="checkbox"
+					isChecked={values.includes(option.id)}
+					onChange={() =>
+						onChange(
+							values.includes(option.id)
+								? values.filter((id) => id !== option.id)
+								: [...values, option.id],
+						)
+					}
+				/>
+			))}
+		</div>
+	);
+}
+
+const GRID_CLASS = "grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2";
+
+interface OptionCardProps {
+	option: Option;
+	type: "radio" | "checkbox";
+	name?: string;
+	isChecked: boolean;
+	onChange: () => void;
+}
+
+function OptionCard({
+	option: { id, label, detail },
+	type,
+	name,
+	isChecked,
+	onChange,
+}: OptionCardProps) {
+	return (
+		<label className={OPTION_CLASS}>
+			<input
+				type={type}
+				name={name}
+				value={id}
+				checked={isChecked}
+				onChange={onChange}
+				className="sr-only"
+			/>
+			<span className="min-w-0 flex-1 wrap-break-word">
+				<span className="block font-medium">{label}</span>
+				{detail && (
+					<>
+						{/* Para que un lector de pantalla no los lea pegados. */}{" "}
+						<span className="block text-xs">{detail}</span>
+					</>
+				)}
+			</span>
+			{isChecked && <SelectedBadge />}
+		</label>
 	);
 }
