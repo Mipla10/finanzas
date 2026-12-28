@@ -23,6 +23,7 @@ import type { ApiClient } from "@/api/client";
 import { App } from "@/app/App";
 import { routes } from "@/app/routes";
 import { useSession } from "@/session/SessionProvider";
+import { homeHandlers } from "../support/home-handlers";
 
 const BASE_URL = "http://api.test";
 const server = setupServer();
@@ -30,6 +31,7 @@ const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
 	server.use(
+		...homeHandlers(BASE_URL),
 		http.get(`${BASE_URL}/api/v1/health`, () =>
 			HttpResponse.json({ status: "ok" }),
 		),

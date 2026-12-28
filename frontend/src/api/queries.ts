@@ -2,16 +2,20 @@ import { QueryClient, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
 import type {
 	AccountList,
+	BalancesOut,
 	CategoryKind,
 	CategoryUsageList,
 	MerchantList,
+	MovementListOut,
 } from "@/api/types";
+import type { DateRange } from "@/lib/dates";
 import { useConnection } from "@/session/ConnectionProvider";
 import { useSession } from "@/session/SessionProvider";
 
 const MAX_QUERY_RETRIES = 1;
 /** El máximo que permite el núcleo. */
 const MERCHANTS_LIMIT = 200;
+const LATEST_LIMIT = 10;
 
 /** Solo se repite un corte de red: repetir un 401 gastaría intentos de entrada. */
 function shouldRetryQuery(failureCount: number, error: Error): boolean {
@@ -26,6 +30,7 @@ function shouldRetryQuery(failureCount: number, error: Error): boolean {
 export const MOVEMENT_QUERY_KEYS = [
 	"balances",
 	"monthTotals",
+	"latestMovements",
 	"movements",
 	"accountMovements",
 	"categoryUsage",
@@ -85,6 +90,45 @@ export function useMerchants() {
 			}),
 		enabled: isEnabled,
 		refetchOnMount: false,
+	});
+}
+
+/** Saldo de cada cuenta, subtotales por banco y total. */
+export function useBalances() {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["balances"],
+		queryFn: () => api.request<BalancesOut>("GET", "/balances"),
+		enabled: isEnabled,
+	});
+}
+
+/** Solo interesan los totales: el núcleo exige pedir al menos un movimiento. */
+export function useMonthTotals({ from, to }: DateRange) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["monthTotals", from, to],
+		queryFn: () =>
+			api.request<MovementListOut>("GET", "/movements", {
+				query: { date_from: from, date_to: to, limit: 1 },
+			}),
+		enabled: isEnabled,
+	});
+}
+
+/** Los últimos de cualquier mes: el día 1 la lista no amanece vacía. */
+export function useLatestMovements() {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["latestMovements"],
+		queryFn: () =>
+			api.request<MovementListOut>("GET", "/movements", {
+				query: { limit: LATEST_LIMIT },
+			}),
+		enabled: isEnabled,
 	});
 }
 

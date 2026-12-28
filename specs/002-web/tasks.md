@@ -644,7 +644,7 @@ en el chat.
 
 **Rama:** `002-fase-4-pantallas`
 
-- [ ] **T38 · Inicio**
+- [x] **T38 · Inicio**
   - **Cubre:** RF-13 · Plan §4.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/home.test.tsx` con MSW:

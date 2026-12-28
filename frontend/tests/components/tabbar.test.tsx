@@ -24,9 +24,11 @@ import { App } from "@/app/App";
 import { TABS } from "@/app/nav";
 import { routes } from "@/app/routes";
 import { TabBar } from "@/components/TabBar";
+import { homeHandlers } from "../support/home-handlers";
 
 const BASE_URL = "http://api.test";
 const server = setupServer(
+	...homeHandlers(BASE_URL),
 	http.get(`${BASE_URL}/api/v1/health`, () =>
 		HttpResponse.json({ status: "ok" }),
 	),

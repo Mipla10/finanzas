@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
 import { AppShell } from "@/components/AppShell";
+import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
 
 /** Pantalla provisional: cada tarea de la fase 4 reemplaza la suya. */
@@ -18,7 +19,7 @@ export const routes: RouteObject[] = [
 	{
 		element: <AppShell />,
 		children: [
-			{ path: "/", element: <ComingSoon title="Inicio" /> },
+			{ path: "/", element: <HomeScreen /> },
 			{ path: "/movimientos", element: <ComingSoon title="Movimientos" /> },
 			{ path: "/movimientos/:id", element: <ComingSoon title="Movimiento" /> },
 			{

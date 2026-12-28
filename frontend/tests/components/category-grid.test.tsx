@@ -21,6 +21,7 @@ import {
 } from "vitest";
 import { App } from "@/app/App";
 import { routes } from "@/app/routes";
+import { homeHandlers } from "../support/home-handlers";
 
 const BASE_URL = "http://api.test";
 const server = setupServer();
@@ -47,6 +48,7 @@ beforeEach(() => {
 	kinds = [];
 	respond = usage;
 	server.use(
+		...homeHandlers(BASE_URL),
 		http.get(`${BASE_URL}/api/v1/health`, () =>
 			HttpResponse.json({ status: "ok" }),
 		),
