@@ -496,14 +496,14 @@ en español y `balance_cents`) se muestran en la confirmación (RF-12).
 
 | Consulta | Endpoint | Se recarga… |
 |----------|----------|-------------|
-| `balances` | `GET /balances` | Al abrir Inicio o Cuentas, y al volver a primer plano |
+| `balances` | `GET /balances` | Al abrir Inicio, Cuentas o la pantalla de una cuenta, y al volver a primer plano |
 | `monthTotals` | `GET /movements?date_from=…&date_to=…&limit=1` (solo se usan los totales del mes) | Igual |
 | `latestMovements` | `GET /movements?limit=10` (los últimos 10, de cualquier mes) | Al abrir Inicio, y al volver a primer plano |
 | `movements(filtros)` | `GET /movements` con `limit=50` y `offset` (consulta infinita) | Al entrar a Movimientos: **empieza** desde la primera página, con los filtros conservados (RF-17, CL-48). La lista se olvida al salir de la pestaña (`gcTime: 0`), así que al volver se hace una sola petición |
 | `accountMovements(id, filtros)` | Igual, con `account_id` | Filtros propios de la pantalla (CL-49) |
-| `accounts` | `GET /accounts?include_archived=true` | Al abrir el registro, Cuentas o Movimientos |
+| `accounts` | `GET /accounts?include_archived=true` | Al abrir el registro, Cuentas, la pantalla de una cuenta o Movimientos |
 | `categoryUsage(kind)` | `GET /categories/usage?kind=…` (nuevo, §5.3) | Al abrir el registro |
-| `categories` | `GET /categories?include_archived=true` | Al abrir Categorías, «corregir» o Movimientos |
+| `categories` | `GET /categories?include_archived=true` | Al abrir Categorías, «corregir», Movimientos o la pantalla de una cuenta |
 | `merchants` | `GET /merchants?limit=200` (el máximo del núcleo) | Al abrir la app o volver a primer plano (RF-11) |
 | `movement(id)` / `history(id)` | `GET /movements/{id}` y `/history` | Al abrir el detalle |
 
