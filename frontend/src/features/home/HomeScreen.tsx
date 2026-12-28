@@ -1,10 +1,10 @@
 import { RefreshCw } from "lucide-react";
-import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
 import { useBalances, useLatestMovements, useMonthTotals } from "@/api/queries";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { Money } from "@/components/Money";
+import { Section } from "@/components/Section";
 import { Button } from "@/components/ui/button";
 import { MovementRow } from "@/features/movements/MovementRow";
 import { currentMonthRange, todayBogota } from "@/lib/dates";
@@ -95,20 +95,5 @@ export function HomeScreen() {
 				</Section>
 			)}
 		</div>
-	);
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-	const id = useId();
-	return (
-		<section
-			aria-labelledby={id}
-			className="rounded-lg border border-border bg-card p-4 text-card-foreground"
-		>
-			<h2 id={id} className="mb-2 text-sm font-medium text-muted-foreground">
-				{title}
-			</h2>
-			{children}
-		</section>
 	);
 }

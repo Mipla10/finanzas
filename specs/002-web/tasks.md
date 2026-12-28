@@ -658,7 +658,7 @@ en el chat.
     gastado este mes.
   - **Commit:** `feat(002): T38 pantalla de inicio`
 
-- [ ] **T39 · Saldos (pestaña Cuentas)**
+- [x] **T39 · Saldos (pestaña Cuentas)**
   - **Cubre:** RF-14 · Plan §1.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/accounts.test.tsx`:
