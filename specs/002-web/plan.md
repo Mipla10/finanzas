@@ -499,7 +499,7 @@ en español y `balance_cents`) se muestran en la confirmación (RF-12).
 | `balances` | `GET /balances` | Al abrir Inicio o Cuentas, y al volver a primer plano |
 | `monthTotals` | `GET /movements?date_from=…&date_to=…&limit=1` (solo se usan los totales del mes) | Igual |
 | `latestMovements` | `GET /movements?limit=10` (los últimos 10, de cualquier mes) | Al abrir Inicio, y al volver a primer plano |
-| `movements(filtros)` | `GET /movements` con `limit=50` y `offset` (consulta infinita) | Al entrar a Movimientos: **se reinicia** desde la primera página (`resetQueries`), con los filtros conservados (RF-17, CL-48) |
+| `movements(filtros)` | `GET /movements` con `limit=50` y `offset` (consulta infinita) | Al entrar a Movimientos: **empieza** desde la primera página, con los filtros conservados (RF-17, CL-48). La lista se olvida al salir de la pestaña (`gcTime: 0`), así que al volver se hace una sola petición |
 | `accountMovements(id, filtros)` | Igual, con `account_id` | Filtros propios de la pantalla (CL-49) |
 | `accounts` | `GET /accounts?include_archived=true` | Al abrir el registro o Cuentas |
 | `categoryUsage(kind)` | `GET /categories/usage?kind=…` (nuevo, §5.3) | Al abrir el registro |
