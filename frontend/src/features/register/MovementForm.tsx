@@ -1,10 +1,10 @@
 import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link } from "react-router";
 import { ApiError } from "@/api/errors";
 import { useAccounts } from "@/api/queries";
 import type { AccountOut, CategoryKind } from "@/api/types";
 import { FieldError, showFirstError } from "@/components/FieldError";
+import { SaveError } from "@/components/SaveError";
 import type { Notice } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { AccountPicker } from "@/features/register/AccountPicker";
@@ -308,21 +308,7 @@ export function MovementForm({
 						{transferProblem}
 					</p>
 				)}
-				{formError && !isRejection && (
-					<div role="alert" className="text-sm text-destructive">
-						<p>{formError.message}</p>
-						{rejection?.kind === "unknown_outcome" && (
-							// replace: ocupa la entrada de la hoja, y «atrás» no la reabre.
-							<Link
-								to="/movimientos"
-								replace
-								className="inline-flex min-h-11 items-center underline underline-offset-4"
-							>
-								Ver movimientos
-							</Link>
-						)}
-					</div>
-				)}
+				{formError && !isRejection && <SaveError error={formError} replace />}
 				<Button
 					type="submit"
 					size="lg"

@@ -1,7 +1,7 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { ApiError } from "@/api/errors";
-import { MOVEMENT_QUERY_KEYS } from "@/api/queries";
+import { useReloadMovementData } from "@/api/queries";
 import type { MovementCreate, MovementWithWarnings } from "@/api/types";
 import type { Notice } from "@/components/Toast";
 import { describeSaved } from "@/features/register/confirmation";
@@ -21,7 +21,7 @@ interface SaveCallbacks {
  */
 export function useSaveMovement(onNotice: (notice: Notice) => void) {
 	const { api } = useSession();
-	const queryClient = useQueryClient();
+	const reloadMovementData = useReloadMovementData();
 	// Frena un segundo toque que llegue antes de que React desactive el botón, y
 	// también uno entre que se guardó y la hoja se cierra (CL-8).
 	const isLocked = useRef(false);
@@ -32,12 +32,6 @@ export function useSaveMovement(onNotice: (notice: Notice) => void) {
 			isMounted.current = false;
 		};
 	}, []);
-
-	function reloadMovementData() {
-		for (const key of MOVEMENT_QUERY_KEYS) {
-			queryClient.invalidateQueries({ queryKey: [key] });
-		}
-	}
 
 	const { mutate, isPending } = useMutation({
 		mutationFn: (body: MovementCreate) =>

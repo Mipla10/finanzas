@@ -1,4 +1,10 @@
-import { QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+	QueryClient,
+	useInfiniteQuery,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
+import { useCallback } from "react";
 import { ApiError } from "@/api/errors";
 import type {
 	AccountList,
@@ -40,7 +46,7 @@ function shouldRetryQuery(failureCount: number, error: Error): boolean {
 }
 
 /** Lo que cambia al guardar un movimiento: se vuelve a pedir (plan §4.3). */
-export const MOVEMENT_QUERY_KEYS = [
+const MOVEMENT_QUERY_KEYS = [
 	"balances",
 	"monthTotals",
 	"latestMovements",
@@ -49,6 +55,16 @@ export const MOVEMENT_QUERY_KEYS = [
 	"categoryUsage",
 	"merchants",
 ] as const;
+
+/** Vuelve a pedir todo lo que cambia con un movimiento nuevo. */
+export function useReloadMovementData(): () => void {
+	const queryClient = useQueryClient();
+	return useCallback(() => {
+		for (const key of MOVEMENT_QUERY_KEYS) {
+			queryClient.invalidateQueries({ queryKey: [key] });
+		}
+	}, [queryClient]);
+}
 
 /**
  * Valor de `enabled` para toda consulta: sin contraseña contaría como intento

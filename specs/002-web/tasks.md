@@ -716,7 +716,7 @@ en el chat.
   - **En simple:** todo sobre una cuenta en una sola pantalla.
   - **Commit:** `feat(002): T42 pantalla de cuenta`
 
-- [ ] **T43 · Ajustar al saldo real**
+- [x] **T43 · Ajustar al saldo real**
   - **Cubre:** RF-16, CL-21, CL-22 · Plan §1.5
   - **Depende de:** T42
   - **Tests primero:** `tests/components/adjust.test.tsx` con MSW:

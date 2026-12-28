@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { Money } from "@/components/Money";
 import { Section } from "@/components/Section";
-import { Button } from "@/components/ui/button";
+import { AdjustDialog } from "@/features/accounts/AdjustDialog";
 import { ACCOUNT_TYPE_LABELS } from "@/features/accounts/accountTypes";
 import { FilteredMovements } from "@/features/movements/FilteredMovements";
 import { NO_FILTERS } from "@/features/movements/filters";
@@ -51,10 +51,14 @@ export function AccountScreen() {
 						</Section>
 					)}
 					{!account.archived && (
-						// Provisional: la T43 le da su diálogo.
-						<Button variant="outline" disabled>
-							Ajustar
-						</Button>
+						<AdjustDialog
+							key={account.id}
+							account={account}
+							balance={balance}
+							hasPockets={items?.some(
+								({ parent_id }) => parent_id === account.id,
+							)}
+						/>
 					)}
 					<Section title="Datos">
 						<AccountData account={account} bankName={bank?.name} />
