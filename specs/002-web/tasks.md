@@ -772,7 +772,7 @@ en el chat.
   - **En simple:** anular deja rastro; no hay forma de borrar.
   - **Commit:** `feat(002): T46 anular movimiento`
 
-- [ ] **T47 · Administrar cuentas**
+- [x] **T47 · Administrar cuentas**
   - **Cubre:** RF-21, CL-23 · Plan §1.3
   - **Depende de:** T42
   - **Tests primero:** `tests/components/account-admin.test.tsx` con MSW:

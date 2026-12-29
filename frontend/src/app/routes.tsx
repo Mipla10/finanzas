@@ -1,7 +1,9 @@
 import { Navigate, type RouteObject } from "react-router";
 import { AppShell } from "@/components/AppShell";
+import { AccountForm } from "@/features/accounts/AccountForm";
 import { AccountScreen } from "@/features/accounts/AccountScreen";
 import { AccountsScreen } from "@/features/accounts/AccountsScreen";
+import { ArchivedAccountsScreen } from "@/features/accounts/ArchivedAccountsScreen";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
 import { EditMovementScreen } from "@/features/movements/EditMovementScreen";
@@ -32,10 +34,10 @@ export const routes: RouteObject[] = [
 				element: <EditMovementScreen />,
 			},
 			{ path: "/cuentas", element: <AccountsScreen /> },
-			{ path: "/cuentas/nueva", element: <ComingSoon title="Nueva cuenta" /> },
+			{ path: "/cuentas/nueva", element: <AccountForm /> },
 			{
 				path: "/cuentas/archivadas",
-				element: <ComingSoon title="Cuentas archivadas" />,
+				element: <ArchivedAccountsScreen />,
 			},
 			{ path: "/cuentas/:id", element: <AccountScreen /> },
 			{ path: "/mas", element: <MoreScreen /> },

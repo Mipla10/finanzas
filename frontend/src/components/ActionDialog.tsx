@@ -3,7 +3,7 @@ import { ApiError } from "@/api/errors";
 import { useSendOnce } from "@/api/useSendOnce";
 import { InlineConnectionBanner } from "@/components/Banner";
 import { FieldError } from "@/components/FieldError";
-import { SaveError } from "@/components/SaveError";
+import { type ReviewPlace, SaveError } from "@/components/SaveError";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -28,7 +28,11 @@ interface ActionDialogProps<T> {
 	/** Qué falta para poder enviar. `null`: nada. */
 	validate?: (fields: FormData) => string | null;
 	onSuccess: (result: T) => void;
+	/** Después de `onSuccess`, solo si la pantalla sigue abierta. */
+	onDone?: () => void;
 	onUnknown: () => void;
+	/** Dónde comprobar si se guardó, cuando no se sabe. */
+	review?: ReviewPlace;
 	children?: ReactNode;
 }
 
@@ -44,7 +48,9 @@ export function ActionDialog<T>({
 	send,
 	validate,
 	onSuccess,
+	onDone,
 	onUnknown,
+	review,
 	children,
 }: ActionDialogProps<T>) {
 	const { status, canSave } = useConnection();
@@ -78,7 +84,7 @@ export function ActionDialog<T>({
 		const missing = validate?.(fields) ?? null;
 		setProblem(missing);
 		if (missing === null) {
-			submit(fields);
+			submit(fields, onDone);
 		}
 	}
 
@@ -123,7 +129,9 @@ export function ActionDialog<T>({
 						{children}
 						{problem && <FieldError message={problem} />}
 						{/* Con la contraseña vencida ya aparece el login encima. */}
-						{error && cause !== "unauthorized" && <SaveError error={error} />}
+						{error && cause !== "unauthorized" && (
+							<SaveError error={error} review={review} />
+						)}
 						<InlineConnectionBanner />
 						<div className="flex gap-3">
 							<Button

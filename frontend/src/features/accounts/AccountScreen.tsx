@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useParams } from "react-router";
+import { Fragment, useState } from "react";
+import { useNavigate, useParams } from "react-router";
 import { useAccounts, useBalances } from "@/api/queries";
 import type { AccountOut } from "@/api/types";
 import { DataList } from "@/components/DataList";
@@ -7,6 +7,11 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { Money } from "@/components/Money";
 import { Section } from "@/components/Section";
+import {
+	ArchiveAccount,
+	DeleteAccount,
+} from "@/features/accounts/AccountActions";
+import { RenameAccount } from "@/features/accounts/AccountForm";
 import { AdjustDialog } from "@/features/accounts/AdjustDialog";
 import { ACCOUNT_TYPE_LABELS } from "@/features/accounts/accountTypes";
 import { FilteredMovements } from "@/features/movements/FilteredMovements";
@@ -16,6 +21,7 @@ import { formatDay, todayBogota } from "@/lib/dates";
 /** Todo sobre una cuenta: su saldo, sus datos y sus movimientos. */
 export function AccountScreen() {
 	const { id } = useParams();
+	const navigate = useNavigate();
 	const accounts = useAccounts(true);
 	const balances = useBalances();
 	const items = accounts.data?.items;
@@ -43,7 +49,8 @@ export function AccountScreen() {
 				/>
 			)}
 			{account && (
-				<>
+				// `key`: al pasar a otra cuenta, sus diálogos y filtros empiezan limpios.
+				<Fragment key={account.id}>
 					{balance !== undefined && (
 						<Section title="Saldo propio">
 							<p className="text-2xl font-semibold">
@@ -53,7 +60,6 @@ export function AccountScreen() {
 					)}
 					{!account.archived && (
 						<AdjustDialog
-							key={account.id}
 							account={account}
 							balance={balance}
 							hasPockets={items?.some(
@@ -63,10 +69,22 @@ export function AccountScreen() {
 					)}
 					<Section title="Datos">
 						<AccountData account={account} bankName={bank?.name} />
+						<p className="mt-3 text-sm text-muted-foreground">
+							El saldo inicial y la fecha de inicio no se pueden cambiar.
+							{!account.archived &&
+								" Si el saldo no es el real, usa «Ajustar»."}
+						</p>
 					</Section>
-					{/* `key`: al pasar a otra cuenta, sus filtros empiezan limpios. */}
-					<AccountMovements key={account.id} account={account} />
-				</>
+					<div className="grid grid-cols-2 gap-3">
+						<RenameAccount account={account} />
+						<ArchiveAccount account={account} />
+						<DeleteAccount
+							account={account}
+							onDone={() => navigate("/cuentas", { replace: true })}
+						/>
+					</div>
+					<AccountMovements account={account} />
+				</Fragment>
 			)}
 		</div>
 	);

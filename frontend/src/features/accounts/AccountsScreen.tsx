@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { Money } from "@/components/Money";
 import { Section } from "@/components/Section";
+import { Button } from "@/components/ui/button";
 import { ACCOUNT_TYPE_LABELS } from "@/features/accounts/accountTypes";
 import { groupBalances } from "@/features/accounts/groupBalances";
 
@@ -59,6 +60,18 @@ export function AccountsScreen() {
 						action={{ label: "Crear una cuenta", to: "/cuentas/nueva" }}
 					/>
 				))}
+			{balances.data && (
+				<div className="flex flex-col gap-3">
+					{balances.data.accounts.length > 0 && (
+						<Button asChild variant="outline">
+							<Link to="/cuentas/nueva">Crear una cuenta</Link>
+						</Button>
+					)}
+					<Button asChild variant="ghost">
+						<Link to="/cuentas/archivadas">Cuentas archivadas</Link>
+					</Button>
+				</div>
+			)}
 		</div>
 	);
 }

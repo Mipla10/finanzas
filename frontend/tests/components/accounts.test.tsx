@@ -108,8 +108,12 @@ async function openAccounts() {
 const plain = (element: Element) =>
 	element.textContent?.replaceAll("\u00a0", " ");
 const region = (name: string) => screen.getByRole("region", { name });
+/** Solo las cuentas: ni «Crear una cuenta» ni «Cuentas archivadas». */
 const linksOf = (element: HTMLElement) =>
-	within(element).getAllByRole("link").map(plain);
+	within(element)
+		.getAllByRole("link")
+		.filter((link) => !/nueva|archivadas/.test(link.getAttribute("href") ?? ""))
+		.map(plain);
 const main = () => screen.getByRole("main");
 
 describe("accounts", () => {

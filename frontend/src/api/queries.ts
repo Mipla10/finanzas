@@ -78,6 +78,31 @@ export function useReloadMovementData(): (id?: string) => void {
 	);
 }
 
+/** Donde aparecen los nombres de las cuentas y de las categorías. */
+const NAME_QUERY_KEYS = [
+	"latestMovements",
+	"movements",
+	"accountMovements",
+	"movement",
+	"history",
+] as const;
+
+function useReload(keys: readonly string[]): () => void {
+	const queryClient = useQueryClient();
+	return useCallback(() => {
+		for (const key of keys) {
+			queryClient.invalidateQueries({ queryKey: [key] });
+		}
+	}, [queryClient, keys]);
+}
+
+const ACCOUNT_QUERY_KEYS = ["accounts", "balances", ...NAME_QUERY_KEYS];
+
+/** Vuelve a pedir lo que cambia al administrar una cuenta. */
+export function useReloadAccountData(): () => void {
+	return useReload(ACCOUNT_QUERY_KEYS);
+}
+
 /**
  * Valor de `enabled` para toda consulta: sin contraseña contaría como intento
  * fallido, y con el núcleo dormido solo habría varias peticiones esperando.

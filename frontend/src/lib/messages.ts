@@ -40,6 +40,11 @@ export const SAVE_MESSAGES = {
 	not_corrected: "No se guardó la corrección",
 } as const;
 
+export const ADMIN_MESSAGES = {
+	name_required: "Escribe un nombre.",
+	bank_required: "Elige un banco.",
+} as const;
+
 export const DATE_MESSAGES = {
 	/** El mismo texto que da el núcleo (`date_in_future`). */
 	future: "No se admiten fechas futuras.",

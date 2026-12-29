@@ -34,10 +34,11 @@ export function useSendOnce<TInput, TResult>({
 		data: mutation.data,
 		error: mutation.error,
 		isSending: mutation.isPending,
-		submit(input: TInput) {
+		/** `onDone` solo se llama si la pantalla que lo envió sigue abierta. */
+		submit(input: TInput, onDone?: () => void) {
 			if (!isLocked.current) {
 				isLocked.current = true;
-				mutation.mutate(input);
+				mutation.mutate(input, { onSuccess: onDone });
 			}
 		},
 		reset() {
