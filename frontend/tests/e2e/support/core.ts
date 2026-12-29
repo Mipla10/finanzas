@@ -6,6 +6,8 @@ import type {
 	CategoryList,
 	MovementCreate,
 	MovementListOut,
+	MovementOut,
+	MovementWithWarnings,
 } from "@/api/types";
 import { API_URL, E2E_PASSWORD } from "./env";
 
@@ -50,16 +52,21 @@ export function coreReader(request: APIRequestContext) {
 /** Prepara datos en el núcleo, para no tener que registrarlos en la pantalla. */
 export function coreWriter(request: APIRequestContext) {
 	const signIn = coreSession(request);
-	async function post<T>(path: string, data: object): Promise<T> {
+	async function post<T>(path: string, data?: object): Promise<T> {
 		await signIn();
 		const response = await request.post(`${API_URL}/api/v1${path}`, { data });
-		expect(response.status(), await response.text()).toBe(201);
+		expect(response.ok(), await response.text()).toBe(true);
 		return response.json();
 	}
 	return {
 		createAccount: (account: AccountCreate) =>
 			post<AccountOut>("/accounts", account),
-		createMovement: (movement: MovementCreate) => post("/movements", movement),
+		archiveAccount: (id: string) => post(`/accounts/${id}/archive`),
+		createMovement: async (movement: MovementCreate): Promise<MovementOut> => {
+			const saved = await post<MovementWithWarnings>("/movements", movement);
+			return saved.movement;
+		},
+		voidMovement: (id: string) => post(`/movements/${id}/void`, {}),
 		categoryId: async (name: string): Promise<string> => {
 			await signIn();
 			const response = await request.get(`${API_URL}/api/v1/categories`);

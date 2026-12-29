@@ -963,7 +963,7 @@ en el chat.
     núcleo, qué guardar en caché y de dónde puede venir el código.
   - **Commit:** `feat(002): T54 cabeceras de seguridad y caché`
 
-- [ ] **T55 · Accesibilidad y diseño en ambos temas**
+- [x] **T55 · Accesibilidad y diseño en ambos temas**
   - **Cubre:** RNF-2, RNF-9, RF-23 (tema), CL-39 · Plan §7.4
   - **Depende de:** T51
   - **Tests primero:** `tests/e2e/a11y.spec.ts`. En cada pantalla, en
