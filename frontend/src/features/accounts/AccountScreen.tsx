@@ -5,7 +5,7 @@ import type { AccountOut } from "@/api/types";
 import { DataList } from "@/components/DataList";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
-import { Money } from "@/components/Money";
+import { HeadlineMoney, Money } from "@/components/Money";
 import { Section } from "@/components/Section";
 import {
 	ArchiveAccount,
@@ -53,9 +53,7 @@ export function AccountScreen() {
 				<Fragment key={account.id}>
 					{balance !== undefined && (
 						<Section title="Saldo propio">
-							<p className="text-2xl font-semibold">
-								<Money cents={balance} />
-							</p>
+							<HeadlineMoney cents={balance} />
 						</Section>
 					)}
 					{!account.archived && (

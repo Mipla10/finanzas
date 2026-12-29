@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useBalances, useLatestMovements, useMonthTotals } from "@/api/queries";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
-import { Money } from "@/components/Money";
+import { HeadlineMoney } from "@/components/Money";
 import { Section } from "@/components/Section";
 import { Button } from "@/components/ui/button";
 import { MovementRow } from "@/features/movements/MovementRow";
@@ -47,9 +47,7 @@ export function HomeScreen() {
 			<LoadingState queries={queries} noun="tus datos" />
 			{balances.data && (
 				<Section title="Saldo total">
-					<p className="text-2xl font-semibold">
-						<Money cents={balances.data.total_cents} />
-					</p>
+					<HeadlineMoney cents={balances.data.total_cents} />
 				</Section>
 			)}
 			{totals && (

@@ -6,7 +6,7 @@ import type { ShellContext } from "@/components/AppShell";
 import { DataList, type DataRow } from "@/components/DataList";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
-import { Money } from "@/components/Money";
+import { HeadlineMoney } from "@/components/Money";
 import { Section } from "@/components/Section";
 import { Button } from "@/components/ui/button";
 import { HistoryList } from "@/features/movements/HistoryList";
@@ -45,17 +45,15 @@ export function MovementDetailScreen() {
 			{movement && (
 				<>
 					<Section title="Monto">
-						<p className="text-2xl font-semibold">
-							<Money
-								cents={movement.amount_cents}
-								direction={directionOf(movement)}
-								className={cn(
-									// Un ajuste no es dinero ganado: sin el verde de los ingresos.
-									movement.type === "adjustment" && "text-foreground",
-									movement.voided && "text-muted-foreground line-through",
-								)}
-							/>
-						</p>
+						<HeadlineMoney
+							cents={movement.amount_cents}
+							direction={directionOf(movement)}
+							className={cn(
+								// Un ajuste no es dinero ganado: sin el verde de los ingresos.
+								movement.type === "adjustment" && "text-foreground",
+								movement.voided && "text-muted-foreground line-through",
+							)}
+						/>
 					</Section>
 					<Actions movement={movement} />
 					<Section title="Datos">
