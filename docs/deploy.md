@@ -97,26 +97,25 @@ No crees tablas a mano: las crean las migraciones cuando arranca el núcleo.
 
 ## 4. Vercel (web)
 
-### 4.1 Primero, pon la dirección de Render en `vercel.json`
+### 4.1 Primero, revisa la dirección de Render en `vercel.json`
 
-`frontend/vercel.json` trae una dirección **de ejemplo**:
+`frontend/vercel.json` ya tiene la dirección del núcleo publicado:
 
 ```
-https://cambiar-por-la-url-de-render.invalid
+https://finanzas-zg2y.onrender.com
 ```
 
-Los dominios `.invalid` no pueden existir. Si se publicara la web sin cambiarla,
-la app no conectaría, pero la contraseña tampoco llegaría a nadie.
-
-Reemplaza solo esa parte. Sin barra final y conservando `/api/:path*`:
+Si creas otro servicio en Render, la dirección cambia. Reemplázala en
+`frontend/vercel.json` y en su prueba, `frontend/tests/unit/vercel-config.test.ts`.
+Sin barra final y conservando `/api/:path*`:
 
 ```json
 "destination": "https://<servicio>.onrender.com/api/:path*"
 ```
 
 Copia la dirección desde el panel de Render, letra por letra: allí llegará tu
-contraseña. El cambio va en la rama de la fase 6 y entra a `main` con pull request
-y CI en verde, **antes** de crear el proyecto en Vercel.
+contraseña. El cambio entra a `main` con pull request y CI en verde, **antes** de
+crear el proyecto en Vercel.
 
 ### 4.2 Crea el proyecto
 
@@ -287,7 +286,7 @@ trabaja directamente en `main`.
 | Qué ves | Causa probable |
 |---------|----------------|
 | El núcleo no arranca en Render | Falta una variable o no cumple las reglas (contraseña de 16 caracteres o más, `CORS_ORIGINS` con `https://` y sin barra final). El *log* dice cuál, sin mostrar su valor |
-| La app dice que no se pudo conectar con el servidor | La dirección de `vercel.json` es la de ejemplo o está mal escrita, o el núcleo está caído (V-1) |
+| La app dice que no se pudo conectar con el servidor | La dirección de `vercel.json` no es la de tu servicio en Render, o el núcleo está caído (V-1) |
 | «Esta página no tiene permiso para hacer cambios» | `CORS_ORIGINS` no es idéntico al dominio que abriste, o abriste una *preview* |
 | «Demasiados intentos fallidos» | Bloqueo de 15 minutos. Las sesiones ya abiertas siguen funcionando |
 

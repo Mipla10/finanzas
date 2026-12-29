@@ -3,7 +3,7 @@
 	"rewrites": [
 		{
 			"source": "/api/:path*",
-			"destination": "https://cambiar-por-la-url-de-render.invalid/api/:path*"
+			"destination": "https://finanzas-zg2y.onrender.com/api/:path*"
 		},
 		{ "source": "/(.*)", "destination": "/index.html" }
 	],
