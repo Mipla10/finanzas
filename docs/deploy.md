@@ -18,9 +18,12 @@ verificación → ping → iPhone.
 
 ## Reglas de seguridad
 
-- La contraseña y las cadenas de conexión (la dirección de la base **con su
-  clave incluida**) van solo en tu gestor de contraseñas y en el panel de Render.
-  Nunca en un archivo del proyecto, en un chat ni en una captura de pantalla.
+- La contraseña va solo en tu gestor de contraseñas y en el panel de Render.
+- Las cadenas de conexión (la dirección de la base **con su clave incluida**) van
+  solo en el panel de Render. Guardarlas en tu gestor es opcional: puedes volver a
+  copiarlas desde Neon cuando las necesites.
+- Nada de esto va en un archivo del proyecto, en un chat ni en una captura de
+  pantalla.
 - La contraseña real se escribe solo en la app, **nunca en la terminal**.
 - Hasta que V-5 y V-6 (paso 6) cumplan, no crees cuentas ni movimientos en la app
   publicada.
@@ -48,7 +51,8 @@ Lo que va entre `<` y `>` se reemplaza por tu valor, sin los signos.
    - **PostgreSQL 16**, igual que en tu computador.
 3. En la configuración del cómputo, deja el tamaño **fijo en 0,25 CU**. El plan
    incluye 100 horas de CU al mes, que son unas 400 horas encendida a ese tamaño.
-4. En «Connect», copia **dos** cadenas de conexión a tu gestor de contraseñas:
+4. En «Connect» están las **dos** cadenas de conexión que pegarás en Render
+   (paso 3). Cópialas en ese momento o guárdalas en tu gestor de contraseñas:
    - **con pooler** (el nombre del servidor incluye `-pooler`): la usa la app;
    - **directa** (sin `-pooler`): la usan las migraciones.
 5. En las dos, cambia el comienzo `postgresql://` por `postgresql+psycopg://` y

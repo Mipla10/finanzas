@@ -1035,19 +1035,20 @@ usan contraseñas incorrectas de prueba y no se crea ninguna cuenta ni
 movimiento. Única excepción: V-6 y V-8 necesitan entrar de verdad; la
 contraseña real la escribes tú en la app, nunca en la terminal.
 
-- [ ] **T59 · Neon**
+- [x] **T59 · Neon**
   - **Cubre:** RF-26 · Plan §6.2, R-13
   - **Depende de:** T58
   - **Tests primero:** no aplica.
   - **Hecho cuando:**
     - existe el proyecto Free en AWS US East con PostgreSQL 16 y cómputo
       fijo de 0,25 CU;
-    - tienes las cadenas con pooler y directa, guardadas en tu gestor de
-      contraseñas, no en archivos.
+    - las cadenas con pooler y directa están solo en Render (y, si quieres,
+      en tu gestor de contraseñas), nunca en archivos. Se pueden volver a
+      copiar desde Neon.
   - **En simple:** se crea la base de datos en internet.
   - **Commit:** no aplica.
 
-- [ ] **T60 · Render**
+- [x] **T60 · Render**
   - **Cubre:** RF-26, RF-27 (16+ caracteres), RNF-5 · Plan §6.1, §6.3, §6.6 (V-1 a V-3), R-7
   - **Depende de:** T59
   - **Tests primero:** no aplica.

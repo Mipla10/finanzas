@@ -49,9 +49,9 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 
 | # | Qué se comprueba | Tarea | Fecha | Resultado |
 |---|------------------|-------|-------|-----------|
-| V-1 | El núcleo está vivo | T60 | | |
-| V-2 | La documentación está apagada | T60 | | |
-| V-3 | Sin sesión no se ven los saldos | T60 | | |
+| V-1 | El núcleo está vivo | T60 | 2026-12-29 | cumple |
+| V-2 | La documentación está apagada | T60 | 2026-12-29 | cumple |
+| V-3 | Sin sesión no se ven los saldos | T60 | 2026-12-29 | cumple |
 | V-4 | Un cambio desde otra página se rechaza | T61 | | |
 | V-5 | `S002 CL-46`: inventar la dirección IP no evita el bloqueo | T62 | | |
 | V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | | |
