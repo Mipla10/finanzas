@@ -3,6 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA, type VitePWAOptions } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
+import vercel from "./vercel.json";
 
 /**
  * La web instalable (RF-25). El service worker guarda solo los archivos de la
@@ -67,9 +68,21 @@ const proxy = {
 	},
 };
 
+const CSP = "Content-Security-Policy";
+
+/**
+ * La política de seguridad de `vercel.json`. `vite preview` también la usa, para
+ * que las E2E prueben la app con la misma que tendrá publicada.
+ */
+export const securityPolicy = vercel.headers
+	.flatMap(({ headers }) => headers)
+	.filter(({ key }) => key === CSP)
+	.map(({ value }) => value)
+	.join();
+
 export default defineConfig({
 	server: { proxy },
-	preview: { proxy },
+	preview: { proxy, headers: { [CSP]: securityPolicy } },
 	plugins: [react(), tailwindcss(), VitePWA(pwaOptions)],
 	resolve: {
 		alias: {

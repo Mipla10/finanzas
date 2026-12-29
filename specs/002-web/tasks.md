@@ -948,7 +948,7 @@ en el chat.
     comprueba que no puede.
   - **Commit:** `test(002): T71 e2e de la sesión`
 
-- [ ] **T54 · `vercel.json`: reenvío, rutas, caché y CSP**
+- [x] **T54 · `vercel.json`: reenvío, rutas, caché y CSP**
   - **Cubre:** RF-26, RNF-5, RF-25 (caché), R-9 · Plan §4.5, §4.8, §6.4
   - **Depende de:** T52, T71
   - **Tests primero:** `tests/unit/vercel-config.test.ts`:
