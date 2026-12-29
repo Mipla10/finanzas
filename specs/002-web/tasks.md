@@ -846,7 +846,7 @@ en el chat.
 
 **Rama:** `002-fase-5-pwa`
 
-- [ ] **T52 · Manifiesto, íconos y service worker**
+- [x] **T52 · Manifiesto, íconos y service worker**
   - **Cubre:** RF-25 (instalación), RF-4 · Plan §4.8
   - **Depende de:** T51
   - **Tests primero:** `tests/unit/pwa-config.test.ts`:

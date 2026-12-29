@@ -109,6 +109,8 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 				headers,
 				body:
 					options.body === undefined ? undefined : JSON.stringify(options.body),
+				// Son datos financieros: que el navegador no los guarde en su caché.
+				cache: "no-store",
 				signal: controller.signal,
 			});
 			// El cuerpo se lee antes de apagar el cronómetro: la conexión también

@@ -72,6 +72,23 @@ describe("api client", () => {
 		expect(receivedLimit).toBe("50");
 	});
 
+	it("asks the browser not to keep the answers: they are financial data", async () => {
+		const fetchSpy = vi.spyOn(globalThis, "fetch");
+		server.use(http.all(`${BASE_URL}/api/v1/*`, () => HttpResponse.json({})));
+		const client = createApiClient({
+			baseUrl: BASE_URL,
+			getPassword: () => null,
+			onUnauthorized: vi.fn(),
+		});
+
+		await client.request("GET", "/balances");
+		await client.request("POST", "/movements", { body: {} });
+
+		const modes = fetchSpy.mock.calls.map(([, init]) => init?.cache);
+		fetchSpy.mockRestore();
+		expect(modes).toEqual(["no-store", "no-store"]);
+	});
+
 	it("omits Authorization header when there is no password and returns undefined on 204", async () => {
 		let receivedAuth: string | null = "unexpected";
 
