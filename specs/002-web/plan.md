@@ -20,6 +20,8 @@ cambia las que ya existen.
 **Cambio aprobado el 2026-12-29:** la contraseña ya no se guarda en el
 celular ni va en cada petición. Abre una sesión con cookie (§4.5, §5.5).
 
+**Agregado el 2026-12-29:** copias de seguridad de la base (§6.10).
+
 ---
 
 ## 1. Arquitectura del frontend
@@ -1101,7 +1103,8 @@ permitiría probar contraseñas sin pasar por el límite.
 
 La guía para la persona vive en `docs/deploy.md` (RF-26). Esta sección es
 su contenido. **Orden:** Neon → Render → Vercel → ajustar el origen
-→ verificar → ping → iPhone.
+→ verificar → ping → iPhone. Las copias de seguridad (§6.10) se prueban
+antes de guardar datos reales.
 
 ### 6.1 Antes de empezar
 1. **Generar la contraseña de producción** (≥ 16 caracteres, ASCII):
@@ -1251,6 +1254,70 @@ reinicia el servicio.
 | Vercel | Hobby | $0 |
 | cron-job.org | Gratis | $0 |
 | Dominio propio | No se usa | $0 |
+| Copias de seguridad | `pg_dump` y `gpg` en el computador; segunda copia en el espacio gratis de Google Drive o iCloud | $0 |
+
+### 6.10 Copias de seguridad (RNF-12)
+
+**Por qué:** el plan gratis de Neon solo permite volver atrás 6 horas y
+guardar una foto manual (https://neon.com/docs/introduction/plans). No
+alcanza si un error se nota al día siguiente o se pierde la cuenta.
+
+**Dos comandos**, en `backend/scripts/backup.py`, desde `backend/`:
+
+| Comando | Qué hace |
+|---------|----------|
+| `uv run python scripts/backup.py create` | Copia la base publicada en un archivo cifrado |
+| `uv run python scripts/backup.py check <archivo>` | Restaura esa copia en `finanzas_restore`, una base local aparte, y muestra un resumen |
+
+**`create`:**
+- Pide la cadena **directa** de Neon sin mostrarla al pegarla. Con pooler
+  `pg_dump` falla (https://neon.com/docs/manage/backup-pg-dump), así que
+  la rechaza.
+- No la guarda ni la pone en los argumentos de ningún programa, porque
+  otros programas del computador pueden verlos. Pasa a `pg_dump` por
+  variables de entorno, y se borra de los mensajes de error.
+- `pg_dump` envía los datos directamente a `gpg`, que los cifra con AES-256
+  y una clave propia. Nunca queda una copia legible en el disco.
+- No copia las filas de `sessions`: restaurar no debe revivir una sesión
+  cerrada.
+- **Dónde:** `~/Respaldos/finanzas/`, con permisos solo para el dueño. Se
+  niega a guardar dentro del repositorio.
+- **Nombre:** `finanzas-AAAA-MM-DD-HHMMSS.dump.gpg`, con la hora de Bogotá.
+  Si el archivo ya existe, se detiene: **nunca sobrescribe ni borra** una
+  copia anterior.
+- Mientras trabaja, el archivo termina en `.partial`. Solo recibe su nombre
+  final si todo salió bien.
+
+**`check`:**
+- Solo restaura en `finanzas_restore`, en `localhost`. Si esa base ya
+  existe, se detiene. Nunca toca `finanzas`.
+- Muestra la versión de las migraciones, cuántas cuentas y movimientos hay
+  y el saldo total, calculado con el código del núcleo. La persona lo
+  compara con la app.
+- Al terminar, borra `finanzas_restore`, que creó él mismo.
+
+**Herramientas:** `pg_dump` y `pg_restore` 16 salen de la imagen
+`postgres:16`, la misma de local y de CI. Un `pg_dump` más nuevo puede
+generar copias que PostgreSQL 16 no restaura bien. `gpg` ya viene con el
+sistema. Sin dependencias nuevas.
+
+**Cuándo:** una vez por semana y antes de fusionar un cambio con
+migración.
+
+**Segunda copia:** el archivo cifrado se sube a mano a Google Drive o
+iCloud, por si el computador se daña o se pierde. La clave se guarda en un
+gestor de contraseñas accesible también desde el celular, aparte de la
+contraseña de la app. Sin ella la copia no se puede abrir.
+
+**Recuperar la app** (en `docs/deploy.md`): proyecto nuevo en Neon,
+restaurar la copia con la cadena directa y cambiar `DATABASE_URL` y
+`MIGRATION_DATABASE_URL` en Render.
+
+**Descartado:**
+- **Copia automática en GitHub Actions:** habría que guardar la cadena de
+  conexión en GitHub, y el repositorio es público.
+- **Solo la foto manual de Neon:** es una sola y vive en la misma cuenta
+  que se podría perder.
 
 ---
 
@@ -1468,6 +1535,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 |
 | P-14 | Dos últimas versiones mayores de Safari y Chrome: el iPhone 16 con iOS al día más un Android o Chrome de escritorio | RNF-2 |
 | P-15 | El gestor de contraseñas del iPhone ofrece guardar la contraseña al entrar y rellenarla después, en Safari y en la app instalada. Si no rellena en la app instalada, se copia desde la app Contraseñas | RF-1 |
+| P-16 | Una copia de la base publicada se restaura en `finanzas_restore` y su resumen coincide con la app. Se anota solo «cumple» y la fecha | RNF-12 |
 
 ---
 
@@ -1514,8 +1582,9 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RNF-9 Accesibilidad | §7.4 | axe en ambos temas |
 | RNF-10 Aislamiento | §5.3, §5.5 | `test_isolation.py` con `/categories/usage`, y aislamiento de sesiones; el límite de RF-27, exento |
 | RNF-11 Preparada para crecer | §1.4 | Prueba con 5 pestañas; revisión P-13 |
+| RNF-12 Copias de seguridad | §6.10 | Backend: copiar y restaurar una base sintética, cifrado, sin cadena de conexión a la vista y sin sobrescribir; revisión P-16 |
 
-Los 28 RF y los 11 RNF tienen cobertura. Los 54 casos límite quedan
+Los 28 RF y los 12 RNF tienen cobertura. Los 54 casos límite quedan
 vigilados por §7.6.
 
 ---
@@ -1538,6 +1607,7 @@ vigilados por §7.6.
 | R-12 | **Publicar desde `main` en cada push:** con despliegue automático, un commit sin probar en `main` llega a producción | Medio | Propuesta 1 de §10: trabajar en ramas y fusionar a `main` solo con CI en verde |
 | R-13 | **Gasto de Neon:** cada uso mantiene encendido el cómputo unos 5 min después de la última consulta | Bajo | Con 0,25 CU fijo, 20 usos al día ≈ 15 CU-h al mes, frente a 100 disponibles |
 | R-14 | **El plan 001 decía «no desplegar antes de la 004»** (plan 001, R-5) | — | La spec 002 lo supera con RF-27: contraseña de 16+ caracteres y límite de intentos |
+| R-15 | **Las copias son manuales** y su clave no se puede recuperar | Medio | Rutina semanal, segunda copia fuera del computador y clave en un gestor accesible desde el celular (§6.10) |
 
 ---
 
@@ -1564,6 +1634,8 @@ Aprobados el 2026-12-29:
    contraseña. **Aplicado.**
 6. **Plan 001, §5.6 y DT-11:** nota que remite a §5.5 de este plan.
    **Aplicado.**
+7. **AGENTS.md, estructura de carpetas:** `backend/scripts/`. Se aplica en
+   la T72.
 
 ---
 
@@ -1595,5 +1667,8 @@ Aprobados el 2026-12-29:
   apaga con conexiones abiertas. La primera se verifica con un
   experimento al publicar. La segunda se evita: la app no deja
   conexiones abiertas.
+- **La copia de seguridad es una caja fuerte con duplicado.** Guarda tus
+  datos cifrados, y un simulacro comprueba que la caja abre antes de que
+  la necesites.
 - **Todo cuesta $0:** Vercel, Render, Neon y cron-job.org en sus planes
   gratuitos, sin dominio propio.

@@ -1024,7 +1024,8 @@ en el chat.
 ## Fase 6 — Publicación
 
 **Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
-`vercel.json`, los resultados en `docs/review-002.md` y la versión. Los pasos en Neon, Render, Vercel y
+`vercel.json`, los resultados en `docs/review-002.md`, la versión y las
+copias de seguridad (T72). Los pasos en Neon, Render, Vercel y
 cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
 Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
 cadenas de conexión.
@@ -1150,9 +1151,41 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     entera de las versiones nuevas.
   - **Commit:** `chore(002): T65 subir versión para probar la actualización`
 
+> **T72 (copias de seguridad, aprobada el 2026-12-29).** Va aquí, entre la
+> T65 y la T66, sin renumerar las demás.
+
+- [ ] **T72 · Copias de seguridad de la base**
+  - **Cubre:** RNF-12 · Plan §6.10, §7.7 (P-16), R-15
+  - **Depende de:** T62
+  - **Tests primero:** `tests/integration/test_backup.py`, con una base
+    sintética:
+    - copiar y restaurar conserva cuentas, movimientos, versiones y
+      saldos;
+    - la copia no se puede leer sin la clave y no trae sesiones;
+    - la cadena de conexión no aparece en la salida, en los errores ni en
+      los argumentos de los programas;
+    - el nombre lleva fecha y hora, y una copia existente nunca se
+      sobrescribe;
+    - se rechaza guardar dentro del repositorio y restaurar en una base
+      que no sea `finanzas_restore` local;
+    - si la copia falla, no queda un archivo a medias que parezca bueno.
+  - **Hecho cuando:**
+    - los tests pasan en la CI;
+    - `docs/deploy.md` explica cómo copiar, probar la copia y recuperar la
+      app en un proyecto nuevo de Neon;
+    - la guía indica guardar una segunda copia cifrada en Google Drive o
+      iCloud, con la clave en un gestor accesible también desde el
+      celular;
+    - copiaste la base publicada, todavía sin datos reales, y la
+      restauraste en local: P-16 en `docs/review-002.md`, solo «cumple» y
+      la fecha.
+  - **En simple:** una caja fuerte con una copia de tus datos, y un
+    simulacro para saber que abre.
+  - **Commit:** `feat(002): T72 copias de seguridad de la base`
+
 - [ ] **T66 · Fusionar la fase 6**
   - **Cubre:** criterio de finalización 6 · AGENTS.md regla 8
-  - **Depende de:** T61 a T65
+  - **Depende de:** T61 a T65 y T72
   - **Tests primero:** no aplica.
   - **Hecho cuando:** PR con los resultados de la revisión (y la versión
     de T65), CI en verde y fusionado por ti.
@@ -1160,7 +1193,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
   - **Commit:** no aplica.
 
 - [ ] **T67 · Crear mis cuentas reales y primer gasto real**
-  - **Cubre:** criterios de finalización 4, 5 y 6, RNF-3, RNF-6, RF-6, RF-12 · Plan §6.8, §7.7 (P-3, P-4, P-5)
+  - **Cubre:** criterios de finalización 4, 5 y 6, RNF-3, RNF-6, RNF-12, RF-6, RF-12 · Plan §6.8, §6.10, §7.7 (P-3, P-4, P-5, P-16)
   - **Depende de:** T66
   - **Tests primero:** no aplica.
   - **Hecho cuando:**
@@ -1168,6 +1201,8 @@ contraseña real la escribes tú en la app, nunca en la terminal.
       Bank, sus bolsillos, Nequi y Efectivo, con su saldo inicial y su
       fecha de inicio;
     - registras tu primer gasto real en 3 toques más el monto;
+    - haces y pruebas la primera copia de seguridad real, y subes la
+      segunda copia cifrada (P-16; Plan §6.10);
     - mides RNF-3 (P-3: cinco intentos con datos 4G, todos dentro de los
       umbrales) y revisas P-4 y P-5 con datos reales;
     - en `docs/review-002.md` anotas **solo** «cumple» o «no cumple» y
@@ -1229,6 +1264,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RNF-9 | T55 |
 | RNF-10 | T10, T68 |
 | RNF-11 | T24, T64 |
+| RNF-12 | T72, T67 |
 
 | Casos límite | Tareas |
 |--------------|--------|
@@ -1285,5 +1321,5 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 5. RNF-3 medido y cumplido | T67 |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
-**Requisitos sin tarea:** ninguno. Los 28 RF, los 11 RNF y los 54 casos
+**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 54 casos
 límite están cubiertos, y la prueba de T56 lo vigila de forma automática.
