@@ -55,7 +55,8 @@ class Settings(DatabaseSettings):
 
     app_password: SecretStr
     app_env: Literal["local", "production"] = "production"
-    # Páginas web que el navegador deja hablar con el núcleo (plan 002 §5.1).
+    # Páginas web desde las que se aceptan cambios (plan 002 §5.1). El nombre
+    # viene de cuando el núcleo usaba CORS.
     # NoDecode: llega como texto separado por comas, no como JSON.
     cors_origins: Annotated[list[str], NoDecode] = []
 
@@ -105,7 +106,7 @@ class Settings(DatabaseSettings):
             raise ValueError(
                 f"APP_PASSWORD debe tener al menos {MIN_PASSWORD_LENGTH} caracteres."
             )
-        # Viaja en una cabecera HTTP: solo ASCII imprimible, sin espacios (! … ~).
+        # Se escribe igual en cualquier teclado: ASCII imprimible, sin espacios (! … ~).
         if not all("!" <= char <= "~" for char in password):
             raise ValueError(
                 "APP_PASSWORD solo puede tener caracteres ASCII imprimibles, "

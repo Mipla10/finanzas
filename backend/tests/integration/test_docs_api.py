@@ -92,12 +92,12 @@ def test_each_endpoint_has_spanish_description_and_error_schema(
 
 
 @pytest.mark.parametrize("endpoint", sorted(ENDPOINTS - PUBLIC))
-def test_protected_endpoints_document_401_and_the_password(
+def test_protected_endpoints_document_401_and_the_cookie(
     openapi: dict[str, Any], endpoint: tuple[str, str]
 ) -> None:
     operation = operations(openapi)[endpoint]
     assert "401" in operation["responses"]
-    assert operation["security"] == [{"HTTPBearer": []}]
+    assert operation["security"] == [{"APIKeyCookie": []}]
 
 
 def test_error_schema_has_the_standard_format(openapi: dict[str, Any]) -> None:

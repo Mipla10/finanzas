@@ -1,50 +1,62 @@
-"""002 T7: bloquear la IP tras 10 fallos (RF-27, RNF-5, RNF-7, plan 002 §5.2).
+"""002 T7 y T70: 10 inicios de sesión fallidos bloquean la conexión (RF-27, RNF-5).
 
 Cada app nueva trae su propio contador, así que las pruebas no se estorban.
 """
 
-from fastapi import APIRouter
-from fastapi.testclient import TestClient
-from support import without_database
+from collections.abc import Callable
 
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from finanzas.api import deps
 from finanzas.config import Settings
+from finanzas.db.models import User
 from finanzas.domain.messages import MESSAGES
 from finanzas.main import API_PREFIX, create_app
 
 PASSWORD = "clave-de-prueba-de-16"  # sintética
-PROBE = f"{API_PREFIX}/probe"
-GOOD = {"Authorization": f"Bearer {PASSWORD}"}
-BAD = {"Authorization": "Bearer otra-cosa-equivocada"}
+SESSION = f"{API_PREFIX}/session"
+BALANCES = f"{API_PREFIX}/balances"  # una ruta protegida cualquiera
+GOOD = {"password": PASSWORD}
+BAD = {"password": "otra-cosa-equivocada"}
 
-probe = APIRouter()
-
-
-@probe.get("/probe")
-def protected_probe() -> dict[str, str]:
-    return {"ok": "sí"}
+MakeClient = Callable[..., TestClient]
 
 
-def make_client(app_env: str = "local") -> TestClient:
-    settings = Settings(
-        _env_file=None,
-        app_password=PASSWORD,
-        app_env=app_env,
-        cors_origins=["https://finanzas-demo.vercel.app"]
-        if app_env == "production"
-        else [],
-    )
-    return TestClient(without_database(create_app(settings, protected_routers=[probe])))
+@pytest.fixture
+def make_client(db_session: Session, owner_a: User) -> MakeClient:
+    def make(app_env: str = "local") -> TestClient:
+        settings = Settings(
+            _env_file=None,
+            app_password=PASSWORD,
+            app_env=app_env,
+            cors_origins=["https://finanzas-demo.vercel.app"],
+        )
+        app = create_app(settings)
+        app.dependency_overrides[deps.get_session] = lambda: db_session
+        app.dependency_overrides[deps.get_owner_id] = lambda: owner_a.id
+        return TestClient(app, base_url="https://testserver")
+
+    return make
 
 
-def fail(client: TestClient, times: int, headers: dict[str, str] = BAD) -> None:
+def log_in(
+    client: TestClient, body: dict[str, str], forwarded: str | None = None
+) -> int:
+    headers = {"X-Forwarded-For": forwarded} if forwarded else {}
+    return client.post(SESSION, json=body, headers=headers).status_code
+
+
+def fail(client: TestClient, times: int, forwarded: str | None = None) -> None:
     for _ in range(times):
-        assert client.get(PROBE, headers=headers).status_code == 401
+        assert log_in(client, BAD, forwarded) == 401
 
 
-def test_s002_cl_34_eleventh_failure_is_blocked() -> None:
+def test_s002_cl_34_eleventh_failure_is_blocked(make_client: MakeClient) -> None:
     client = make_client()
     fail(client, 10)
-    response = client.get(PROBE, headers=BAD)
+    response = client.post(SESSION, json=BAD)
     assert response.status_code == 429
     assert response.json() == {
         "error": {
@@ -58,73 +70,87 @@ def test_s002_cl_34_eleventh_failure_is_blocked() -> None:
     assert 899 <= int(response.headers["Retry-After"]) <= 900
 
 
-def test_s002_cl_45_correct_password_is_blocked_too() -> None:
+def test_s002_cl_45_correct_password_is_blocked_too(make_client: MakeClient) -> None:
     client = make_client()
     fail(client, 10)
-    assert client.get(PROBE, headers=GOOD).status_code == 429
+    response = client.post(SESSION, json=GOOD)
+    assert response.status_code == 429
+    assert "set-cookie" not in response.headers
 
 
-def test_health_stays_public_during_a_block() -> None:
+def test_s002_cl_54_open_session_keeps_working_during_a_block(
+    make_client: MakeClient,
+) -> None:
+    client = make_client()
+    assert log_in(client, GOOD) == 204
+    fail(client, 10)
+    assert log_in(client, GOOD) == 429
+    assert client.get(BALANCES).status_code == 200
+    assert client.delete(SESSION).status_code == 204
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Cookie": "finanzas_session=inventada.del-todo"},
+        {"Authorization": f"Bearer {PASSWORD}"},
+        {"Authorization": "Bearer otra-cosa"},
+    ],
+)
+def test_requests_without_a_session_are_401_but_do_not_count(
+    make_client: MakeClient, headers: dict[str, str]
+) -> None:
+    client = make_client()
+    for _ in range(20):
+        assert client.get(BALANCES, headers=headers).status_code == 401
+    assert log_in(client, GOOD) == 204
+
+
+def test_health_stays_public_during_a_block(make_client: MakeClient) -> None:
     client = make_client()
     fail(client, 10)
     assert client.get(f"{API_PREFIX}/health").status_code == 200
 
 
-def test_request_without_authorization_counts_as_a_failure() -> None:
-    client = make_client()
-    for _ in range(10):
-        assert client.get(PROBE).status_code == 401
-    assert client.get(PROBE, headers=GOOD).status_code == 429
-
-
-def test_success_before_the_block_resets_the_count() -> None:
+def test_success_before_the_block_resets_the_count(make_client: MakeClient) -> None:
     client = make_client()
     fail(client, 9)
-    assert client.get(PROBE, headers=GOOD).status_code == 200
+    assert log_in(client, GOOD) == 204
     fail(client, 9)
-    assert client.get(PROBE, headers=GOOD).status_code == 200
+    assert log_in(client, GOOD) == 204
 
 
-def test_production_counts_by_the_last_forwarded_entry() -> None:
-    """Con producción, el conteo sigue a la última entrada de X-Forwarded-For."""
+def test_production_counts_by_the_last_forwarded_entry(
+    make_client: MakeClient,
+) -> None:
     client = make_client("production")
-    fail(client, 10, {**BAD, "X-Forwarded-For": "1.1.1.1, 9.9.9.9"})
-    blocked = client.get(PROBE, headers={**GOOD, "X-Forwarded-For": "9.9.9.9"})
-    assert blocked.status_code == 429
+    fail(client, 10, "1.1.1.1, 9.9.9.9")
+    assert log_in(client, GOOD, "9.9.9.9") == 429
 
 
-def test_s002_cl_46_changing_the_left_entry_does_not_escape() -> None:
+def test_s002_cl_46_changing_the_left_entry_does_not_escape(
+    make_client: MakeClient,
+) -> None:
     client = make_client("production")
-    fail(client, 10, {**BAD, "X-Forwarded-For": "1.1.1.1, 9.9.9.9"})
-    forged = {**GOOD, "X-Forwarded-For": "2.2.2.2, 9.9.9.9"}
-    assert client.get(PROBE, headers=forged).status_code == 429
+    fail(client, 10, "1.1.1.1, 9.9.9.9")
+    assert log_in(client, GOOD, "2.2.2.2, 9.9.9.9") == 429
     # Otra IP a la derecha tiene su propio contador.
-    other = {**GOOD, "X-Forwarded-For": "1.1.1.1, 8.8.8.8"}
-    assert client.get(PROBE, headers=other).status_code == 200
+    assert log_in(client, GOOD, "1.1.1.1, 8.8.8.8") == 204
 
 
-def test_local_ignores_x_forwarded_for() -> None:
+@pytest.mark.parametrize("name", ["X-Vercel-Forwarded-For", "X-Real-IP", "Forwarded"])
+def test_other_ip_headers_do_not_escape_either(
+    make_client: MakeClient, name: str
+) -> None:
+    """Quien llame directo a Render podría inventarlas (plan 002 §5.2)."""
+    client = make_client("production")
+    fail(client, 10, "9.9.9.9")
+    headers = {"X-Forwarded-For": "9.9.9.9", name: "8.8.8.8"}
+    assert client.post(SESSION, json=GOOD, headers=headers).status_code == 429
+
+
+def test_local_ignores_x_forwarded_for(make_client: MakeClient) -> None:
     client = make_client("local")
-    fail(client, 10, {**BAD, "X-Forwarded-For": "9.9.9.9"})
-    other = {**GOOD, "X-Forwarded-For": "8.8.8.8"}  # misma conexión: bloqueada
-    assert client.get(PROBE, headers=other).status_code == 429
-
-
-def test_cors_preflight_does_not_count_as_a_failure() -> None:
-    client = make_client("production")
-    origin = "https://finanzas-demo.vercel.app"
-    for _ in range(20):
-        client.options(
-            PROBE,
-            headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
-        )
-    assert client.get(PROBE, headers=GOOD).status_code == 200
-
-
-def test_429_to_allowed_origin_carries_cors_header() -> None:
-    client = make_client("production")
-    origin = "https://finanzas-demo.vercel.app"
-    fail(client, 10)
-    response = client.get(PROBE, headers={**GOOD, "Origin": origin})
-    assert response.status_code == 429
-    assert response.headers["access-control-allow-origin"] == origin
+    fail(client, 10, "9.9.9.9")
+    assert log_in(client, GOOD, "8.8.8.8") == 429  # misma conexión: bloqueada

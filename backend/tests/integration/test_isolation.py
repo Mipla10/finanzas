@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from support import log_in
 
 from finanzas.api import deps
 from finanzas.db.models import User
@@ -22,6 +23,7 @@ API = "/api/v1"
 
 def act_as(client: TestClient, user: User) -> None:
     client.app.dependency_overrides[deps.get_owner_id] = lambda: user.id  # type: ignore[attr-defined]
+    log_in(client)  # la sesión de otro usuario no sirve
 
 
 def created(response: Any) -> dict[str, Any]:

@@ -914,7 +914,7 @@ en el chat.
   - **En simple:** la app deja de guardar tu contraseña y usa la manilla.
   - **Commit:** `feat(002): T69 la web entra con sesión y cookie`
 
-- [ ] **T70 · Cerrar la puerta anterior**
+- [x] **T70 · Cerrar la puerta anterior**
   - **Cubre:** RF-26, RF-27, RNF-5, CL-29, CL-34, CL-40, CL-45, CL-46, CL-54 · Plan §5.1, §5.2, §5.5
   - **Depende de:** T69
   - **Tests primero:**

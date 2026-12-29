@@ -78,9 +78,9 @@ def test_invalid_kind_is_422(client: TestClient) -> None:
     assert (error["type"], error["field"]) == ("invalid_data", "kind")
 
 
-def test_without_password_is_401(client: TestClient) -> None:
+def test_without_session_is_401(client: TestClient) -> None:
     response = client.get(
-        f"{API}/categories/usage", headers={"Authorization": "Bearer otra-cosa"}
+        f"{API}/categories/usage", headers={"Cookie": "finanzas_session=otra-cosa"}
     )
     assert response.status_code == 401
 

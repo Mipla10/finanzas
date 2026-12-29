@@ -1,16 +1,49 @@
 """Iniciar y cerrar sesión (RF-1, RF-2, plan 002 §5.5)."""
 
-from fastapi import APIRouter, Request, Response, status
+import hmac
+import time
 
-from finanzas.api.deps import ClockDep, OwnerDep, SessionDep, check_password
+from fastapi import APIRouter, HTTPException, Request, Response, status
+
+from finanzas.api.client_ip import client_ip
+from finanzas.api.deps import ClockDep, OwnerDep, SessionDep
 from finanzas.api.schemas.errors import error_responses
 from finanzas.api.schemas.sessions import LoginRequest
 from finanzas.api.session_cookie import clear_token, read_token, set_token
 from finanzas.config import Settings
+from finanzas.domain.login_throttle import LoginThrottle
+from finanzas.domain.messages import render
 from finanzas.services import sessions as service
 
 login_router = APIRouter(tags=["sesión"])  # público: es la puerta de entrada
 router = APIRouter(tags=["sesión"])
+
+
+def _check_password(request: Request, given: str) -> None:
+    """Compara con APP_PASSWORD; si no coincide, `401` y cuenta un fallo (RF-27).
+
+    Tras 10 fallos desde una conexión, la bloquea 15 min, incluso con la
+    contraseña correcta (plan 002 §5.2, CL-45).
+    """
+    settings: Settings = request.app.state.settings
+    throttle: LoginThrottle = request.app.state.login_throttle
+    ip = client_ip(request, settings.app_env)
+    now = time.monotonic()
+    if throttle.is_blocked(ip, now):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=render("too_many_requests"),
+            headers={"Retry-After": str(throttle.retry_after(ip, now))},
+        )
+    expected = settings.app_password.get_secret_value().encode("utf-8")
+    # Comparación en tiempo constante: no revela cuántos caracteres acertaste.
+    if not hmac.compare_digest(given.encode("utf-8"), expected):
+        throttle.register_failure(ip, now)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=render("unauthorized"),
+        )
+    throttle.register_success(ip, now)
 
 
 @login_router.post(
@@ -19,7 +52,7 @@ router = APIRouter(tags=["sesión"])
     response_class=Response,
     summary="Iniciar sesión",
     response_description="Sesión abierta; la cookie va en la respuesta.",
-    responses=error_responses(401, 422, 429),
+    responses=error_responses(401, 403, 422, 429),
 )
 def log_in(
     body: LoginRequest,
@@ -32,7 +65,7 @@ def log_in(
     (RF-1). Tras 10 fallos en 15 minutos desde una conexión, la bloquea otros 15
     (RF-27).
     """
-    check_password(request, body.password.get_secret_value())
+    _check_password(request, body.password.get_secret_value())
     settings: Settings = request.app.state.settings
     token = service.open_session(
         session, owner_id, clock, settings.app_password.get_secret_value()

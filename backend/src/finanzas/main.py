@@ -4,12 +4,12 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from finanzas import __version__
-from finanzas.api.deps import require_access
+from finanzas.api.deps import require_session
 from finanzas.api.errors import install_error_handlers
+from finanzas.api.middleware import ApiGuard
 from finanzas.api.routers import (
     accounts,
     balances,
@@ -70,16 +70,7 @@ def create_app(
     # En memoria: una sola instancia en Render (plan 002 §5.2).
     app.state.login_throttle = LoginThrottle()
     install_error_handlers(app)
-    # Solo la web propia puede llamar desde un navegador (plan 002 §5.1).
-    # No reemplaza la contraseña: curl llama igual.
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,  # lista exacta; sin regex
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
-        allow_credentials=False,  # la contraseña va en una cabecera, no en cookies
-        max_age=600,  # el navegador recuerda el permiso 10 min
-    )
+    app.add_middleware(ApiGuard, settings=settings)
 
     # Público: /health y la puerta de entrada.
     for public in (health.router, sessions.login_router):
@@ -87,8 +78,8 @@ def create_app(
 
     # Protegido: todo lo demás exige una sesión.
     protected = APIRouter(
-        dependencies=[Depends(require_access)],
-        responses=error_responses(401, 429, 500),
+        dependencies=[Depends(require_session)],
+        responses=error_responses(401, 403, 500),
     )
     for router in PROTECTED_ROUTERS if protected_routers is None else protected_routers:
         protected.include_router(router)
