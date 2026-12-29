@@ -430,8 +430,10 @@ la respuesta del núcleo.
   datos (sin cuentas, sin movimientos), deberá explicarlo y sugerir el
   siguiente paso.
 - El sistema deberá cortar con «…» los textos que no quepan (nombres,
-  comercios, notas) y mostrar montos hasta el límite técnico (001/RF-1)
-  sin romper el diseño a 360 px de ancho.
+  comercios, notas) en listas y tarjetas, y mostrarlos completos, en
+  varios renglones, en las fichas de una cuenta y de un movimiento.
+- El sistema deberá mostrar montos hasta el límite técnico (001/RF-1) sin
+  romper el diseño a 360 px de ancho.
 
 **RF-25. Instalación y versiones nuevas**
 - **[revisión]** El sistema deberá poder instalarse en la pantalla de
@@ -598,7 +600,7 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-36 | Abro el formulario a las 11:59 p. m. y guardo a las 12:01 a. m. | Se guarda con la fecha propuesta al abrir (ayer); la próxima vez que abra el formulario propone el día nuevo. |
 | CL-37 | Toco «atrás» después de guardar un movimiento | No vuelve al formulario guardado. |
 | CL-38 | Abro una cuenta archivada con saldo distinto de cero | No aparece «ajustar». |
-| CL-39 | Comercio de longitud máxima y monto cercano al límite técnico a 360 px | El texto se corta con «…»; el monto se ve completo sin romper el diseño. |
+| CL-39 | Comercio de longitud máxima y monto cercano al límite técnico a 360 px | En listas y tarjetas el texto se corta con «…»; en la ficha del movimiento se lee completo. El monto se ve completo sin romper el diseño. |
 | CL-40 | Una *preview* de Vercel intenta llamar al núcleo publicado | El núcleo no lo permite. |
 | CL-41 | Hay una versión nueva mientras tengo un formulario abierto | La app no se recarga sola; muestra el aviso. |
 | CL-42 | El núcleo no responde al aviso de despertar en 90 s | «No se pudo conectar con el servidor» y botón «Reintentar»; conserva lo escrito. |
