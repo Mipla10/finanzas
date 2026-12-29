@@ -46,7 +46,7 @@ export function AdjustDialog({
 				`/accounts/${account.id}/adjustments`,
 				{ body },
 			),
-		onSuccess: reloadMovementData,
+		onSuccess: () => reloadMovementData(),
 		onError: (cause) => {
 			isLocked.current = false;
 			if (cause instanceof ApiError && cause.kind === "unknown_outcome") {

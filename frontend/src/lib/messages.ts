@@ -37,6 +37,7 @@ export const SAVE_MESSAGES = {
 	category_required: "Elige una categoría.",
 	account_required: "Elige una cuenta.",
 	not_saved: "No se guardó el movimiento",
+	not_corrected: "No se guardó la corrección",
 } as const;
 
 export const DATE_MESSAGES = {

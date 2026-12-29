@@ -29,3 +29,8 @@ export function accountLabels(type: MovementType) {
 		? { from: "Origen", to: "Destino" }
 		: { from: "Cuenta", to: "Cuenta" };
 }
+
+/** Un ajuste se anula y se hace de nuevo; un anulado ya no cambia (CL-19). */
+export function isCorrectable({ type, voided }: MovementOut): boolean {
+	return type !== "adjustment" && !voided;
+}

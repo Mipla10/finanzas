@@ -104,6 +104,20 @@ export interface Option {
 	detail?: string;
 }
 
+/** Una cuenta o categoría como opción. Si está archivada, lo dice. */
+export function toOption(
+	{ id, name, archived }: { id: string; name: string; archived: boolean },
+	detail?: string,
+): Option {
+	return {
+		id,
+		label: name,
+		detail:
+			[detail, archived && "Archivada"].filter(Boolean).join(" · ") ||
+			undefined,
+	};
+}
+
 interface OptionGridProps {
 	options: readonly Option[];
 	value: string | null;

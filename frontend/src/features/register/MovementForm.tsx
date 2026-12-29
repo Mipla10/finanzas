@@ -2,14 +2,18 @@ import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ApiError } from "@/api/errors";
 import { useAccounts } from "@/api/queries";
-import type { AccountOut, CategoryKind } from "@/api/types";
+import type { AccountOut, CategoryKind, MovementOut } from "@/api/types";
 import { FieldError, showFirstError } from "@/components/FieldError";
 import { SaveError } from "@/components/SaveError";
 import type { Notice } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
+import { MOVEMENT_TYPE_LABELS } from "@/features/movements/movementTypes";
 import { AccountPicker } from "@/features/register/AccountPicker";
 import { AmountInput } from "@/features/register/AmountInput";
-import { CategoryGrid } from "@/features/register/CategoryGrid";
+import {
+	CategoryGrid,
+	EditCategoryGrid,
+} from "@/features/register/CategoryGrid";
 import { DateChips } from "@/features/register/DateChips";
 import { ExtraFields } from "@/features/register/ExtraFields";
 import {
@@ -21,7 +25,8 @@ import { type RegisterType, TypeSwitch } from "@/features/register/TypeSwitch";
 import { useSaveMovement } from "@/features/register/useSaveMovement";
 import { todayBogota } from "@/lib/dates";
 import { SAVE_MESSAGES, TRANSFER_MESSAGES } from "@/lib/messages";
-import { parseAmount } from "@/lib/money";
+import { formatForInput, parseAmount } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { useConnection } from "@/session/ConnectionProvider";
 
 const CATEGORY_KIND: Record<RegisterType, CategoryKind | null> = {
@@ -90,30 +95,42 @@ function useOpeningDay(isOpen: boolean): string {
 }
 
 interface MovementFormProps {
+	/** El que se corrige. Sin él, se registra uno nuevo. */
+	movement?: MovementOut;
 	/** La hoja está abierta. Oculta, no pide datos. */
-	isOpen: boolean;
-	amountRef: RefObject<HTMLInputElement | null>;
+	isOpen?: boolean;
+	amountRef?: RefObject<HTMLInputElement | null>;
 	onSaved: () => void;
 	onNotice: (notice: Notice) => void;
 }
 
+/** Registra un movimiento, o corrige `movement` con los mismos campos. */
 export function MovementForm({
-	isOpen,
-	amountRef,
+	movement,
+	isOpen = true,
+	amountRef: outerAmountRef,
 	onSaved,
 	onNotice,
 }: MovementFormProps) {
 	const { status, canSave } = useConnection();
-	const { save, isSaving } = useSaveMovement(onNotice);
+	const { save, isSaving } = useSaveMovement(onNotice, movement?.id);
+	const innerAmountRef = useRef<HTMLInputElement>(null);
+	const amountRef = outerAmountRef ?? innerAmountRef;
 	const formRef = useRef<HTMLFormElement>(null);
 	const [wasAttempted, setWasAttempted] = useState(false);
 	const [error, setError] = useState<Error | null>(null);
-	const [type, setType] = useState<RegisterType>("expense");
-	const [amount, setAmount] = useState("");
+	const [type, setType] = useState<RegisterType>(
+		movement && movement.type !== "adjustment" ? movement.type : "expense",
+	);
+	const [amount, setAmount] = useState(
+		movement ? formatForInput(movement.amount_cents) : "",
+	);
 	const today = useOpeningDay(isOpen);
-	const [chosenDate, setChosenDate] = useState<string | null>(null);
-	const [merchant, setMerchant] = useState("");
-	const [note, setNote] = useState("");
+	const [chosenDate, setChosenDate] = useState<string | null>(
+		movement?.date ?? null,
+	);
+	const [merchant, setMerchant] = useState(movement?.merchant ?? "");
+	const [note, setNote] = useState(movement?.note ?? "");
 	// Por clase y por tipo: volver a un tipo encuentra lo que se eligió en él.
 	const [categoryIds, setCategoryIds] = useState<
 		Partial<Record<CategoryKind, string>>
@@ -125,15 +142,21 @@ export function MovementForm({
 	const accountsQuery = useAccounts(isOpen);
 	const accounts = accountsQuery.data?.items ?? [];
 	const hasAccounts = accounts.some((account) => !account.archived);
-	const { from, to } = resolveAccounts(type, accounts, choices[type]);
+	// Al corregir no se propone nada: valen las cuentas que ya tiene.
+	const { from, to } = movement
+		? {
+				from: choices[type]?.from ?? movement.from_account?.id ?? null,
+				to: choices[type]?.to ?? movement.to_account?.id ?? null,
+			}
+		: resolveAccounts(type, accounts, choices[type]);
 	const categoryKind = CATEGORY_KIND[type];
 
 	let transferProblem: string | null = null;
-	if (type === "transfer" && hasAccounts) {
-		if (to === null) {
-			transferProblem = TRANSFER_MESSAGES.needs_two_accounts;
-		} else if (from === to) {
+	if (type === "transfer") {
+		if (to !== null && from === to) {
 			transferProblem = TRANSFER_MESSAGES.same_account;
+		} else if (to === null && hasAccounts) {
+			transferProblem = TRANSFER_MESSAGES.needs_two_accounts;
 		}
 	}
 
@@ -144,13 +167,14 @@ export function MovementForm({
 		}));
 	}
 
-	const categoryId = categoryKind && (categoryIds[categoryKind] ?? null);
+	const categoryId =
+		categoryKind &&
+		(categoryIds[categoryKind] ?? movement?.category?.id ?? null);
 	const isCategoryMissing = categoryKind !== null && categoryId === null;
 	// En una transferencia, el botón nombra a dónde llega la plata.
-	const buttonAccount = accounts.find(
-		(account) => account.id === (type === "expense" ? from : to),
-	);
-	const isAccountMissing = buttonAccount === undefined;
+	const buttonAccountId = type === "expense" ? from : to;
+	const buttonAccount = accounts.find(({ id }) => id === buttonAccountId);
+	const isAccountMissing = buttonAccountId === null;
 
 	function handleSubmit(event: FormEvent) {
 		event.preventDefault();
@@ -208,11 +232,25 @@ export function MovementForm({
 			: null;
 	const isRejection = rejection?.kind === "http";
 
+	const categoryField = (kind: CategoryKind) => ({
+		kind,
+		value: categoryId,
+		onChange: (id: string) =>
+			setCategoryIds((current) => ({ ...current, [kind]: id })),
+		error:
+			errorOf("category_id") ??
+			(isCategoryMissing && wasAttempted
+				? SAVE_MESSAGES.category_required
+				: undefined),
+	});
+
 	let buttonLabel = "Guardar";
 	if (isSaving) {
 		buttonLabel = "Guardando…";
 	} else if (status === "connecting") {
 		buttonLabel = "conectando…";
+	} else if (movement) {
+		buttonLabel = "Guardar cambios";
 	} else if (buttonAccount) {
 		const verb = type === "transfer" ? "Transferir a" : "Guardar en";
 		buttonLabel = `${verb} ${buttonAccount.name}`;
@@ -233,7 +271,17 @@ export function MovementForm({
 			noValidate
 		>
 			{formError && isRejection && <FieldError message={formError.message} />}
-			<TypeSwitch value={type} onChange={setType} />
+			{movement ? (
+				<div>
+					<p className="font-medium">{MOVEMENT_TYPE_LABELS[type]}</p>
+					<p className="text-sm text-muted-foreground">
+						El tipo no se puede cambiar. Si te equivocaste, anula este
+						movimiento y registra otro.
+					</p>
+				</div>
+			) : (
+				<TypeSwitch value={type} onChange={setType} />
+			)}
 			<AmountInput
 				ref={amountRef}
 				label="Monto"
@@ -242,29 +290,26 @@ export function MovementForm({
 				isRequired={wasAttempted}
 				error={errorOf("amount_cents")}
 			/>
-			{categoryKind && (
-				<CategoryGrid
-					key={categoryKind}
-					kind={categoryKind}
-					value={categoryIds[categoryKind] ?? null}
-					onChange={(id) =>
-						setCategoryIds((current) => ({ ...current, [categoryKind]: id }))
-					}
-					isActive={isOpen}
-					error={
-						errorOf("category_id") ??
-						(isCategoryMissing && wasAttempted
-							? SAVE_MESSAGES.category_required
-							: undefined)
-					}
-				/>
-			)}
+			{categoryKind &&
+				(movement ? (
+					<EditCategoryGrid
+						{...categoryField(categoryKind)}
+						currentId={movement.category?.id}
+					/>
+				) : (
+					<CategoryGrid
+						key={categoryKind}
+						{...categoryField(categoryKind)}
+						isActive={isOpen}
+					/>
+				))}
 			{type === "transfer" ? (
 				<>
 					<AccountPicker
 						legend="Cuenta de origen"
 						query={accountsQuery}
 						value={from}
+						currentId={movement?.from_account?.id}
 						onChange={(id) => chooseAccount({ from: id })}
 						error={errorOf("from_account_id") ?? accountError}
 					/>
@@ -273,6 +318,7 @@ export function MovementForm({
 							legend="Cuenta de destino"
 							query={accountsQuery}
 							value={to}
+							currentId={movement?.to_account?.id}
 							onChange={(id) => chooseAccount({ to: id })}
 							error={errorOf("to_account_id")}
 						/>
@@ -282,7 +328,8 @@ export function MovementForm({
 				<AccountPicker
 					legend="Cuenta"
 					query={accountsQuery}
-					value={type === "expense" ? from : to}
+					value={buttonAccountId}
+					currentId={(movement?.from_account ?? movement?.to_account)?.id}
 					onChange={(id) =>
 						chooseAccount(type === "expense" ? { from: id } : { to: id })
 					}
@@ -302,7 +349,13 @@ export function MovementForm({
 				onNoteChange={setNote}
 				error={errorOf("merchant", "note")}
 			/>
-			<div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+			<div
+				className={cn(
+					"sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
+					// Es una pantalla, no una hoja: debajo está la barra de pestañas.
+					movement && "bottom-[calc(4rem+env(safe-area-inset-bottom))] pb-3",
+				)}
+			>
 				{transferProblem && (
 					<p role="alert" className="text-sm text-destructive">
 						{transferProblem}

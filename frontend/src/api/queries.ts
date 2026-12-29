@@ -58,14 +58,24 @@ const MOVEMENT_QUERY_KEYS = [
 	"merchants",
 ] as const;
 
-/** Vuelve a pedir todo lo que cambia con un movimiento nuevo. */
-export function useReloadMovementData(): () => void {
+/**
+ * Vuelve a pedir todo lo que cambia con un movimiento nuevo. Con el `id` de uno
+ * que se corrigió o anuló, también su detalle y su historial.
+ */
+export function useReloadMovementData(): (id?: string) => void {
 	const queryClient = useQueryClient();
-	return useCallback(() => {
-		for (const key of MOVEMENT_QUERY_KEYS) {
-			queryClient.invalidateQueries({ queryKey: [key] });
-		}
-	}, [queryClient]);
+	return useCallback(
+		(id) => {
+			const keys: string[][] = MOVEMENT_QUERY_KEYS.map((key) => [key]);
+			if (id) {
+				keys.push(["movement", id], ["history", id]);
+			}
+			for (const queryKey of keys) {
+				queryClient.invalidateQueries({ queryKey });
+			}
+		},
+		[queryClient],
+	);
 }
 
 /**

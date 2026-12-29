@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router";
-import { ApiError } from "@/api/errors";
+import { isNotFound } from "@/api/errors";
 import { useMovement, useMovementHistory } from "@/api/queries";
 import type { MovementOut } from "@/api/types";
 import { DataList, type DataRow } from "@/components/DataList";
@@ -12,6 +12,7 @@ import { HistoryList } from "@/features/movements/HistoryList";
 import {
 	accountLabels,
 	directionOf,
+	isCorrectable,
 	MOVEMENT_TYPE_LABELS,
 } from "@/features/movements/movementTypes";
 import { formatDay, formatMoment, todayBogota } from "@/lib/dates";
@@ -28,7 +29,7 @@ export function MovementDetailScreen() {
 	return (
 		<div className="flex flex-col gap-4">
 			<h1 className="text-2xl font-semibold">Movimiento</h1>
-			{isMissing(detail.error) ? (
+			{isNotFound(detail.error) ? (
 				<EmptyState
 					message="No encontramos este movimiento."
 					action={{ label: "Ver mis movimientos", to: "/movimientos" }}
@@ -73,13 +74,6 @@ export function MovementDetailScreen() {
 	);
 }
 
-/** No existe, o la dirección no lleva un identificador válido. */
-function isMissing(error: Error | null): boolean {
-	return (
-		error instanceof ApiError && (error.status === 404 || error.status === 422)
-	);
-}
-
 function Actions({ movement }: { movement: MovementOut }) {
 	if (movement.voided) {
 		return null;
@@ -87,7 +81,7 @@ function Actions({ movement }: { movement: MovementOut }) {
 	return (
 		<div className="flex gap-3">
 			{/* Un ajuste no se corrige: se anula y se ajusta de nuevo. */}
-			{movement.type !== "adjustment" && (
+			{isCorrectable(movement) && (
 				<Button asChild variant="outline" className="flex-1">
 					<Link to={`/movimientos/${movement.id}/corregir`}>Corregir</Link>
 				</Button>

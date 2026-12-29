@@ -744,7 +744,7 @@ en el chat.
     cambios.
   - **Commit:** `feat(002): T44 detalle e historial del movimiento`
 
-- [ ] **T45 · Corregir**
+- [x] **T45 · Corregir**
   - **Cubre:** RF-19, CL-20 · Plan §1.5
   - **Depende de:** T44, T34
   - **Tests primero:** `tests/components/edit-movement.test.tsx` con MSW:

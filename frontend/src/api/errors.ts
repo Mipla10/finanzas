@@ -50,6 +50,13 @@ export class ApiError extends Error {
 	}
 }
 
+/** No existe, o la dirección no lleva un identificador válido. */
+export function isNotFound(error: Error | null): boolean {
+	return (
+		error instanceof ApiError && (error.status === 404 || error.status === 422)
+	);
+}
+
 function isErrorDetail(value: unknown): value is ErrorDetail {
 	if (typeof value !== "object" || value === null) {
 		return false;

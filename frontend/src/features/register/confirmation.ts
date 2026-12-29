@@ -1,4 +1,5 @@
 import type {
+	CorrectionOut,
 	MovementOut,
 	MovementWithWarnings,
 	WarningOut,
@@ -27,13 +28,31 @@ export function describeSaved({
 	movement,
 	warnings,
 }: MovementWithWarnings): Notice {
+	return {
+		message: `${SAVED[movement.type]}: ${summarize(movement)}`,
+		details: describeWarnings(warnings),
+	};
+}
+
+/** Si la corrección cambió algo lo decide el núcleo, no la web (RF-19). */
+export function describeCorrected({
+	movement,
+	changed,
+	warnings,
+}: CorrectionOut): Notice {
+	return {
+		message: changed
+			? `Cambios guardados: ${summarize(movement)}`
+			: "No hubo cambios: el movimiento sigue igual.",
+		details: describeWarnings(warnings),
+	};
+}
+
+function summarize(movement: MovementOut): string {
 	const where =
 		movement.category?.name ??
 		[movement.from_account?.name, movement.to_account?.name]
 			.filter(Boolean)
 			.join(" → ");
-	return {
-		message: `${SAVED[movement.type]}: ${formatCents(movement.amount_cents)} · ${where}`,
-		details: describeWarnings(warnings),
-	};
+	return `${formatCents(movement.amount_cents)} · ${where}`;
 }

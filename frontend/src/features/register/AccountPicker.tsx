@@ -4,15 +4,18 @@ import {
 	NoOptions,
 	OptionField,
 	OptionGrid,
+	toOption,
 } from "@/features/register/OptionField";
 
 interface AccountPickerProps {
 	legend: string;
-	/** Todas las cuentas, también las archivadas. Aquí solo se ofrecen las activas. */
+	/** Todas las cuentas. Aquí solo se ofrecen las activas y `currentId`. */
 	query: UseQueryResult<AccountList>;
 	/** Id de la cuenta propuesta o elegida. */
 	value: string | null;
 	onChange: (id: string) => void;
+	/** La que el movimiento ya tiene: se ofrece aunque esté archivada. */
+	currentId?: string;
 	error?: string;
 }
 
@@ -21,19 +24,20 @@ export function AccountPicker({
 	query,
 	value,
 	onChange,
+	currentId,
 	error,
 }: AccountPickerProps) {
 	return (
 		<OptionField legend={legend} noun="cuentas" query={query} error={error}>
 			{({ items }) => {
-				const active = items.filter((account) => !account.archived);
-				return active.length > 0 ? (
+				const offered = items.filter(
+					({ id, archived }) => !archived || id === currentId,
+				);
+				return offered.length > 0 ? (
 					<OptionGrid
-						options={active.map((account) => ({
-							id: account.id,
-							label: account.name,
-							detail: describePocket(account, items),
-						}))}
+						options={offered.map((account) =>
+							toOption(account, describePocket(account, items)),
+						)}
 						value={value}
 						onChange={onChange}
 					/>

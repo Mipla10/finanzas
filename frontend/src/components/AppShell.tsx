@@ -9,6 +9,11 @@ import { RegisterSheet } from "@/features/register/RegisterSheet";
 import { useRegisterSheet } from "@/features/register/useRegisterSheet";
 import { cn } from "@/lib/utils";
 
+/** Lo que una pantalla puede pedirle a lo que la rodea. */
+export interface ShellContext {
+	onNotice: (notice: Notice) => void;
+}
+
 /** Lo que rodea a toda pantalla: avisos, contenido, barra y hoja de registro. */
 export function AppShell() {
 	const hasNotice = useLastingNotice();
@@ -30,7 +35,7 @@ export function AppShell() {
 					)}
 				>
 					<FiltersProvider>
-						<Outlet />
+						<Outlet context={{ onNotice: setNotice } satisfies ShellContext} />
 					</FiltersProvider>
 				</main>
 				<TabBar tabs={TABS} onRegister={open} />

@@ -4,6 +4,7 @@ import { AccountScreen } from "@/features/accounts/AccountScreen";
 import { AccountsScreen } from "@/features/accounts/AccountsScreen";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
+import { EditMovementScreen } from "@/features/movements/EditMovementScreen";
 import { MovementDetailScreen } from "@/features/movements/MovementDetailScreen";
 import { MovementsScreen } from "@/features/movements/MovementsScreen";
 
@@ -28,7 +29,7 @@ export const routes: RouteObject[] = [
 			{ path: "/movimientos/:id", element: <MovementDetailScreen /> },
 			{
 				path: "/movimientos/:id/corregir",
-				element: <ComingSoon title="Corregir movimiento" />,
+				element: <EditMovementScreen />,
 			},
 			{ path: "/cuentas", element: <AccountsScreen /> },
 			{ path: "/cuentas/nueva", element: <ComingSoon title="Nueva cuenta" /> },
