@@ -3,6 +3,7 @@ import { now } from "@/lib/clock";
 import {
 	currentMonthRange,
 	formatDay,
+	formatMoment,
 	isFuture,
 	previousMonthRange,
 	todayBogota,
@@ -87,5 +88,28 @@ describe("dates in America/Bogota", () => {
 
 		expect(capturedToday).toBe("2026-11-26");
 		expect(todayBogota(now())).toBe("2026-11-27");
+	});
+});
+
+describe("formatMoment", () => {
+	const today = "2026-12-11";
+
+	it.each([
+		["2026-12-11T10:05:09-05:00", "hoy, 10:05\u00a0a.\u00a0m."],
+		["2026-12-10T00:00:00-05:00", "ayer, 12:00\u00a0a.\u00a0m."],
+		["2026-12-07T12:30:00-05:00", "lun. 7 dic., 12:30\u00a0p.\u00a0m."],
+		[
+			"2025-12-24T23:59:59.123456-05:00",
+			"mié. 24 dic. 2025, 11:59\u00a0p.\u00a0m.",
+		],
+	])("%s is «%s»", (instant, text) => {
+		expect(formatMoment(instant, today)).toBe(text);
+	});
+
+	it("uses the day and time of Bogota, whatever the offset", () => {
+		// 03:15 UTC del 11 todavía es la noche del 10 en Colombia.
+		expect(formatMoment("2026-12-11T03:15:00Z", today)).toBe(
+			"ayer, 10:15\u00a0p.\u00a0m.",
+		);
 	});
 });

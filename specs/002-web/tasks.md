@@ -731,7 +731,7 @@ en el chat.
   - **En simple:** escribes lo que ves en el banco y la app crea el ajuste.
   - **Commit:** `feat(002): T43 ajustar saldo`
 
-- [ ] **T44 · Detalle del movimiento e historial**
+- [x] **T44 · Detalle del movimiento e historial**
   - **Cubre:** RF-18, CL-19 · Plan §1.3
   - **Depende de:** T40
   - **Tests primero:** `tests/components/movement-detail.test.tsx`:

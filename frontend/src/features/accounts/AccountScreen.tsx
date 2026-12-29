@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { useAccounts, useBalances } from "@/api/queries";
 import type { AccountOut } from "@/api/types";
+import { DataList } from "@/components/DataList";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { Money } from "@/components/Money";
@@ -90,16 +91,7 @@ function AccountData({ account, bankName }: AccountDataProps) {
 		},
 		{ label: "Estado", value: account.archived ? "Archivada" : "Activa" },
 	];
-	return (
-		<dl className="flex flex-col gap-2">
-			{rows.map(({ label, value }) => (
-				<div key={label} className="flex justify-between gap-2">
-					<dt className="shrink-0 text-muted-foreground">{label}</dt>
-					<dd className="min-w-0 truncate text-right">{value}</dd>
-				</div>
-			))}
-		</dl>
-	);
+	return <DataList rows={rows} />;
 }
 
 /** Sus filtros viven aquí: no tocan los de la pestaña Movimientos (CL-49). */

@@ -1,24 +1,12 @@
 import { Link } from "react-router";
 import type { MovementOut } from "@/api/types";
 import { Money } from "@/components/Money";
-import { MOVEMENT_TYPE_LABELS } from "@/features/movements/movementTypes";
+import {
+	directionOf,
+	MOVEMENT_TYPE_LABELS,
+} from "@/features/movements/movementTypes";
 import { formatDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-
-/** Una transferencia mueve dinero propio: ni entra ni sale. */
-function directionOf(movement: MovementOut): "in" | "out" | undefined {
-	switch (movement.type) {
-		case "expense":
-			return "out";
-		case "income":
-		case "yield":
-			return "in";
-		case "adjustment":
-			return movement.adjustment_direction ?? undefined;
-		case "transfer":
-			return undefined;
-	}
-}
 
 interface MovementRowProps {
 	movement: MovementOut;

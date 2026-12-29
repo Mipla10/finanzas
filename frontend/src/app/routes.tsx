@@ -4,6 +4,7 @@ import { AccountScreen } from "@/features/accounts/AccountScreen";
 import { AccountsScreen } from "@/features/accounts/AccountsScreen";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
+import { MovementDetailScreen } from "@/features/movements/MovementDetailScreen";
 import { MovementsScreen } from "@/features/movements/MovementsScreen";
 
 /** Pantalla provisional: cada tarea de la fase 4 reemplaza la suya. */
@@ -24,7 +25,7 @@ export const routes: RouteObject[] = [
 		children: [
 			{ path: "/", element: <HomeScreen /> },
 			{ path: "/movimientos", element: <MovementsScreen /> },
-			{ path: "/movimientos/:id", element: <ComingSoon title="Movimiento" /> },
+			{ path: "/movimientos/:id", element: <MovementDetailScreen /> },
 			{
 				path: "/movimientos/:id/corregir",
 				element: <ComingSoon title="Corregir movimiento" />,

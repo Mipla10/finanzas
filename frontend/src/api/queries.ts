@@ -12,8 +12,10 @@ import type {
 	CategoryKind,
 	CategoryList,
 	CategoryUsageList,
+	HistoryOut,
 	MerchantList,
 	MovementListOut,
+	MovementOut,
 	MovementType,
 } from "@/api/types";
 import type { DateRange } from "@/lib/dates";
@@ -203,6 +205,28 @@ export function useMovements(filters: MovementQuery, accountId?: string) {
 		enabled: isEnabled,
 		// Al salir se olvida: al volver empieza desde la primera página (CL-48).
 		gcTime: 0,
+	});
+}
+
+/** Un movimiento con todos sus datos, también si está anulado. */
+export function useMovement(id: string) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["movement", id],
+		queryFn: () => api.request<MovementOut>("GET", `/movements/${id}`),
+		enabled: isEnabled,
+	});
+}
+
+/** Todas sus versiones, en orden, y la anulación si la hay. */
+export function useMovementHistory(id: string) {
+	const { api } = useSession();
+	const isEnabled = useQueriesEnabled();
+	return useQuery({
+		queryKey: ["history", id],
+		queryFn: () => api.request<HistoryOut>("GET", `/movements/${id}/history`),
+		enabled: isEnabled,
 	});
 }
 
