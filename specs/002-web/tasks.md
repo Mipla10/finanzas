@@ -931,7 +931,7 @@ en el chat.
     entrada y tenga alarma.
   - **Commit:** `feat(002): T70 solo sesión, control de origen y sin caché`
 
-- [ ] **T71 · El robot prueba la sesión**
+- [x] **T71 · El robot prueba la sesión**
   - **Cubre:** RF-1, RF-2, RNF-5, CL-25, CL-51, CL-52, CL-53 · Plan §7.3
   - **Depende de:** T70
   - **Tests primero:** `tests/e2e/session.spec.ts`:
