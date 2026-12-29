@@ -165,6 +165,8 @@ describe("login layer", () => {
 		renderApp();
 		await submit(GOOD);
 		await expectLoginHidden();
+		// Espera los datos: si no, su petición llegaría durante la prueba siguiente.
+		await screen.findByText("total: 777");
 
 		expect({ ...localStorage }).toEqual({ [SESSION_KEY]: "1" });
 		expect(sessionStorage).toHaveLength(0);
