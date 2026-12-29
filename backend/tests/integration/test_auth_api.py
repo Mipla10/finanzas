@@ -3,6 +3,7 @@
 import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
+from support import without_database
 
 from finanzas.api import deps
 from finanzas.config import Settings
@@ -27,7 +28,7 @@ def make_client(app_env: str = "production") -> TestClient:
         app_env=app_env,
         cors_origins=[PRODUCTION_ORIGIN] if app_env == "production" else [],
     )
-    return TestClient(create_app(settings, protected_routers=[probe]))
+    return TestClient(without_database(create_app(settings, protected_routers=[probe])))
 
 
 def bearer(value: str) -> dict[str, str]:
@@ -91,7 +92,7 @@ def test_comparison_uses_constant_time_compare(
     assert len(calls) == 1
 
 
-def test_guard_every_api_route_except_health_requires_password() -> None:
+def test_guard_only_health_and_login_are_public() -> None:
     """Guardián: una ruta nueva bajo /api/v1 nace protegida.
 
     Se revisa el esquema OpenAPI (información pública y estable de FastAPI):
@@ -102,11 +103,14 @@ def test_guard_every_api_route_except_health_requires_password() -> None:
     unprotected = [
         f"{method.upper()} {path}"
         for path, operations in paths.items()
-        if path.startswith(API_PREFIX) and path != f"{API_PREFIX}/health"
+        if path.startswith(API_PREFIX)
         for method, operation in operations.items()
         if not operation.get("security")
     ]
-    assert unprotected == []
+    assert sorted(unprotected) == [
+        f"GET {API_PREFIX}/health",
+        f"POST {API_PREFIX}/session",
+    ]
 
 
 def test_health_declares_no_password_requirement() -> None:

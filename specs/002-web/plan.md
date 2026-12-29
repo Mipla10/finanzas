@@ -1026,9 +1026,9 @@ GROUP BY c.id, c.name, c.kind
 **Token** (`domain/session_token.py`, sin FastAPI ni base de datos):
 
 ```
-azar   ← 32 bytes de secrets.token_bytes
-firma  ← HMAC-SHA256(clave = APP_PASSWORD, mensaje = azar)
-token  ← base64url(azar) + "." + base64url(firma)
+azar   ← base64url(32 bytes de secrets.token_bytes)
+firma  ← base64url(HMAC-SHA256(clave = APP_PASSWORD, mensaje = azar))
+token  ← azar + "." + firma
 huella ← SHA-256(token)                      # lo único que va a la base
 ```
 

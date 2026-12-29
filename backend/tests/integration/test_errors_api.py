@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from support import without_database
 
 import finanzas
 from finanzas.api import deps
@@ -71,7 +72,7 @@ def make_client() -> TestClient:
         app_env="production",
         cors_origins=["https://finanzas-demo.vercel.app"],  # sintético
     )
-    app = create_app(settings, protected_routers=[probe])
+    app = without_database(create_app(settings, protected_routers=[probe]))
     return TestClient(app, raise_server_exceptions=False)
 
 

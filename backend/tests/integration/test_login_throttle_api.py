@@ -5,6 +5,7 @@ Cada app nueva trae su propio contador, así que las pruebas no se estorban.
 
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
+from support import without_database
 
 from finanzas.config import Settings
 from finanzas.domain.messages import MESSAGES
@@ -32,7 +33,7 @@ def make_client(app_env: str = "local") -> TestClient:
         if app_env == "production"
         else [],
     )
-    return TestClient(create_app(settings, protected_routers=[probe]))
+    return TestClient(without_database(create_app(settings, protected_routers=[probe])))
 
 
 def fail(client: TestClient, times: int, headers: dict[str, str] = BAD) -> None:

@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 from fastapi.testclient import TestClient
+from support import without_database
 
 from finanzas.config import Settings
 from finanzas.main import API_PREFIX, create_app
@@ -26,7 +27,7 @@ def make_client() -> TestClient:
         app_env="production",
         cors_origins=[ALLOWED],
     )
-    return TestClient(create_app(settings, protected_routers=[probe]))
+    return TestClient(without_database(create_app(settings, protected_routers=[probe])))
 
 
 def preflight(client: TestClient, origin: str) -> dict[str, str]:

@@ -883,7 +883,7 @@ en el chat.
 > la T53 y la T54, sin renumerar las demás. Cambian lo que hicieron T4, T7,
 > T22 y T25, que se dejan como quedaron en su momento.
 
-- [ ] **T68 · Sesiones en el núcleo**
+- [x] **T68 · Sesiones en el núcleo**
   - **Cubre:** RF-1, RF-2, RNF-5, RNF-10, CL-50, CL-51, CL-52 · Plan §5.5
   - **Depende de:** T53
   - **Tests primero:**

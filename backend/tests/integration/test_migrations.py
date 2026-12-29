@@ -4,7 +4,14 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, inspect
 
-TABLES = {"users", "accounts", "categories", "movements", "movement_versions"}
+TABLES = {
+    "users",
+    "accounts",
+    "categories",
+    "movements",
+    "movement_versions",
+    "sessions",
+}
 
 
 def test_migrations_go_down_to_base_and_back_up(
