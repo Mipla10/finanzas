@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { type RefObject, useId } from "react";
-import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
+import { TopBanner, useHasTopBanner } from "@/components/Banner";
 import type { Notice } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { MovementForm } from "@/features/register/MovementForm";
@@ -28,7 +28,7 @@ export function RegisterSheet({
 	onNotice,
 }: RegisterSheetProps) {
 	const titleId = useId();
-	const hasNotice = useLastingNotice();
+	const hasNotice = useHasTopBanner();
 	return (
 		<div
 			role="dialog"
@@ -42,7 +42,7 @@ export function RegisterSheet({
 			}}
 			className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background text-foreground"
 		>
-			{hasNotice && <ConnectionBanner />}
+			{hasNotice && <TopBanner />}
 			<div
 				className={cn(
 					"mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))]",

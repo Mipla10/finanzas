@@ -19,7 +19,7 @@ import {
 	vi,
 } from "vitest";
 import { createQueryClient, useQueriesEnabled } from "@/api/queries";
-import { ConnectionBanner } from "@/components/Banner";
+import { TopBanner } from "@/components/Banner";
 import { LoginLayer } from "@/features/login/LoginLayer";
 import {
 	ConnectionProvider,
@@ -99,7 +99,7 @@ function renderApp() {
 		<QueryClientProvider client={createQueryClient()}>
 			<SessionProvider apiUrl={BASE_URL}>
 				<ConnectionProvider apiUrl={BASE_URL}>
-					<ConnectionBanner />
+					<TopBanner />
 					<DemoForm />
 					<LoginLayer />
 				</ConnectionProvider>

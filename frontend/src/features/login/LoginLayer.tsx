@@ -1,6 +1,6 @@
 import { type FormEvent, useRef, useState } from "react";
 import { ApiError } from "@/api/errors";
-import { ConnectionBanner } from "@/components/Banner";
+import { TopBanner } from "@/components/Banner";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -35,7 +35,7 @@ export function LoginLayer() {
 				showCloseButton={false}
 				className="inset-0 z-[60] flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col items-center justify-center overflow-y-auto rounded-none border-0 bg-background text-foreground"
 			>
-				<ConnectionBanner />
+				<TopBanner />
 				<LoginForm />
 			</DialogContent>
 		</Dialog>

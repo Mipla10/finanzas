@@ -5,6 +5,7 @@ import { createQueryClient } from "@/api/queries";
 import { LoginLayer } from "@/features/login/LoginLayer";
 import { ConnectionProvider } from "@/session/ConnectionProvider";
 import { SessionProvider } from "@/session/SessionProvider";
+import { UpdateProvider } from "@/session/UpdateProvider";
 
 interface AppProps {
 	apiUrl: string;
@@ -17,8 +18,10 @@ export function App({ apiUrl, router }: AppProps) {
 		<QueryClientProvider client={queryClient}>
 			<SessionProvider apiUrl={apiUrl}>
 				<ConnectionProvider apiUrl={apiUrl}>
-					<RouterProvider router={router} />
-					<LoginLayer />
+					<UpdateProvider>
+						<RouterProvider router={router} />
+						<LoginLayer />
+					</UpdateProvider>
 				</ConnectionProvider>
 			</SessionProvider>
 		</QueryClientProvider>

@@ -10,7 +10,8 @@ import { defineConfig } from "vitest/config";
 export const pwaOptions: Partial<VitePWAOptions> = {
 	// Una versión nueva espera: no reemplaza a la que está abierta.
 	registerType: "prompt",
-	injectRegister: "script-defer",
+	// Lo registra `UpdateProvider`, que muestra el aviso.
+	injectRegister: false,
 	// Los íconos ya entran por `globPatterns`.
 	includeManifestIcons: false,
 	manifest: {

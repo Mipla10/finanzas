@@ -39,7 +39,7 @@ test("RF-25: what stays in the cache are files of the app, never data of the cor
 	expect(paths).toContain("/index.html");
 	for (const path of paths) {
 		expect(path).toMatch(
-			/^\/(index\.html|manifest\.webmanifest|favicon\.svg|registerSW\.js|icons\/[\w-]+\.png|assets\/[\w.-]+\.(js|css))$/,
+			/^\/(index\.html|manifest\.webmanifest|favicon\.svg|icons\/[\w-]+\.png|assets\/[\w.-]+\.(js|css))$/,
 		);
 	}
 });

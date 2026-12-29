@@ -862,7 +862,7 @@ en el chat.
     abre a pantalla completa, sin guardar datos tuyos en el celular.
   - **Commit:** `feat(002): T52 app instalable`
 
-- [ ] **T53 · Aviso de versión nueva**
+- [x] **T53 · Aviso de versión nueva**
   - **Cubre:** RF-25, CL-28, CL-41 · Plan §4.8
   - **Depende de:** T52
   - **Tests primero:** `tests/components/update.test.tsx`, simulando el

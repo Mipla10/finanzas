@@ -15,6 +15,7 @@ import type { ShellContext } from "@/components/AppShell";
 import { FieldError, showFirstError } from "@/components/FieldError";
 import { NameField, readName } from "@/components/NameField";
 import { SaveError } from "@/components/SaveError";
+import { TrackedForm } from "@/components/TrackedForm";
 import { Button } from "@/components/ui/button";
 import { ACCOUNT_TYPE_LABELS } from "@/features/accounts/accountTypes";
 import { AmountInput } from "@/features/register/AmountInput";
@@ -123,7 +124,7 @@ export function AccountForm() {
 	return (
 		<div className="flex flex-col gap-4">
 			<h1 className="text-2xl font-semibold">Nueva cuenta</h1>
-			<form
+			<TrackedForm
 				ref={formRef}
 				className="flex flex-col gap-6"
 				onSubmit={handleSubmit}
@@ -213,7 +214,7 @@ export function AccountForm() {
 				<Button type="submit" size="lg" disabled={!canSave || isSending}>
 					{buttonLabel}
 				</Button>
-			</form>
+			</TrackedForm>
 		</div>
 	);
 }
