@@ -879,19 +879,88 @@ en el chat.
     actualiza cuando tú digas.
   - **Commit:** `feat(002): T53 aviso de versión nueva`
 
-- [ ] **T54 · `vercel.json`: rutas, caché y CSP**
-  - **Cubre:** RNF-5, RF-25 (caché), R-9 · Plan §4.5, §4.8, §6.4
-  - **Depende de:** T52
+> **T68 a T71 (sesión con cookie, aprobadas el 2026-12-29).** Van aquí, entre
+> la T53 y la T54, sin renumerar las demás. Cambian lo que hicieron T4, T7,
+> T22 y T25, que se dejan como quedaron en su momento.
+
+- [ ] **T68 · Sesiones en el núcleo**
+  - **Cubre:** RF-1, RF-2, RNF-5, RNF-10, CL-50, CL-51, CL-52 · Plan §5.5
+  - **Depende de:** T53
+  - **Tests primero:**
+    - `tests/unit/test_session_token.py`: un token propio es auténtico; uno
+      alterado, inventado o firmado con otra contraseña, no;
+    - `tests/integration/test_sessions_api.py`: los tres endpoints, los
+      atributos de la cookie en local y en producción, solo la huella en la
+      base, `test_s002_cl_50_…`, `test_s002_cl_51_…`, `test_s002_cl_52_…`,
+      cambiar la contraseña y registros sin secretos;
+    - aislamiento: cerrar mis sesiones no toca las de otro usuario.
+  - **Hecho cuando:** los tests pasan y la migración 0005 solo agrega la
+    tabla `sessions`. `Authorization: Bearer` sigue valiendo hasta la T70.
+  - **En simple:** el núcleo aprende a entregar «manillas» que valen 30
+    días y a anularlas.
+  - **Commit:** `feat(002): T68 sesiones con cookie en el núcleo`
+
+- [ ] **T69 · La web usa la cookie**
+  - **Cubre:** RF-1, RF-2, RF-23, CL-25, CL-26, CL-33, CL-34, CL-53 · Plan §4.1, §4.5, §7.3
+  - **Depende de:** T68
+  - **Tests primero:**
+    - `tests/components/login.test.tsx`: entrar con `POST /session`, nada
+      secreto en `localStorage`, `S002 CL-53:` y el campo `username` oculto
+      que no se envía;
+    - `tests/components/more.test.tsx`: los dos cierres, la confirmación de
+      «Cerrar todas las sesiones» y el aviso si el núcleo no confirma.
+  - **Hecho cuando:** los tests pasan, Vite reenvía `/api` en `dev` y en
+    `preview`, y desaparecen `VITE_API_URL` y `frontend/.env.example`.
+  - **En simple:** la app deja de guardar tu contraseña y usa la manilla.
+  - **Commit:** `feat(002): T69 la web entra con sesión y cookie`
+
+- [ ] **T70 · Cerrar la puerta anterior**
+  - **Cubre:** RF-26, RF-27, RNF-5, CL-29, CL-34, CL-40, CL-45, CL-46, CL-54 · Plan §5.1, §5.2, §5.5
+  - **Depende de:** T69
+  - **Tests primero:**
+    - `tests/integration/test_origin_api.py` (reemplaza a
+      `test_cors_api.py`): `403` a orígenes ajenos, origen propio solo en
+      local y `no-store` en toda respuesta;
+    - `tests/integration/test_login_throttle_api.py`: el límite solo en el
+      inicio de sesión y `test_s002_cl_54_…`;
+    - `tests/integration/test_auth_api.py`: `Authorization: Bearer` ya no
+      abre nada.
+  - **Hecho cuando:** los tests pasan y no queda `Bearer` ni CORS en el
+    código.
+  - **En simple:** se quita la cerradura vieja, para que solo exista una
+    entrada y tenga alarma.
+  - **Commit:** `feat(002): T70 solo sesión, control de origen y sin caché`
+
+- [ ] **T71 · El robot prueba la sesión**
+  - **Cubre:** RF-1, RF-2, RNF-5, CL-25, CL-51, CL-52, CL-53 · Plan §7.3
+  - **Depende de:** T70
+  - **Tests primero:** `tests/e2e/session.spec.ts`:
+    - tras entrar, ni la contraseña ni el token están en `localStorage` ni
+      al alcance del código de la página;
+    - recargar no vuelve a pedir la contraseña;
+    - `S002 CL-52:` la cookie copiada antes de cerrar sesión ya no sirve;
+    - `S002 CL-51:` con dos dispositivos, «Cerrar todas» saca a los dos;
+    - `S002 CL-25:` si la sesión desaparece con un formulario abierto, se
+      conserva lo escrito;
+    - `S002 CL-53:` `finanzas.v1.password` se borra al abrir.
+  - **Hecho cuando:** pasa en `iphone`, `android` y `narrow`.
+  - **En simple:** el robot intenta colarse con una manilla anulada y
+    comprueba que no puede.
+  - **Commit:** `test(002): T71 e2e de la sesión`
+
+- [ ] **T54 · `vercel.json`: reenvío, rutas, caché y CSP**
+  - **Cubre:** RF-26, RNF-5, RF-25 (caché), R-9 · Plan §4.5, §4.8, §6.4
+  - **Depende de:** T52, T71
   - **Tests primero:** `tests/unit/vercel-config.test.ts`:
-    - toda ruta se reescribe a `/index.html`;
+    - `/api/*` se reenvía a Render y va antes de la regla de la SPA;
+    - toda otra ruta se reescribe a `/index.html`;
     - `index.html`, `sw.js` y el manifiesto llevan `no-cache`;
     - `/assets/*` se guarda en caché un año;
-    - la CSP tiene `script-src 'self'` y `connect-src` con la URL del
-      núcleo.
+    - la CSP tiene `script-src 'self'` y `connect-src 'self'`.
     - Además, una E2E comprueba que la app funciona con esa CSP puesta.
   - **Hecho cuando:** los tests pasan.
-  - **En simple:** reglas para el servidor de la web: qué guardar en
-    caché y de dónde puede venir el código.
+  - **En simple:** reglas para el servidor de la web: qué reenviar al
+    núcleo, qué guardar en caché y de dónde puede venir el código.
   - **Commit:** `feat(002): T54 cabeceras de seguridad y caché`
 
 - [ ] **T55 · Accesibilidad y diseño en ambos temas**
@@ -911,16 +980,16 @@ en el chat.
 
 - [ ] **T56 · Cobertura de la web y trazabilidad de casos límite**
   - **Cubre:** RNF-8, criterio de finalización 1 · Plan §7.5, §7.6, §7.7
-  - **Depende de:** T53, T54, T55
+  - **Depende de:** T53, T54, T55, T71
   - **Tests primero:** `tests/traceability.test.ts` falla si algún CL del
-    1 al 49 no aparece como `test_s002_cl_<n>_` en `backend/tests/`, como
+    1 al 54 no aparece como `test_s002_cl_<n>_` en `backend/tests/`, como
     `S002 CL-<n>:` en `frontend/tests/` o como `S002 CL-<n>` en
     `docs/review-002.md`.
   - **Hecho cuando:**
     - el test pasa;
     - Vitest exige ≥ 95 % en `src/lib/` y ≥ 80 % global, y la CI lo
       cumple;
-    - existe `docs/review-002.md` con la lista P-1 a P-14 del plan §7.7
+    - existe `docs/review-002.md` con la lista P-1 a P-15 del plan §7.7
       sin llenar, incluidas `S002 CL-28` y `S002 CL-46`.
   - **En simple:** una prueba vigila que ningún caso de la spec quede sin
     probar, y queda lista la hoja de revisión para tu celular.
@@ -928,14 +997,15 @@ en el chat.
 
 - [ ] **T57 · Guía de publicación (`docs/deploy.md`)**
   - **Cubre:** RF-26, RF-3 (ping), D-5 · Plan §6
-  - **Depende de:** T11
+  - **Depende de:** T11, T54
   - **Tests primero:** no aplica (documento).
   - **Hecho cuando:** `docs/deploy.md` tiene, en español:
     - los pasos 6.1 a 6.9 del plan;
     - la tabla de variables de cada panel, **sin valores reales**;
-    - las verificaciones V-1 a V-7;
+    - las verificaciones V-1 a V-8;
     - el ping y por qué alcanzan las 750 h;
-    - el riesgo aceptado de guardar la contraseña;
+    - el riesgo aceptado de dejar una sesión abierta (D-5) y cómo cerrar
+      todas las sesiones;
     - cómo publicar una versión nueva (PR → verde → fusión).
   - **En simple:** el manual para publicar la app, para que puedas
     repetirlo sin ayuda.
@@ -943,9 +1013,9 @@ en el chat.
 
 - [ ] **T58 · Fusionar la fase 5**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
-  - **Depende de:** T52 a T57
+  - **Depende de:** T52 a T57 y T68 a T71
   - **Tests primero:** no aplica.
-  - **Hecho cuando:** PR con T52–T57, CI en verde y fusionado por ti.
+  - **Hecho cuando:** PR con T52–T57 y T68–T71, CI en verde y fusionado por ti.
   - **En simple:** el código queda terminado y listo para publicar.
   - **Commit:** no aplica.
 
@@ -953,15 +1023,16 @@ en el chat.
 
 ## Fase 6 — Publicación
 
-**Rama:** `002-fase-6-publicacion`, solo para anotar resultados en
-`docs/review-002.md` y la versión. Los pasos en Neon, Render, Vercel y
+**Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
+`vercel.json`, los resultados en `docs/review-002.md` y la versión. Los pasos en Neon, Render, Vercel y
 cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
 Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
 cadenas de conexión.
 
 **Regla de la fase:** hasta que T62 esté `[x]`, en producción solo se
 usan contraseñas incorrectas de prueba y no se crea ninguna cuenta ni
-movimiento.
+movimiento. Única excepción: V-6 y V-8 necesitan entrar de verdad; la
+contraseña real la escribes tú en la app, nunca en la terminal.
 
 - [ ] **T59 · Neon**
   - **Cubre:** RF-26 · Plan §6.2, R-13
@@ -985,38 +1056,41 @@ movimiento.
       sin errores);
     - V-1: `/health` responde `ok`;
     - V-2: `/docs` responde `404`;
-    - V-3: `/balances` sin contraseña responde `401`.
+    - V-3: `/balances` sin sesión responde `401`.
     - Si Render no ofrece Docker en el plan Free, **se detiene** (R-7).
   - **En simple:** se sube el núcleo a internet y se comprueba que está
     vivo y cerrado con llave.
   - **Commit:** no aplica.
 
-- [ ] **T61 · Vercel y CORS**
-  - **Cubre:** RF-26, RNF-5, CL-40 · Plan §6.4, §6.5, §6.6 (V-4, V-7)
+- [ ] **T61 · Vercel y origen autorizado**
+  - **Cubre:** RF-26, RNF-5, CL-40 · Plan §6.4, §6.5, §6.6 (V-4, V-7, V-8)
   - **Depende de:** T60
   - **Tests primero:** no aplica.
   - **Hecho cuando:**
-    - el proyecto de Vercel está desplegado con `VITE_API_URL` solo en
-      Production;
+    - `vercel.json` reenvía `/api/*` a la URL real de Render (cambio con PR
+      en verde) y el proyecto de Vercel está desplegado, sin variables de
+      entorno;
     - `CORS_ORIGINS` en Render tiene el dominio exacto;
-    - V-4: un origen extraño no recibe permiso de CORS;
+    - V-4: un `POST` con un origen ajeno responde `403`;
     - V-7: `http://` redirige a `https://`;
-    - `S002 CL-40` anotado en `docs/review-002.md`: una *preview* no
-      puede llamar al núcleo.
-  - **En simple:** se sube la web y se le dice al núcleo que solo confíe
-    en ella.
-  - **Commit:** `docs(002): T61 resultados de cors en producción`
+    - V-8: por Vercel, la cookie llega con todos sus atributos y las
+      respuestas no se guardan en caché. No se crean datos;
+    - `S002 CL-40` anotado en `docs/review-002.md`: una *preview* no puede
+      iniciar sesión.
+  - **En simple:** se sube la web y se le dice al núcleo que solo acepte
+    cambios que vengan de ella.
+  - **Commit:** `docs(002): T61 resultados del origen y la cookie en producción`
 
 - [ ] **T62 · Experimentos V-5 y V-6 (compuerta antes de datos reales)**
   - **Cubre:** RF-27, RNF-5, CL-46, riesgo R-1 · Plan §6.6
   - **Depende de:** T61
   - **Tests primero:** no aplica (experimento en producción).
   - **Hecho cuando:**
-    - **V-5:** desde el computador, 10 peticiones con contraseña
-      **incorrecta** inventada y un `X-Forwarded-For` falso distinto en
-      cada una; la 11.ª responde `429`;
-    - **V-6:** durante ese bloqueo, el iPhone con **datos móviles** entra
-      bien a la app;
+    - **V-5:** desde el computador y directo a Render, 10
+      `POST /api/v1/session` con contraseña **incorrecta** inventada y un
+      `X-Forwarded-For` falso distinto en cada uno; el 11.º responde `429`;
+    - **V-6:** durante ese bloqueo, el iPhone entra bien por Vercel y una
+      sesión ya abierta sigue funcionando;
     - los dos resultados, con fecha, están en `docs/review-002.md`
       (`S002 CL-46`, P-12);
     - después se reinicia el servicio en Render para limpiar el contador.
@@ -1042,7 +1116,7 @@ movimiento.
   - **Commit:** `docs(002): T63 ping externo activo`
 
 - [ ] **T64 · Instalar en el iPhone y revisión sin datos reales**
-  - **Cubre:** RF-8, RF-23, RF-24, RF-25, RNF-2, RNF-11 · Plan §6.8, §7.7
+  - **Cubre:** RF-1, RF-8, RF-23, RF-24, RF-25, RNF-2, RNF-11 · Plan §6.8, §7.7
   - **Depende de:** T62, T63
   - **Tests primero:** no aplica (revisión manual).
   - **Hecho cuando:** en `docs/review-002.md` están anotados, con fecha y
@@ -1054,7 +1128,9 @@ movimiento.
       una URL equivocada en local, nunca apagando producción);
     - P-10: selector de fecha;
     - P-13: estructura lista para Reportes;
-    - P-14: navegadores.
+    - P-14: navegadores;
+    - P-15: el gestor de contraseñas guarda y rellena, en Safari y en la
+      app instalada.
     - En este punto no se crea ninguna cuenta ni movimiento.
   - **En simple:** instalas la app y revisamos juntos que se vea y se
     comporte bien, sin tocar todavía tu dinero.
@@ -1114,8 +1190,8 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 
 | Requisito | Tareas |
 |-----------|--------|
-| RF-1 | T22 |
-| RF-2 | T19, T25 |
+| RF-1 | T22, T64, T68, T69, T71 |
+| RF-2 | T19, T25, T68, T69, T71 |
 | RF-3 | T21, T23, T34, T57, T63 |
 | RF-4 | T23, T52 |
 | RF-5 | T17, T27 |
@@ -1136,22 +1212,22 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RF-20 | T46, T50 |
 | RF-21 | T47, T50 |
 | RF-22 | T48, T50 |
-| RF-23 | T14, T24, T25, T55, T64 |
+| RF-23 | T14, T24, T25, T55, T64, T69 |
 | RF-24 | T20, T21, T49, T64 |
 | RF-25 | T52, T53, T54, T64, T65 |
-| RF-26 | T2, T4, T11, T57, T59, T60, T61 |
-| RF-27 | T3, T5, T6, T7, T60, T62 |
+| RF-26 | T2, T4, T11, T54, T57, T59, T60, T61, T70 |
+| RF-27 | T3, T5, T6, T7, T60, T62, T70 |
 | RF-28 | T8, T9, T10, T29 |
 | RNF-1 | T36 |
 | RNF-2 | T24, T55, T64 |
 | RNF-3 | T67 |
 | RNF-4 | T17, T18 |
-| RNF-5 | T4, T7, T54, T60, T61, T62 |
+| RNF-5 | T4, T7, T54, T60, T61, T62, T68, T70, T71 |
 | RNF-6 | T35, T67 (y revisión en cada PR) |
 | RNF-7 | T7, T17, T49 |
 | RNF-8 | T15, T35, T56 |
 | RNF-9 | T55 |
-| RNF-10 | T10 |
+| RNF-10 | T10, T68 |
 | RNF-11 | T24, T64 |
 
 | Casos límite | Tareas |
@@ -1174,27 +1250,31 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | CL-21, CL-22 | T43 |
 | CL-23 | T47, T50 |
 | CL-24 | T48, T50 |
-| CL-25 | T22 |
-| CL-26 | T25 |
+| CL-25 | T22, T69, T71 |
+| CL-26 | T25, T69 |
 | CL-27 | T40 |
 | CL-28 | T53, T65 |
-| CL-29 | T4 |
+| CL-29 | T4, T70 |
 | CL-30, CL-31, CL-32 | T17 |
-| CL-33, CL-34 | T22 (y CL-34 en T7) |
+| CL-33, CL-34 | T22, T69 (y CL-34 en T7 y T70) |
 | CL-35, CL-36 | T16, T32 |
 | CL-37 | T28, T34 |
 | CL-38 | T42 |
 | CL-39 | T49, T55 |
-| CL-40 | T4, T61 |
+| CL-40 | T4, T61, T70 |
 | CL-41 | T53 |
 | CL-42 | T23 |
 | CL-43 | T17 |
 | CL-44 | T23, T33 |
-| CL-45 | T7 |
-| CL-46 | T5, T7, T62 |
+| CL-45 | T7, T70 |
+| CL-46 | T5, T7, T62, T70 |
 | CL-47 | T3 |
 | CL-48 | T41 |
 | CL-49 | T42 |
+| CL-50 | T68 |
+| CL-51, CL-52 | T68, T71 |
+| CL-53 | T69, T71 |
+| CL-54 | T70 |
 
 | Criterio de finalización (spec §8) | Tareas |
 |------------------------------------|--------|
@@ -1205,5 +1285,5 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 5. RNF-3 medido y cumplido | T67 |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
-**Requisitos sin tarea:** ninguno. Los 28 RF, los 11 RNF y los 49 casos
+**Requisitos sin tarea:** ninguno. Los 28 RF, los 11 RNF y los 54 casos
 límite están cubiertos, y la prueba de T56 lo vigila de forma automática.

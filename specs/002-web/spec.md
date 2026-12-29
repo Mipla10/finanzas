@@ -45,8 +45,9 @@ Esta versión deja una pantalla de inicio simple y una navegación
 
 - **HU-1:** Como propietario, quiero instalar la app en mi celular para
   abrirla desde la pantalla de inicio como una app normal.
-- **HU-2:** Como propietario, quiero escribir la contraseña una sola vez
-  por dispositivo para no perder tiempo cada vez que registro algo.
+- **HU-2:** Como propietario, quiero escribir la contraseña como máximo
+  una vez cada 30 días por dispositivo, salvo que cierre la sesión o
+  cambie la contraseña, para no perder tiempo cada vez que registro algo.
 - **HU-3:** Como propietario, quiero registrar un gasto escribiendo solo
   el monto y eligiendo la categoría, con la cuenta y la fecha ya
   propuestas, para que registrar me tome segundos.
@@ -90,7 +91,7 @@ la respuesta del núcleo.
 
 ### 4.1 Acceso y sesión
 
-**RF-1. Contraseña recordada por dispositivo**
+**RF-1. Sesión de 30 días por dispositivo**
 - Cuando abra la app en un dispositivo sin sesión, el sistema deberá
   pedirme la contraseña única de la app (001/RNF-4) antes de mostrar
   cualquier dato.
@@ -100,22 +101,31 @@ la respuesta del núcleo.
   imprimibles o espacios (p. ej., «ñ», tildes), entonces el sistema
   deberá rechazarla antes de enviarla y explicar que la contraseña de la
   app no puede contenerlos.
-- Cuando la contraseña sea correcta, el sistema deberá recordarla en ese
-  dispositivo y no volver a pedirla hasta que cierre sesión o deje de ser
-  válida. Este riesgo se acepta hasta la spec 004 (D-5).
+- Cuando la contraseña sea correcta, el núcleo deberá abrir una sesión de
+  30 días en ese navegador. El plazo no se renueva con el uso.
+- El sistema no deberá guardar la contraseña en el dispositivo. Al
+  abrirse, deberá borrar la que haya dejado una versión anterior
+  (`finanzas.v1.password`).
+- El login deberá permitir que el gestor de contraseñas del celular
+  guarde y rellene la contraseña. **[revisión]** Se comprueba en mi
+  iPhone 16, en Safari y en la app instalada.
 - Si la contraseña es incorrecta, entonces el sistema deberá decirlo sin
   revelar nada más y permitirme intentarlo de nuevo.
 - Si el núcleo responde que hubo demasiados intentos fallidos (RF-27),
   entonces el sistema deberá mostrar su mensaje en español e indicar que
   espere antes de reintentar.
-- Si el núcleo rechaza la contraseña recordada (p. ej., porque la
-  cambié), entonces el sistema deberá olvidarla y volver a pedirla, sin
-  perder lo que estaba escribiendo en el formulario abierto.
+- Si la sesión venció o se cerró, entonces el sistema deberá pedir la
+  contraseña sin perder lo que estaba escribiendo.
 
 **RF-2. Cerrar sesión**
-- Cuando cierre sesión, el sistema deberá borrar del dispositivo la
-  contraseña y cualquier dato mío que haya guardado (incluidas las
-  últimas cuentas usadas, RF-9, y los comercios cargados, RF-11).
+- Cuando cierre sesión, el núcleo deberá borrar esa sesión, y el sistema,
+  los datos míos guardados en el dispositivo (incluidas las últimas
+  cuentas usadas, RF-9, y los comercios cargados, RF-11).
+- Cuando elija «Cerrar todas las sesiones», el sistema deberá pedir
+  confirmación y el núcleo borrar todas las mías, incluida la actual.
+- Si el núcleo no confirma el cierre, entonces el sistema deberá decirlo y
+  no dar la sesión por cerrada.
+- Cambiar `APP_PASSWORD` deberá invalidar todas las sesiones.
 
 ### 4.2 Conexión
 
@@ -405,8 +415,8 @@ la respuesta del núcleo.
 - El sistema deberá tener una barra de navegación inferior siempre
   visible con cuatro pestañas principales (Inicio, Movimientos, Cuentas
   y Más) y un botón central «+» para registrar (RF-8).
-- La pestaña «Más» deberá contener solo: categorías, la versión de la app
-  y cerrar sesión.
+- La pestaña «Más» deberá contener solo: categorías, la versión de la
+  app, cerrar sesión y cerrar todas las sesiones.
 - En la spec 003, Reportes deberá poder entrar como quinta pestaña sin
   cambiar las cuatro existentes. **[revisión]**
 - **[revisión]** Cuando use la app en una pantalla ancha (computador), el
@@ -455,13 +465,11 @@ la respuesta del núcleo.
   principio 7).
 - El núcleo publicado deberá ejecutarse en modo producción: contraseña
   obligatoria y documentación de la API desactivada (001/RNF-4).
-- La web deberá llamar al núcleo directamente, y el núcleo deberá
-  aceptar peticiones del navegador con CORS (una lista de sitios
-  autorizados) solo desde la URL de producción de la web y desde
-  `localhost` en desarrollo. No se usa un proxy de Vercel, para que la IP
-  real del cliente llegue al núcleo (RF-27). Las versiones
-  de prueba (*previews*) de Vercel no deberán poder hablar con el núcleo.
-  Esta regla se verifica con pruebas automatizadas (CL-29, CL-40).
+- La web y la API deberán compartir dirección: Vercel reenvía `/api/` al
+  núcleo. El núcleo no habilita CORS y deberá rechazar los cambios
+  enviados por un navegador desde un origen no autorizado, incluidas las
+  *previews* (versiones de prueba) de Vercel. Esta regla se verifica con
+  pruebas automatizadas (CL-29, CL-40).
 - El esquema de la base de datos en producción deberá crearse y
   actualizarse con las migraciones de Alembic, nunca a mano.
 - Los secretos (contraseña, conexión a la base de datos) deberán
@@ -470,7 +478,7 @@ la respuesta del núcleo.
   escrita en el repositorio. La guía incluye cómo configurar el ping
   externo de RF-3, por qué las 750 horas de Render (por *workspace*)
   alcanzan solo para un servicio todo el mes, y el riesgo aceptado de
-  guardar la contraseña en el dispositivo (D-5).
+  dejar una sesión abierta en el dispositivo (D-5).
 
 ### 4.11 Cambios en el núcleo
 
@@ -479,20 +487,19 @@ la respuesta del núcleo.
   intentos es una capa extra. Donde el entorno sea producción, el núcleo
   deberá exigir que `APP_PASSWORD` tenga al menos 16 caracteres; si no,
   no arranca. En local sigue valiendo el mínimo de 12 (001/RNF-4).
-- El núcleo deberá identificar la IP del cliente con la entrada de
-  `X-Forwarded-For` que agrega el proxy de Render (la de más a la
-  derecha, la confiable), nunca con las entradas que manda el cliente.
-- Si llegan demasiados intentos con contraseña incorrecta desde una
-  misma IP (p. ej., 10 en 15 minutos; el plan fija el valor), entonces el
-  núcleo deberá rechazar **todas** las peticiones de esa IP, incluso con
-  la contraseña correcta, con `429` y un mensaje en español, hasta que
-  pase la ventana de tiempo.
-- Cuando llegue una petición con la contraseña correcta fuera de un
-  bloqueo, el núcleo deberá reiniciar el conteo de fallos de esa IP.
+- El límite aplica solo al inicio de sesión. Tras 10 fallos en 15 minutos
+  desde una misma conexión, el núcleo deberá rechazar con `429` y un
+  mensaje en español los inicios de sesión desde ella durante 15 minutos,
+  incluso con la contraseña correcta. Las sesiones abiertas siguen
+  funcionando.
+- La conexión se identifica con la última entrada de `X-Forwarded-For`,
+  nunca con las que mande el cliente ni con cabeceras de Vercel. Quienes
+  entran por Vercel pueden compartir contador.
+- Cuando llegue un inicio de sesión correcto fuera de un bloqueo, el
+  núcleo deberá reiniciar el conteo de fallos de esa conexión.
 - `GET /api/v1/health` sigue siendo público y no cuenta para este límite.
-- **Riesgo aceptado (D-7):** en datos móviles muchos celulares comparten
-  la misma IP, así que los fallos de otra persona podrían bloquearme
-  hasta 15 minutos.
+- **Riesgo aceptado (D-7):** los fallos de otra persona con la que
+  comparta contador podrían impedirme iniciar sesión hasta 15 minutos.
 
 **RF-28. Uso de categorías**
 - El núcleo deberá ofrecer, para el usuario autenticado, el orden de sus
@@ -528,10 +535,13 @@ la respuesta del núcleo.
   de dinero usa números decimales.
 - **RNF-5. Seguridad (test y revisión):**
   - la web y el núcleo publicados solo se sirven por HTTPS;
-  - la contraseña nunca viaja en la URL ni se escribe en registros;
-  - el núcleo rechaza peticiones de navegador desde orígenes no
-    permitidos (RF-26);
-  - el núcleo limita los intentos fallidos de contraseña (RF-27);
+  - la contraseña nunca viaja en la URL;
+  - la base guarda solo el *hash* (una huella que no se puede revertir)
+    del token de sesión. Ni el token ni la contraseña se escriben en
+    registros;
+  - el núcleo rechaza los cambios enviados por un navegador desde orígenes
+    no autorizados (RF-26);
+  - el núcleo limita los inicios de sesión fallidos (RF-27);
   - ninguna página de la web muestra datos sin una sesión válida.
 - **RNF-6. Datos sintéticos (revisión):** las pruebas, capturas y demos
   usan datos inventados. Los datos reales viven solo en la base de datos
@@ -549,9 +559,10 @@ la respuesta del núcleo.
   transmite solo con color (p. ej., un gasto lleva signo, no solo rojo).
 - **RNF-10. Aislamiento (test):** la web no añade lecturas ni escrituras
   que se salten el filtro por usuario del núcleo. Cada funcionalidad del
-  backend que esta spec añade o cambia (RF-28) incluye su prueba de
-  aislamiento entre dos usuarios (001/RNF-5). RF-27 queda exento porque
-  no lee ni escribe datos de usuarios.
+  backend que esta spec añade o cambia (RF-28 y las sesiones de RF-1 y
+  RF-2) incluye su prueba de aislamiento entre dos usuarios (001/RNF-5).
+  El límite de intentos de RF-27 queda exento porque no lee ni escribe
+  datos de usuarios.
 - **RNF-11. Preparada para crecer (revisión):** la estructura de
   pantallas y componentes permite añadir el dashboard (003), los usuarios
   (004) y nuevas secciones sin reescribir lo existente.
@@ -586,31 +597,36 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-22 | Ajuste cuando el saldo real coincide | Muestra que la cuenta cuadra, según el núcleo; no crea nada. |
 | CL-23 | Archivar Lulo con bolsillos activos | Muestra el rechazo del núcleo indicando qué bolsillos archivar primero. |
 | CL-24 | Borrar una categoría ya usada | Muestra por qué no se puede y sugiere archivarla. |
-| CL-25 | Cambié la contraseña en el servidor | La app la olvida, la pide de nuevo y conserva el formulario abierto. |
-| CL-26 | Cierro sesión | Se borran del dispositivo la contraseña, las últimas cuentas usadas y los comercios cargados. |
+| CL-25 | Cambié la contraseña en el servidor | Todas las sesiones dejan de valer: la app pide la contraseña y conserva el formulario abierto. |
+| CL-26 | Cierro sesión | El núcleo borra esa sesión, y del dispositivo se borran las últimas cuentas usadas y los comercios cargados. |
 | CL-27 | Filtro sin resultados | Lo dice y ofrece quitar los filtros. |
 | CL-28 | Publico una versión nueva **[revisión]** | Con la app abierta aparece un aviso; al tocarlo se actualiza. Al abrirla desde cero se usa la nueva. |
-| CL-29 | Una página externa intenta llamar al núcleo publicado desde el navegador | El núcleo no lo permite. |
+| CL-29 | Una página externa intenta llamar al núcleo publicado desde el navegador | Un cambio se rechaza con `403`. Una lectura llega sin la cookie y responde `401`. |
 | CL-30 | Escribo «25,5» | `2550` ($ 25,50). |
 | CL-31 | Escribo «+5.000» o «25,» | Rechazado. |
 | CL-32 | Escribo «-$ 5.000» en el monto de un gasto | Rechazado (el signo solo vale en saldos). |
 | CL-33 | Escribo una contraseña con «ñ», tildes o espacios | Rechazada antes de enviarla, con explicación. |
-| CL-34 | 11.º intento fallido de contraseña desde la misma IP en 15 min | El núcleo responde `429`; la app muestra el mensaje y pide esperar. |
+| CL-34 | 11.º inicio de sesión fallido desde la misma conexión en 15 min | El núcleo responde `429`; la app muestra el mensaje y pide esperar. |
 | CL-35 | El celular está en otra zona horaria y en Bogotá ya es otro día | La fecha propuesta es el «hoy» de Bogotá. |
 | CL-36 | Abro el formulario a las 11:59 p. m. y guardo a las 12:01 a. m. | Se guarda con la fecha propuesta al abrir (ayer); la próxima vez que abra el formulario propone el día nuevo. |
 | CL-37 | Toco «atrás» después de guardar un movimiento | No vuelve al formulario guardado. |
 | CL-38 | Abro una cuenta archivada con saldo distinto de cero | No aparece «ajustar». |
 | CL-39 | Comercio de longitud máxima y monto cercano al límite técnico a 360 px | En listas y tarjetas el texto se corta con «…»; en la ficha del movimiento se lee completo. El monto se ve completo sin romper el diseño. |
-| CL-40 | Una *preview* de Vercel intenta llamar al núcleo publicado | El núcleo no lo permite. |
+| CL-40 | Una *preview* de Vercel intenta iniciar sesión o enviar un cambio al núcleo publicado | El núcleo lo rechaza con `403`. |
 | CL-41 | Hay una versión nueva mientras tengo un formulario abierto | La app no se recarga sola; muestra el aviso. |
 | CL-42 | El núcleo no responde al aviso de despertar en 90 s | «No se pudo conectar con el servidor» y botón «Reintentar»; conserva lo escrito. |
 | CL-43 | Escribo «05.000», «007» o «1234.567» | Rechazado. «0,50» se acepta: `50`. |
 | CL-44 | Vuelvo a la app desde otra app | Cuenta como abrirla: aviso de despertar, recarga de la pantalla actual y de los comercios. |
-| CL-45 | Durante un bloqueo por intentos fallidos llega la contraseña correcta desde esa IP | Rechazada con `429` hasta que pase la ventana. |
-| CL-46 | Una petición trae un `X-Forwarded-For` inventado por el cliente | El núcleo usa la entrada que agrega Render, no la inventada. |
+| CL-45 | Durante un bloqueo por intentos fallidos llega un inicio de sesión con la contraseña correcta desde esa conexión | Rechazado con `429` hasta que pasen los 15 minutos. |
+| CL-46 | Un inicio de sesión trae un `X-Forwarded-For` inventado por el cliente | El núcleo usa la última entrada, no las inventadas. |
 | CL-47 | En producción, `APP_PASSWORD` tiene 15 caracteres | El núcleo no arranca. |
 | CL-48 | Vuelvo a la pestaña Movimientos con filtros puestos | Conserva los filtros y recarga la lista desde el principio. |
 | CL-49 | Filtro los movimientos dentro de la pantalla de una cuenta | No cambian los filtros de la pestaña Movimientos. |
+| CL-50 | La sesión cumple 30 días | Pide la contraseña y conserva lo escrito. |
+| CL-51 | Cierro todas las sesiones | Los demás dispositivos piden la contraseña en su siguiente petición. |
+| CL-52 | Alguien reutiliza la cookie de una sesión cerrada | `401`. |
+| CL-53 | El navegador tenía `finanzas.v1.password` | Se borra al abrir. |
+| CL-54 | Hay un bloqueo y tengo una sesión abierta | Sigo usando la app. |
 
 ## 7. Fuera de alcance
 
@@ -665,24 +681,23 @@ La spec 002 está terminada cuando:
 - **D-4** El núcleo calcula el orden de las categorías por uso en los
   últimos 90 días, con un endpoint nuevo y su prueba de aislamiento
   (RF-8, RF-28, RNF-10).
-- **D-5** Guardar la contraseña en el dispositivo se acepta hasta la spec
-  004. **Riesgo aceptado:** quien tenga mi celular desbloqueado, o un
-  código malicioso que logre ejecutarse en la web, podría leerla y ver o
-  modificar todos los datos. Se mitiga con HTTPS, el límite de intentos
-  (RF-27) y cerrar sesión borra la contraseña (RF-2). Desaparece en la
-  004, con cuentas de usuario.
+- **D-5** La contraseña no se guarda en el dispositivo. **Riesgo
+  aceptado:** quien use mi celular desbloqueado, o un código malicioso
+  mientras la app esté abierta, puede actuar con mi sesión, pero no leer
+  la contraseña ni el token, salvo la contraseña, si la escribo o se
+  rellena mientras ese código está activo.
 - **D-6** Recortes del QA de clarificación (2026-11-26): la web no
   muestra la diferencia del ajuste antes de confirmarlo (RF-16), no
   detecta correcciones sin cambios (RF-19), sugiere comercios solo de la
   lista de los más usados sin cambiar la API (RF-11), no edita el saldo
   inicial ni la fecha de inicio (RF-21), y «Más» no tiene «datos de la
   app» (RF-23).
-- **D-7** Se acepta que, en datos móviles, una IP compartida con otras
-  personas pueda bloquearme hasta 15 minutos por fallos ajenos (RF-27).
-  La defensa principal es una contraseña de al menos 16 caracteres en
-  producción.
-- **D-8** La web llama al núcleo directamente con CORS; no se usa proxy
-  de Vercel (RF-26), para que el límite de intentos vea la IP real.
+- **D-7** Se acepta que fallos ajenos bloqueen inicios de sesión nuevos
+  (RF-27). La defensa principal es una contraseña larga y al azar en
+  producción: el núcleo exige al menos 16 caracteres y la guía de
+  publicación genera una de unos 32.
+- **D-8** Vercel reenvía `/api/` al núcleo, para que Safari acepte la
+  cookie (RF-26).
 
 ## 10. Cambios en otros documentos y en el núcleo
 
@@ -709,3 +724,16 @@ Aprobados el 2026-11-26:
 8. **Constitución, principio 1:** en la web, máximo 3 toques además de
    escribir el monto; un toque que exija el sistema operativo para abrir
    el teclado no cuenta. **Aplicado.**
+
+Aprobados el 2026-12-29 (sesión con cookie; reemplazan los puntos 1 y 3):
+
+9. **Núcleo (acceso):** la contraseña abre una sesión de 30 días con
+   cookie y ya no va en cada petición (RF-1, RF-2, D-5). Amplía
+   001/RNF-4 sin editar la spec 001. Añade la tabla de sesiones y tres
+   endpoints: iniciar sesión, cerrar esta sesión y cerrar todas.
+10. **Núcleo (API):** sin CORS; se rechazan los cambios de orígenes no
+    autorizados (RF-26, D-8). Reemplaza el punto 1.
+11. **Núcleo (API):** el límite de intentos aplica solo al inicio de
+    sesión (RF-27, D-7). Reemplaza el punto 3.
+12. **AGENTS.md y plan 001:** el comentario de `session/` y dos notas que
+    remiten a esta spec. **Aplicado.**
