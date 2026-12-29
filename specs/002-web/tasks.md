@@ -1011,7 +1011,7 @@ en el chat.
     repetirlo sin ayuda.
   - **Commit:** `docs(002): T57 guía de publicación`
 
-- [ ] **T58 · Fusionar la fase 5**
+- [x] **T58 · Fusionar la fase 5**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T52 a T57 y T68 a T71
   - **Tests primero:** no aplica.
