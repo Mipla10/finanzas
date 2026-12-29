@@ -31,11 +31,8 @@ describe("vercel.json: where each address goes (RF-26)", () => {
 	it("forwards the api to the core, before the rule of the app", () => {
 		const destination = rewriteOf("/api/v1/balances") ?? "";
 		expect(destination).toBe(config.rewrites[0].destination);
-		// La de ejemplo termina en `.invalid`, un dominio que nunca puede existir:
-		// si se publicara sin cambiarla, la contraseña no llegaría a nadie.
-		expect(destination).toMatch(
-			/^https:\/\/([a-z0-9-]+\.onrender\.com|cambiar-por-la-url-de-render\.invalid)\/api\/:path\*$/,
-		);
+		// Aquí llega la contraseña: la dirección se compara letra por letra.
+		expect(destination).toBe("https://finanzas-zg2y.onrender.com/api/:path*");
 	});
 
 	it.each([...SCREENS, "/apis", "/no-existe"])("%s opens the app", (path) => {

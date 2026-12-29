@@ -566,6 +566,17 @@ la respuesta del núcleo.
 - **RNF-11. Preparada para crecer (revisión):** la estructura de
   pantallas y componentes permite añadir el dashboard (003), los usuarios
   (004) y nuevas secciones sin reescribir lo existente.
+- **RNF-12. Copias de seguridad** **[revisión]**, salvo los comandos, que
+  llevan pruebas: deberá existir una forma gratuita y repetible de copiar
+  la base publicada y de comprobar que la copia se puede restaurar en una
+  base local aparte.
+  - La copia queda cifrada y fuera de git, y no incluye las sesiones.
+  - La cadena de conexión no se muestra ni se guarda.
+  - Cada copia lleva fecha y hora en el nombre y nunca sobrescribe una
+    anterior.
+  - La guía de publicación indica guardar una segunda copia cifrada en
+    Google Drive o iCloud, con la clave en un gestor de contraseñas
+    accesible también desde el celular.
 
 ## 6. Casos límite
 
@@ -737,3 +748,5 @@ Aprobados el 2026-12-29 (sesión con cookie; reemplazan los puntos 1 y 3):
     sesión (RF-27, D-7). Reemplaza el punto 3.
 12. **AGENTS.md y plan 001:** el comentario de `session/` y dos notas que
     remiten a esta spec. **Aplicado.**
+13. **Núcleo (herramientas):** dos comandos para copiar la base y probar
+    la copia (RNF-12). No cambian la API ni el esquema de datos.

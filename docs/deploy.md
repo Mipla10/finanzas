@@ -18,9 +18,12 @@ verificación → ping → iPhone.
 
 ## Reglas de seguridad
 
-- La contraseña y las cadenas de conexión (la dirección de la base **con su
-  clave incluida**) van solo en tu gestor de contraseñas y en el panel de Render.
-  Nunca en un archivo del proyecto, en un chat ni en una captura de pantalla.
+- La contraseña va solo en tu gestor de contraseñas y en el panel de Render.
+- Las cadenas de conexión (la dirección de la base **con su clave incluida**) van
+  solo en el panel de Render. Guardarlas en tu gestor es opcional: puedes volver a
+  copiarlas desde Neon cuando las necesites.
+- Nada de esto va en un archivo del proyecto, en un chat ni en una captura de
+  pantalla.
 - La contraseña real se escribe solo en la app, **nunca en la terminal**.
 - Hasta que V-5 y V-6 (paso 6) cumplan, no crees cuentas ni movimientos en la app
   publicada.
@@ -48,7 +51,8 @@ Lo que va entre `<` y `>` se reemplaza por tu valor, sin los signos.
    - **PostgreSQL 16**, igual que en tu computador.
 3. En la configuración del cómputo, deja el tamaño **fijo en 0,25 CU**. El plan
    incluye 100 horas de CU al mes, que son unas 400 horas encendida a ese tamaño.
-4. En «Connect», copia **dos** cadenas de conexión a tu gestor de contraseñas:
+4. En «Connect» están las **dos** cadenas de conexión que pegarás en Render
+   (paso 3). Cópialas en ese momento o guárdalas en tu gestor de contraseñas:
    - **con pooler** (el nombre del servidor incluye `-pooler`): la usa la app;
    - **directa** (sin `-pooler`): la usan las migraciones.
 5. En las dos, cambia el comienzo `postgresql://` por `postgresql+psycopg://` y
@@ -93,26 +97,25 @@ No crees tablas a mano: las crean las migraciones cuando arranca el núcleo.
 
 ## 4. Vercel (web)
 
-### 4.1 Primero, pon la dirección de Render en `vercel.json`
+### 4.1 Primero, revisa la dirección de Render en `vercel.json`
 
-`frontend/vercel.json` trae una dirección **de ejemplo**:
+`frontend/vercel.json` ya tiene la dirección del núcleo publicado:
 
 ```
-https://cambiar-por-la-url-de-render.invalid
+https://finanzas-zg2y.onrender.com
 ```
 
-Los dominios `.invalid` no pueden existir. Si se publicara la web sin cambiarla,
-la app no conectaría, pero la contraseña tampoco llegaría a nadie.
-
-Reemplaza solo esa parte. Sin barra final y conservando `/api/:path*`:
+Si creas otro servicio en Render, la dirección cambia. Reemplázala en
+`frontend/vercel.json` y en su prueba, `frontend/tests/unit/vercel-config.test.ts`.
+Sin barra final y conservando `/api/:path*`:
 
 ```json
 "destination": "https://<servicio>.onrender.com/api/:path*"
 ```
 
 Copia la dirección desde el panel de Render, letra por letra: allí llegará tu
-contraseña. El cambio va en la rama de la fase 6 y entra a `main` con pull request
-y CI en verde, **antes** de crear el proyecto en Vercel.
+contraseña. El cambio entra a `main` con pull request y CI en verde, **antes** de
+crear el proyecto en Vercel.
 
 ### 4.2 Crea el proyecto
 
@@ -283,7 +286,7 @@ trabaja directamente en `main`.
 | Qué ves | Causa probable |
 |---------|----------------|
 | El núcleo no arranca en Render | Falta una variable o no cumple las reglas (contraseña de 16 caracteres o más, `CORS_ORIGINS` con `https://` y sin barra final). El *log* dice cuál, sin mostrar su valor |
-| La app dice que no se pudo conectar con el servidor | La dirección de `vercel.json` es la de ejemplo o está mal escrita, o el núcleo está caído (V-1) |
+| La app dice que no se pudo conectar con el servidor | La dirección de `vercel.json` no es la de tu servicio en Render, o el núcleo está caído (V-1) |
 | «Esta página no tiene permiso para hacer cambios» | `CORS_ORIGINS` no es idéntico al dominio que abriste, o abriste una *preview* |
 | «Demasiados intentos fallidos» | Bloqueo de 15 minutos. Las sesiones ya abiertas siguen funcionando |
 
