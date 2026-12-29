@@ -57,7 +57,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-11T15:00:00Z"));
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	accounts = [
 		account("b1", "Banco Demo"),
 		account("p1", "Viajes Demo", { type: "pocket", parent_id: "b1" }),

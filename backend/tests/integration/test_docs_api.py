@@ -9,7 +9,7 @@ from finanzas.config import Settings
 from finanzas.main import API_PREFIX, create_app
 
 # Los 23 endpoints del plan 001 §4.2 (archivar y desarchivar cuentan por
-# separado) y 1 del plan 002 §5.3.
+# separado), 1 del plan 002 §5.3 y 3 del plan 002 §5.5.
 ENDPOINTS = {
     ("get", "/health"),
     ("post", "/accounts"),
@@ -35,7 +35,13 @@ ENDPOINTS = {
     ("get", "/balances"),
     ("get", "/merchants"),
     ("get", "/categories/usage"),  # 002 T10
+    ("post", "/session"),  # 002 T68
+    ("delete", "/session"),
+    ("delete", "/sessions"),
 }
+
+# Sin sesión: comprobar que está vivo y entrar.
+PUBLIC = {("get", "/health"), ("post", "/session")}
 
 # Textos por defecto de FastAPI, en inglés: no deben quedar en la documentación.
 ENGLISH_DEFAULTS = {"Successful Response", "Validation Error"}
@@ -62,9 +68,9 @@ def operations(openapi: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]
     }
 
 
-def test_lists_exactly_the_24_endpoints_of_the_plans(openapi: dict[str, Any]) -> None:
+def test_lists_exactly_the_27_endpoints_of_the_plans(openapi: dict[str, Any]) -> None:
     assert set(operations(openapi)) == ENDPOINTS
-    assert len(ENDPOINTS) == 24
+    assert len(ENDPOINTS) == 27
 
 
 @pytest.mark.parametrize("endpoint", sorted(ENDPOINTS))
@@ -85,13 +91,13 @@ def test_each_endpoint_has_spanish_description_and_error_schema(
         assert response["description"] not in ENGLISH_DEFAULTS
 
 
-@pytest.mark.parametrize("endpoint", sorted(ENDPOINTS - {("get", "/health")}))
-def test_protected_endpoints_document_401_and_the_password(
+@pytest.mark.parametrize("endpoint", sorted(ENDPOINTS - PUBLIC))
+def test_protected_endpoints_document_401_and_the_cookie(
     openapi: dict[str, Any], endpoint: tuple[str, str]
 ) -> None:
     operation = operations(openapi)[endpoint]
     assert "401" in operation["responses"]
-    assert operation["security"] == [{"HTTPBearer": []}]
+    assert operation["security"] == [{"APIKeyCookie": []}]
 
 
 def test_error_schema_has_the_standard_format(openapi: dict[str, Any]) -> None:

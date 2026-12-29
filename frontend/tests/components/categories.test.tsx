@@ -51,7 +51,7 @@ const rejected = (field: string | null, message: string) => () =>
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	categories = [
 		category("c1", "Alimentación"),
 		category("c2", "Transporte"),

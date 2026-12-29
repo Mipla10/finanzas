@@ -6,15 +6,33 @@ import type {
 	CategoryList,
 	MovementCreate,
 	MovementListOut,
+	MovementOut,
+	MovementWithWarnings,
 } from "@/api/types";
 import { API_URL, E2E_PASSWORD } from "./env";
 
+/** Entra al núcleo una sola vez, antes de la primera petición. */
+function coreSession(request: APIRequestContext) {
+	let opening: Promise<void> | undefined;
+	async function open() {
+		// La cookie queda guardada en `request`.
+		const response = await request.post(`${API_URL}/api/v1/session`, {
+			data: { password: E2E_PASSWORD },
+		});
+		expect(response.status()).toBe(204);
+	}
+	return () => {
+		opening ??= open();
+		return opening;
+	};
+}
+
 /** Pregunta directamente al núcleo, sin pasar por la web. */
 export function coreReader(request: APIRequestContext) {
+	const signIn = coreSession(request);
 	async function get<T>(path: string): Promise<T> {
-		const response = await request.get(`${API_URL}/api/v1${path}`, {
-			headers: { Authorization: `Bearer ${E2E_PASSWORD}` },
-		});
+		await signIn();
+		const response = await request.get(`${API_URL}/api/v1${path}`);
 		expect(response.ok()).toBe(true);
 		return response.json();
 	}
@@ -33,23 +51,25 @@ export function coreReader(request: APIRequestContext) {
 
 /** Prepara datos en el núcleo, para no tener que registrarlos en la pantalla. */
 export function coreWriter(request: APIRequestContext) {
-	const headers = { Authorization: `Bearer ${E2E_PASSWORD}` };
-	async function post<T>(path: string, data: object): Promise<T> {
-		const response = await request.post(`${API_URL}/api/v1${path}`, {
-			headers,
-			data,
-		});
-		expect(response.status(), await response.text()).toBe(201);
+	const signIn = coreSession(request);
+	async function post<T>(path: string, data?: object): Promise<T> {
+		await signIn();
+		const response = await request.post(`${API_URL}/api/v1${path}`, { data });
+		expect(response.ok(), await response.text()).toBe(true);
 		return response.json();
 	}
 	return {
 		createAccount: (account: AccountCreate) =>
 			post<AccountOut>("/accounts", account),
-		createMovement: (movement: MovementCreate) => post("/movements", movement),
+		archiveAccount: (id: string) => post(`/accounts/${id}/archive`),
+		createMovement: async (movement: MovementCreate): Promise<MovementOut> => {
+			const saved = await post<MovementWithWarnings>("/movements", movement);
+			return saved.movement;
+		},
+		voidMovement: (id: string) => post(`/movements/${id}/void`, {}),
 		categoryId: async (name: string): Promise<string> => {
-			const response = await request.get(`${API_URL}/api/v1/categories`, {
-				headers,
-			});
+			await signIn();
+			const response = await request.get(`${API_URL}/api/v1/categories`);
 			const { items }: CategoryList = await response.json();
 			const category = items.find((candidate) => candidate.name === name);
 			if (!category) {

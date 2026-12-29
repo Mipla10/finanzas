@@ -85,7 +85,7 @@ Cada spec entrega una versión funcional de punta a punta.
 │   │   ├── app/               # proveedores, rutas y pestañas
 │   │   ├── lib/               # lógica pura: dinero, fechas, texto
 │   │   ├── api/               # único lugar que habla con el núcleo
-│   │   ├── session/           # contraseña, conexión, versión nueva
+│   │   ├── session/           # sesión (sin guardar la contraseña), conexión, versión nueva
 │   │   ├── features/          # pantallas por área
 │   │   └── components/        # piezas visuales (ui/ = shadcn)
 │   └── tests/                 # unit/, components/ (Vitest) y e2e/ (Playwright)

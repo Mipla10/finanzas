@@ -6,6 +6,7 @@ import type { AccountOut, CategoryKind, MovementOut } from "@/api/types";
 import { FieldError, showFirstError } from "@/components/FieldError";
 import { SaveError } from "@/components/SaveError";
 import type { Notice } from "@/components/Toast";
+import { TrackedForm } from "@/components/TrackedForm";
 import { Button } from "@/components/ui/button";
 import { MOVEMENT_TYPE_LABELS } from "@/features/movements/movementTypes";
 import { AccountPicker } from "@/features/register/AccountPicker";
@@ -225,7 +226,7 @@ export function MovementForm({
 		isAccountMissing && wasAttempted
 			? SAVE_MESSAGES.account_required
 			: undefined;
-	// Con la contraseña vencida ya aparece el login encima (CL-25).
+	// Con la sesión vencida ya aparece el login encima (CL-25).
 	const formError =
 		error && !rejectedField && rejection?.kind !== "unauthorized"
 			? error
@@ -257,7 +258,7 @@ export function MovementForm({
 	}
 
 	return (
-		<form
+		<TrackedForm
 			ref={formRef}
 			className="flex flex-col gap-6"
 			onSubmit={handleSubmit}
@@ -371,6 +372,6 @@ export function MovementForm({
 					<span className="truncate">{buttonLabel}</span>
 				</Button>
 			</div>
-		</form>
+		</TrackedForm>
 	);
 }

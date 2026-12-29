@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { CONNECTION_MESSAGES } from "@/lib/messages";
 import { useConnection } from "@/session/ConnectionProvider";
+import { useUpdate } from "@/session/UpdateProvider";
 
 interface BannerProps {
 	children: ReactNode;
-	action?: { label: string; onClick: () => void };
+	action?: { label: string; name?: string; onClick: () => void };
 }
 
 export function Banner({ children, action }: BannerProps) {
@@ -17,6 +18,7 @@ export function Banner({ children, action }: BannerProps) {
 					type="button"
 					variant="outline"
 					size="sm"
+					aria-label={action.name}
 					onClick={action.onClick}
 				>
 					{action.label}
@@ -35,9 +37,17 @@ export function useLastingNotice(): boolean {
 	return status === "failed" || status === "offline";
 }
 
-/** Estado de la conexión, fijo arriba para no mover lo que hay en pantalla. */
-export function ConnectionBanner() {
+/** Hay algo fijo arriba: un problema de conexión o una versión nueva. */
+export function useHasTopBanner(): boolean {
+	const isDisconnected = useLastingNotice();
+	const { isAvailable } = useUpdate();
+	return isDisconnected || isAvailable;
+}
+
+/** Fijo arriba para no mover lo que hay en pantalla. Primero, la conexión. */
+export function TopBanner() {
 	const { status, wakeUp } = useConnection();
+	const { isAvailable, requestUpdate } = useUpdate();
 	return (
 		<div
 			role="status"
@@ -52,6 +62,17 @@ export function ConnectionBanner() {
 					}
 				>
 					{CONNECTION_MESSAGES[status]}
+				</Banner>
+			)}
+			{status === "ready" && isAvailable && (
+				<Banner
+					action={{
+						label: "Actualizar",
+						name: "Actualizar la app",
+						onClick: requestUpdate,
+					}}
+				>
+					Hay una versión nueva
 				</Banner>
 			)}
 		</div>

@@ -16,6 +16,7 @@ class ErrorDetail(BaseModel):
 class ErrorBody(BaseModel):
     type: Literal[
         "unauthorized",
+        "forbidden",
         "too_many_requests",
         "not_found",
         "conflict",
@@ -47,11 +48,12 @@ class ErrorOut(BaseModel):
 
 
 _DESCRIPTIONS = {
-    401: "Falta la contraseña o es incorrecta.",
+    401: "Falta iniciar sesión o la contraseña es incorrecta.",
+    403: "El cambio viene de una página web no autorizada.",
     404: "El recurso no existe o es de otro usuario.",
     409: "La operación choca con el estado actual.",
     422: "Datos inválidos.",
-    429: "Demasiados intentos fallidos desde esta IP: espera unos minutos.",
+    429: "Demasiados inicios de sesión fallidos desde esta conexión.",
     500: "Error inesperado.",
 }
 

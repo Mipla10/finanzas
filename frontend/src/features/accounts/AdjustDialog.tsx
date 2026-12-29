@@ -150,7 +150,7 @@ function AdjustForm({
 			? error.message
 			: undefined;
 	const cause = error instanceof ApiError ? error.kind : null;
-	// Con la contraseña vencida ya aparece el login encima.
+	// Con la sesión vencida ya aparece el login encima.
 	const formError = rejection || cause === "unauthorized" ? null : error;
 
 	let buttonLabel = "Ajustar";

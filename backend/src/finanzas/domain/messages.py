@@ -77,7 +77,8 @@ MESSAGES: dict[str, str] = {
     "extra_field": "Este campo no está permitido.",
     "invalid_json": "El cuerpo de la solicitud no es un JSON válido.",
     # HTTP
-    "unauthorized": "Falta la contraseña o es incorrecta.",
+    "unauthorized": "Falta iniciar sesión o la contraseña es incorrecta.",
+    "origin_not_allowed": "Esta página no tiene permiso para hacer cambios.",
     "too_many_requests": (
         "Demasiados intentos fallidos. "
         "Espera unos minutos antes de volver a intentarlo."

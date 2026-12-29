@@ -4,23 +4,34 @@ import {
 	type ReactNode,
 	useCallback,
 	useContext,
+	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { type ApiClient, createApiClient } from "@/api/client";
-import type { BalancesOut } from "@/api/types";
+import { ApiError } from "@/api/errors";
+import { SIGN_OUT_MESSAGES } from "@/lib/messages";
 import * as storage from "@/lib/storage";
 
-const PASSWORD_KEY = "v1.password";
+/** Marca sin secreto: solo decide si mostrar el login al abrir (plan §4.5). */
+const HAS_SESSION_KEY = "v1.hasSession";
+/** Aquí guardaban la contraseña las versiones anteriores (CL-53). */
+const OLD_PASSWORD_KEY = "v1.password";
 
 export interface Session {
-	/** Hay contraseña. Sin ella no se debe pedir nada: contaría como intento fallido. */
+	/** Hay una sesión, hasta que el núcleo diga lo contrario. */
 	isActive: boolean;
 	api: ApiClient;
-	/** Prueba la contraseña y, si sirve, la recuerda. Si no, lanza un `ApiError`. */
+	/** Abre una sesión con la contraseña. Si no se puede, lanza un `ApiError`. */
 	login: (password: string) => Promise<void>;
-	/** Borra del dispositivo todo lo de la persona y vuelve a pedir la contraseña. */
-	logout: () => void;
+	/**
+	 * Cierra esta sesión y borra del dispositivo todo lo de la persona. Si el
+	 * núcleo no lo confirma, lanza un `ApiError` y no cambia nada.
+	 */
+	logout: () => Promise<void>;
+	/** Igual, con las de todos los dispositivos. */
+	logoutEverywhere: () => Promise<void>;
 	/** Cuántas veces se cerró sesión: lo guardado en memoria antes ya no vale. */
 	signOuts: number;
 }
@@ -34,53 +45,107 @@ interface SessionProviderProps {
 
 export function SessionProvider({ apiUrl, children }: SessionProviderProps) {
 	const queryClient = useQueryClient();
-	const [password, setPassword] = useState(() => storage.get(PASSWORD_KEY));
+	// Un número por cada vez que se entra. `null`: no hay sesión.
+	const [sessionId, setSessionId] = useState(() =>
+		storage.get(HAS_SESSION_KEY) ? 0 : null,
+	);
+	const latestId = useRef(sessionId);
+	const loginCount = useRef(0);
 	const [signOuts, setSignOuts] = useState(0);
 
-	// Cada contraseña tiene su propio cliente: así, un 401 que llega tarde solo
-	// olvida la contraseña con la que se envió, no una más nueva.
+	useEffect(() => storage.remove(OLD_PASSWORD_KEY), []);
+
+	const changeSession = useCallback((id: number | null) => {
+		latestId.current = id;
+		setSessionId(id);
+	}, []);
+
+	// Cada sesión tiene su propio cliente: así, un 401 que llega tarde solo
+	// termina la sesión con la que se envió, no una más nueva.
 	const api = useMemo(
 		() =>
 			createApiClient({
 				baseUrl: apiUrl,
-				getPassword: () => password,
 				onUnauthorized: () => {
-					if (storage.get(PASSWORD_KEY) === password) {
-						storage.remove(PASSWORD_KEY);
+					if (latestId.current === sessionId) {
+						storage.remove(HAS_SESSION_KEY);
+						changeSession(null);
 					}
-					setPassword((current) => (current === password ? null : current));
 				},
 			}),
-		[apiUrl, password],
+		[apiUrl, sessionId, changeSession],
 	);
 
 	const login = useCallback(
-		async (candidate: string) => {
-			const probe = createApiClient({
+		async (password: string) => {
+			const door = createApiClient({
 				baseUrl: apiUrl,
-				getPassword: () => candidate,
 				onUnauthorized: () => {},
 			});
-			await probe.request<BalancesOut>("GET", "/balances");
-			storage.set(PASSWORD_KEY, candidate);
-			setPassword(candidate);
+			await door.request<void>("POST", "/session", {
+				body: { password },
+				// Repetirlo no daña nada: basta con decir que falló la conexión.
+				isMutation: false,
+			});
+			storage.set(HAS_SESSION_KEY, "1");
+			loginCount.current += 1;
+			changeSession(loginCount.current);
 		},
-		[apiUrl],
+		[apiUrl, changeSession],
 	);
 
-	const logout = useCallback(() => {
+	const forgetEverything = useCallback(() => {
 		storage.clearAll();
 		queryClient.clear();
-		setPassword(null);
+		changeSession(null);
 		setSignOuts((count) => count + 1);
-	}, [queryClient]);
+	}, [queryClient, changeSession]);
+
+	const logout = useCallback(async () => {
+		try {
+			await api.request<void>("DELETE", "/session");
+		} catch (error) {
+			// Con un 401 ya estaba cerrada: es lo que se quería.
+			if (!isUnauthorized(error)) {
+				throw new ApiError("unexpected", {
+					message: SIGN_OUT_MESSAGES.one_not_confirmed,
+				});
+			}
+		}
+		forgetEverything();
+	}, [api, forgetEverything]);
+
+	const logoutEverywhere = useCallback(async () => {
+		try {
+			await api.request<void>("DELETE", "/sessions");
+		} catch (error) {
+			// Un 401 dice que esta sesión terminó, no que las demás se cerraron.
+			throw isUnauthorized(error)
+				? error
+				: new ApiError("unexpected", {
+						message: SIGN_OUT_MESSAGES.all_not_confirmed,
+					});
+		}
+		forgetEverything();
+	}, [api, forgetEverything]);
 
 	const session = useMemo(
-		() => ({ isActive: password !== null, api, login, logout, signOuts }),
-		[password, api, login, logout, signOuts],
+		() => ({
+			isActive: sessionId !== null,
+			api,
+			login,
+			logout,
+			logoutEverywhere,
+			signOuts,
+		}),
+		[sessionId, api, login, logout, logoutEverywhere, signOuts],
 	);
 
 	return <SessionContext value={session}>{children}</SessionContext>;
+}
+
+function isUnauthorized(error: unknown): boolean {
+	return error instanceof ApiError && error.kind === "unauthorized";
 }
 
 export function useSession(): Session {

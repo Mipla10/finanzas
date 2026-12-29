@@ -16,6 +16,9 @@ from finanzas.domain.messages import render
 
 logger = logging.getLogger(__name__)
 
+# Vercel guarda en caché lo que no lo prohíba (plan 002 §5.1).
+NO_STORE = {"Cache-Control": "no-store"}
+
 DOMAIN_STATUS = {
     "invalid_data": status.HTTP_422_UNPROCESSABLE_CONTENT,
     "not_found": status.HTTP_404_NOT_FOUND,
@@ -129,7 +132,10 @@ async def handle_unexpected_error(_: Request, exc: Exception) -> JSONResponse:
     # El detalle queda en el log del servidor, nunca en la respuesta.
     logger.exception("Error inesperado", exc_info=exc)
     return error_response(
-        status.HTTP_500_INTERNAL_SERVER_ERROR, "internal", render("internal")
+        status.HTTP_500_INTERNAL_SERVER_ERROR,
+        "internal",
+        render("internal"),
+        headers=NO_STORE,  # esta respuesta no pasa por ApiGuard
     )
 
 

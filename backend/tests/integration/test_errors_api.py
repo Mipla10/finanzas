@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from support import signed_in, without_database
 
 import finanzas
 from finanzas.api import deps
@@ -27,7 +28,6 @@ from finanzas.main import API_PREFIX, create_app
 from finanzas.services import movements as movements_service
 
 PASSWORD = "clave-de-prueba-12"
-AUTH = {"Authorization": f"Bearer {PASSWORD}"}
 
 probe = APIRouter()
 
@@ -64,14 +64,16 @@ def validate_body(
     return {"ok": body.name}
 
 
-def make_client() -> TestClient:
+def make_client(*, has_session: bool = True) -> TestClient:
     settings = Settings(
         _env_file=None,
         app_password=PASSWORD,
         app_env="production",
         cors_origins=["https://finanzas-demo.vercel.app"],  # sintético
     )
-    app = create_app(settings, protected_routers=[probe])
+    app = without_database(create_app(settings, protected_routers=[probe]))
+    if has_session:
+        signed_in(app)
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -83,7 +85,7 @@ def error_of(response: Any) -> dict[str, Any]:
 
 
 def test_invalid_data_is_422_with_field_and_details() -> None:
-    response = make_client().get(f"{API_PREFIX}/probe/invalid", headers=AUTH)
+    response = make_client().get(f"{API_PREFIX}/probe/invalid")
     assert response.status_code == 422
     assert error_of(response) == {
         "type": "invalid_data",
@@ -94,7 +96,7 @@ def test_invalid_data_is_422_with_field_and_details() -> None:
 
 
 def test_not_found_is_404() -> None:
-    response = make_client().get(f"{API_PREFIX}/probe/not-found", headers=AUTH)
+    response = make_client().get(f"{API_PREFIX}/probe/not-found")
     assert response.status_code == 404
     assert error_of(response) == {
         "type": "not_found",
@@ -104,10 +106,9 @@ def test_not_found_is_404() -> None:
     }
 
 
-def test_unauthorized_uses_standard_format_and_keeps_header() -> None:
-    response = make_client().get(f"{API_PREFIX}/probe/not-found")
+def test_unauthorized_uses_standard_format() -> None:
+    response = make_client(has_session=False).get(f"{API_PREFIX}/probe/not-found")
     assert response.status_code == 401
-    assert response.headers["WWW-Authenticate"] == "Bearer"
     error = error_of(response)
     assert error["type"] == "unauthorized"
     assert error["message"] == messages.render("unauthorized")
@@ -115,7 +116,7 @@ def test_unauthorized_uses_standard_format_and_keeps_header() -> None:
 
 @pytest.mark.parametrize("path", ["/no-existe", f"{API_PREFIX}/no-existe"])
 def test_unknown_route_is_404_in_spanish(path: str) -> None:
-    response = make_client().get(path, headers=AUTH)
+    response = make_client().get(path)
     assert response.status_code == 404
     error = error_of(response)
     assert error["type"] == "not_found"
@@ -129,7 +130,7 @@ def test_wrong_method_is_405_in_spanish() -> None:
 
 
 def test_unexpected_failure_is_500_without_internal_details() -> None:
-    response = make_client().get(f"{API_PREFIX}/probe/boom", headers=AUTH)
+    response = make_client().get(f"{API_PREFIX}/probe/boom")
     assert response.status_code == 500
     error = error_of(response)
     assert error == {
@@ -157,7 +158,7 @@ def validation_error(response: Any) -> dict[str, Any]:
 
 
 def test_missing_fields_point_to_first_field_and_list_the_rest() -> None:
-    response = make_client().post(VALIDATE, json={}, headers=AUTH)
+    response = make_client().post(VALIDATE, json={})
     error = validation_error(response)
     assert error["field"] == "name"
     assert error["message"] == messages.render("required")
@@ -167,18 +168,14 @@ def test_missing_fields_point_to_first_field_and_list_the_rest() -> None:
 
 
 def test_wrong_type_says_what_was_expected() -> None:
-    response = make_client().post(
-        VALIDATE, json={"name": "ok", "amount": "abc"}, headers=AUTH
-    )
+    response = make_client().post(VALIDATE, json={"name": "ok", "amount": "abc"})
     error = validation_error(response)
     assert error["field"] == "amount"
     assert error["message"] == messages.render("int_type")
 
 
 def test_text_too_long_mentions_the_limit() -> None:
-    response = make_client().post(
-        VALIDATE, json={"name": "demasiado", "amount": 1}, headers=AUTH
-    )
+    response = make_client().post(VALIDATE, json={"name": "demasiado", "amount": 1})
     error = validation_error(response)
     assert error["field"] == "name"
     assert error["message"] == messages.render("too_long", max_length=5)
@@ -187,7 +184,7 @@ def test_text_too_long_mentions_the_limit() -> None:
 @pytest.mark.parametrize(("limit", "code", "bound"), [(0, "ge", 1), (201, "le", 200)])
 def test_query_param_out_of_range(limit: int, code: str, bound: int) -> None:
     response = make_client().post(
-        f"{VALIDATE}?limit={limit}", json={"name": "ok", "amount": 1}, headers=AUTH
+        f"{VALIDATE}?limit={limit}", json={"name": "ok", "amount": 1}
     )
     error = validation_error(response)
     assert error["field"] == "limit"
@@ -198,7 +195,7 @@ def test_malformed_json_has_no_field() -> None:
     response = make_client().post(
         VALIDATE,
         content=b'{"name": ',
-        headers={**AUTH, "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
     )
     error = validation_error(response)
     assert error["field"] is None
@@ -207,7 +204,7 @@ def test_malformed_json_has_no_field() -> None:
 
 def test_untranslated_error_falls_back_to_generic_spanish() -> None:
     response = make_client().post(
-        VALIDATE, json={"name": "ok", "amount": 1, "code": "x"}, headers=AUTH
+        VALIDATE, json={"name": "ok", "amount": 1, "code": "x"}
     )
     error = validation_error(response)
     assert error["field"] == "code"
@@ -452,13 +449,13 @@ def test_walk_every_error_and_warning_through_the_api(client: TestClient) -> Non
     )
     call("GET", "/no-existe", 404)
     call("DELETE", "/balances", 405)
-    call("GET", "/balances", 401, headers={"Authorization": "Bearer otra"})
+    call("GET", "/balances", 401, headers={"Cookie": "finanzas_session=otra"})
+    call("POST", "/accounts", 403, headers={"Origin": "https://evil.example"})
     call("GET", "/accounts", 200)  # sin errores: no aporta mensajes
-    # Al final, porque bloquea al cliente. El acierto de arriba reinició el
-    # conteo: 10 fallos seguidos y la siguiente petición → 429 (002 T7).
+    # 10 inicios de sesión fallidos y el siguiente → 429 (002 T7, T70).
     for _ in range(10):
-        call("GET", "/balances", 401, headers={"Authorization": "Bearer otra"})
-    call("GET", "/balances", 429)
+        call("POST", "/session", 401, json={"password": "otra"})
+    call("POST", "/session", 429, json={"password": "otra"})
 
     expected = set(messages.MESSAGES) - set(NOT_REACHABLE_VIA_API) - {"internal"}
     assert seen >= expected, sorted(expected - seen)

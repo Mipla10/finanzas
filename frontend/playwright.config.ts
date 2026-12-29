@@ -65,7 +65,7 @@ export default defineConfig({
 			command: "npm run build && npm run preview -- --port 4173 --strictPort",
 			url: WEB_URL,
 			reuseExistingServer: false,
-			env: { VITE_API_URL: API_URL },
+			env: { API_PROXY_TARGET: API_URL },
 		},
 	],
 });

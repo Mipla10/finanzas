@@ -13,6 +13,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
+from support import TEST_PASSWORD, log_in
 
 from finanzas.api import deps
 from finanzas.config import Settings
@@ -106,13 +107,10 @@ def owner_b(db_session: Session, clock: FixedClock) -> User:
 
 # --- Cliente HTTP (plan §8.2) ---
 
-TEST_PASSWORD = "clave-de-prueba-12"
-AUTH = {"Authorization": f"Bearer {TEST_PASSWORD}"}
-
 
 @pytest.fixture
 def client(db_session: Session, clock: FixedClock, owner_a: User) -> TestClient:
-    """Cliente con contraseña, reloj fijo y la sesión con rollback del test.
+    """Cliente con sesión abierta, reloj fijo y la sesión con rollback del test.
 
     Actúa como `owner_a`. Sin `with`: no corre el arranque (lifespan), así que
     no siembra usuarios reales en la BD de pruebas.
@@ -125,7 +123,9 @@ def client(db_session: Session, clock: FixedClock, owner_a: User) -> TestClient:
     app.dependency_overrides[deps.get_session] = lambda: db_session
     app.dependency_overrides[deps.get_clock] = lambda: clock
     app.dependency_overrides[deps.get_owner_id] = lambda: owner_a.id
-    return TestClient(app, headers=AUTH, raise_server_exceptions=False)
+    client = TestClient(app, raise_server_exceptions=False)
+    log_in(client)
+    return client
 
 
 @pytest.fixture

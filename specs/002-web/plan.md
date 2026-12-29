@@ -14,8 +14,11 @@ de AGENTS.md).
 - Sección 10: cambios que este plan propone a otros documentos.
 - Sección 11: el plan en lenguaje no técnico.
 
-Este plan **no cambia el esquema de la base de datos**: no hay
-migraciones nuevas.
+Este plan añade **una sola tabla**, `sessions` (migración 0005, §5.5). No
+cambia las que ya existen.
+
+**Cambio aprobado el 2026-12-29:** la contraseña ya no se guarda en el
+celular ni va en cada petición. Abre una sesión con cookie (§4.5, §5.5).
 
 ---
 
@@ -24,23 +27,21 @@ migraciones nuevas.
 ### 1.1 Vista general
 
 ```
-iPhone (PWA instalada)                         Render (free)            Neon (free)
-┌──────────────────────────────┐  HTTPS + JSON  ┌──────────────────┐     ┌────────────┐
-│ React (pantallas)            │  Authorization │ FastAPI (núcleo) │ SQL │ PostgreSQL │
-│   │                          │ ─────────────▶ │ CORS             │ ──▶ │ (pooler)   │
-│ TanStack Query (caché)       │                │ límite intentos  │     └────────────┘
-│   │                          │ ◀───────────── │ rutas 001 + 028  │
-│ api/client.ts (fetch)        │                └──────────────────┘
-│ service worker (solo estáticos)                       ▲
-└──────────────────────────────┘                       │ GET /health cada 10 min
-        ▲ archivos estáticos                    cron-job.org (free)
-   Vercel (Hobby, free)
+iPhone (PWA instalada)            Vercel (Hobby, free)        Render (free)            Neon (free)
+┌──────────────────────────┐     ┌────────────────────┐     ┌──────────────────┐     ┌────────────┐
+│ React (pantallas)        │     │ archivos estáticos │     │ FastAPI (núcleo) │ SQL │ PostgreSQL │
+│ TanStack Query (caché)   │ ──▶ │                    │     │ control de origen│ ──▶ │ (pooler)   │
+│ api/client.ts (fetch)    │ JSON│ reenvía /api/*     │ ──▶ │ sesión (cookie)  │     └────────────┘
+│ service worker           │  +  └────────────────────┘     │ límite del login │
+│   (solo estáticos)       │ cookie                         └──────────────────┘
+└──────────────────────────┘                                         ▲ GET /health cada 10 min
+                                                              cron-job.org (free)
 ```
 
 - **La web es estática.** Vercel solo sirve archivos (HTML, JS, CSS e
   íconos). Toda la lógica de negocio sigue en el núcleo.
-- **La web llama directo al núcleo** con CORS, sin un proxy de Vercel
-  entre medio (spec D-8).
+- **La web y la API comparten dirección.** Vercel reenvía `/api/` al
+  núcleo (spec D-8), y por eso Safari acepta la cookie de la sesión.
 - **El service worker** guarda solo los archivos de la app para que abra
   rápido. **Nunca guarda respuestas de la API.** Así no quedan datos
   financieros guardados en el dispositivo y se cumple RF-4: no hay modo
@@ -58,8 +59,7 @@ frontend/
 ├── tsconfig.json             # strict: true (AGENTS.md)
 ├── biome.json                # lint + formato
 ├── playwright.config.ts      # dispositivos móviles, servidores de prueba
-├── vercel.json               # reescritura SPA, cabeceras de caché y CSP
-├── .env.example              # VITE_API_URL=http://localhost:8000
+├── vercel.json               # reenvío de /api, reescritura SPA, caché y CSP
 ├── public/
 │   ├── icons/                # 192, 512, maskable y apple-touch-icon (180)
 │   └── favicon.svg
@@ -76,12 +76,12 @@ frontend/
 │   │   ├── clock.ts          # now() inyectable para fijar «hoy» en tests
 │   │   └── storage.ts        # localStorage con prefijo y clearAll()
 │   ├── api/
-│   │   ├── client.ts         # fetch con contraseña, tiempo máximo y errores tipados
+│   │   ├── client.ts         # fetch, tiempo máximo y errores tipados
 │   │   ├── errors.ts         # ApiError: http, unauthorized, rate_limited, network, timeout…
 │   │   ├── types.ts          # tipos de los JSON del núcleo (plan 001 §4)
 │   │   └── queries.ts        # hooks de TanStack Query por recurso
 │   ├── session/
-│   │   ├── SessionProvider.tsx     # contraseña: entrar, expirar, cerrar sesión
+│   │   ├── SessionProvider.tsx     # sesión: entrar, expirar, cerrar una o todas
 │   │   ├── ConnectionProvider.tsx  # despertar (RF-3), en línea/sin conexión, primer plano
 │   │   └── UpdateProvider.tsx      # versión nueva de la PWA (RF-25)
 │   ├── features/             # una carpeta por área; cada una con sus pantallas
@@ -115,7 +115,7 @@ frontend/
 │   │   ├── categories/
 │   │   │   ├── CategoriesScreen.tsx
 │   │   │   └── CategoryForm.tsx
-│   │   └── more/MoreScreen.tsx       # categorías, versión, cerrar sesión
+│   │   └── more/MoreScreen.tsx       # categorías, versión, cerrar sesión o todas
 │   ├── components/
 │   │   ├── ui/               # componentes de shadcn/ui copiados al repo
 │   │   ├── AppShell.tsx      # contenido + barra inferior + capas
@@ -153,7 +153,7 @@ backend:
 | `/cuentas/nueva` | `AccountForm` | Crear cuenta | RF-21 |
 | `/cuentas/archivadas` | `ArchivedAccountsScreen` | Archivadas, con desarchivar y borrar | RF-21 |
 | `/cuentas/:id` | `AccountScreen` | Datos, movimientos con filtros propios y acciones | RF-15, RF-16, RF-21 |
-| `/mas` | `MoreScreen` | Categorías, versión y cerrar sesión | RF-23, RF-2 |
+| `/mas` | `MoreScreen` | Categorías, versión, cerrar sesión y cerrar todas las sesiones | RF-23, RF-2 |
 | `/mas/categorias` | `CategoriesScreen` | Crear, renombrar, archivar, desarchivar y borrar | RF-22 |
 | *(capa)* | `RegisterSheet` | Registro rápido. No es una ruta: es una hoja que se abre sobre cualquier pestaña | RF-8 a RF-12 |
 | *(capa)* | `LoginLayer` | Contraseña. Se muestra encima de todo cuando no hay sesión | RF-1 |
@@ -166,7 +166,7 @@ backend:
   historial del navegador. Por eso el «atrás» del iPhone la cierra. Al
   guardar, la hoja quita su entrada (`history.back()`), y así el «atrás»
   nunca vuelve a un formulario ya guardado (RF-12, CL-37).
-- **Login.** Si la contraseña deja de valer en medio de un registro, el
+- **Login.** Si la sesión deja de valer en medio de un registro, el
   login se pone **encima** del formulario sin desmontarlo. Al volver a
   entrar, lo escrito sigue ahí (RF-1, CL-25).
 
@@ -206,9 +206,9 @@ pestaña mide al menos 44 × 44 px y que el «+» sigue centrado.
 | Parte | Qué hace | Qué NO hace |
 |-------|----------|-------------|
 | `lib/` | Convierte montos, calcula fechas en Bogotá, normaliza textos para buscar | No conoce React, ni la red, ni el almacenamiento |
-| `api/client.ts` | Añade la contraseña, aplica el tiempo máximo y convierte toda falla en un `ApiError` tipado | No decide qué mostrar |
+| `api/client.ts` | Aplica el tiempo máximo y convierte toda falla en un `ApiError` tipado | No decide qué mostrar |
 | `api/queries.ts` | Define qué se pide, cuándo se recarga y qué se invalida después de guardar | No valida reglas de negocio |
-| `session/` | Estado global: contraseña, conexión con el núcleo, versión nueva | No dibuja pantallas (solo expone estado y acciones) |
+| `session/` | Estado global: sesión, conexión con el núcleo, versión nueva | No dibuja pantallas (solo expone estado y acciones) |
 | `features/` | Pantallas y formularios. Validan **solo el formato** antes de enviar | No calculan saldos, totales, diferencias de ajuste ni si una corrección cambió algo |
 | `components/` | Piezas visuales reutilizables | No piden datos |
 
@@ -261,7 +261,8 @@ componente propio de unas 30 líneas.
 
 | Necesidad | Cómo | Descartado |
 |-----------|------|------------|
-| CORS | `CORSMiddleware` de Starlette, que ya viene con FastAPI | — |
+| Token de sesión | `secrets`, `hmac` y `hashlib` (biblioteca estándar) | **JWT** (`pyjwt`): otra dependencia, y no permite cerrar una sesión sin guardar algo en la base |
+| Control de origen | Middleware propio de pocas líneas | `CORSMiddleware`: da permisos a otras páginas, que es lo contrario de lo que hace falta |
 | Límite de intentos | Código propio (unas 60 líneas) con `threading.Lock` y la biblioteca estándar (`ipaddress`, `time.monotonic`) | **slowapi**: añade `limits`, y su modelo («N peticiones por minuto») no expresa «bloquear todo tras N **fallos** y reiniciar con un acierto» |
 | Orden alfabético sin tildes | `unicodedata` (biblioteca estándar) | Extensión `unaccent` de PostgreSQL: requiere una migración y que el proveedor la permita |
 
@@ -440,9 +441,8 @@ con semilla fija y valores en los bordes. Comprueba que
 
 ```
 función request(método, ruta, { cuerpo, consulta, esMutación }):
-    url ← VITE_API_URL + "/api/v1" + ruta + consulta
+    url ← "/api/v1" + ruta + consulta          # misma dirección: el navegador añade la cookie
     cabeceras ← { "Content-Type": "application/json" }
-    si hay contraseña: cabeceras.Authorization ← "Bearer " + contraseña
     controlador ← AbortController con tiempo máximo de 30 s
     intentar:
         r ← fetch(url, { método, cabeceras, cuerpo JSON, signal })
@@ -555,28 +555,29 @@ puedeGuardar ← estado = listo
   puede, muestran «conectando…» y están desactivados (RF-1, RF-3, CL-11).
 - **Escribir nunca se bloquea.** El formulario sigue editable en todos
   los estados.
-- `/health` no lleva contraseña, así que despertar funciona también en la
+- `/health` no necesita sesión, así que despertar funciona también en la
   pantalla de login.
 - `navigator.onLine` no es fiable en todos los celulares. Por eso, si una
   consulta falla por red, el estado también pasa a `sin_conexión` hasta
   el próximo despertar exitoso.
 
-### 4.5 Sesión y contraseña guardada (RF-1, RF-2)
+### 4.5 Sesión (RF-1, RF-2)
 
-**Dónde se guarda:** en `localStorage`, bajo la clave
-`finanzas.v1.password`. Es el riesgo aceptado D-5.
+**Dónde vive:** en una cookie `HttpOnly` que pone el núcleo (§5.5). El
+código de la página no puede leerla; el navegador la envía solo. La
+contraseña no se guarda en el dispositivo.
 
 | Alternativa | Por qué se descarta |
 |-------------|---------------------|
-| `sessionStorage` | Se borra al cerrar la app: obligaría a escribir la contraseña cada vez (rompe RF-1) |
-| IndexedDB | El mismo riesgo ante código malicioso que `localStorage`, con más complejidad |
-| Cookie `HttpOnly` puesta por el núcleo | Un código malicioso no podría leerla, pero la web (`*.vercel.app`) y el núcleo (`*.onrender.com`) son **sitios distintos**. Safari bloquea las cookies entre sitios distintos, así que no funcionaría en el iPhone. Requiere dominio propio (cuesta dinero, principio 7) o la spec 004 |
+| Contraseña en `localStorage` (el diseño anterior) | Un código malicioso podría leerla y usarla para siempre |
+| Token de sesión en `localStorage` | Mejor que la contraseña, pero también se puede leer y copiar |
+| Cookie con la web y el núcleo en direcciones distintas | Safari bloquea las cookies entre sitios distintos. Por eso Vercel reenvía `/api/` (D-8) |
 
 **Mitigaciones del riesgo D-5:**
 - **Política de seguridad de contenido (CSP)** en `vercel.json`:
-  `script-src 'self'`, y `connect-src 'self' <URL del núcleo>`. Es como
-  una lista de proveedores autorizados: el navegador no ejecuta scripts
-  de otros sitios ni envía datos a otros servidores.
+  `script-src 'self'` y `connect-src 'self'`. Es como una lista de
+  proveedores autorizados: el navegador no ejecuta scripts de otros
+  sitios ni envía datos a otros servidores.
 - Sin scripts de terceros: ni analítica ni fuentes externas.
 - No se usa `dangerouslySetInnerHTML`. React escapa todo texto por defecto.
 
@@ -588,25 +589,47 @@ LoginLayer.enviar(contraseña):
         mostrar «La contraseña de la app solo usa letras sin tildes, números
                  y símbolos, sin espacios.»          # CL-33, sin enviar nada
         terminar
-    probar GET /balances con esa contraseña (también sirve para Inicio)
-      200 → guardar en localStorage; sesión ← activa; ocultar la capa
+    POST /session con la contraseña
+      204 → el navegador guarda la cookie; marcar hasSession; ocultar la capa
       401 → «Contraseña incorrecta.»                 # sin más detalles
       429 → mensaje del núcleo + «espera unos minutos»   # CL-34
 ```
 
-**Expiración:** cualquier `401` en cualquier momento llama a
-`sesión.expirar()`. Eso borra solo la contraseña y muestra la capa de
-login encima de lo que haya en pantalla (CL-25).
+**Gestor de contraseñas del iPhone:** el formulario lleva
+`autocomplete="current-password"` en la contraseña y un campo `username`
+oculto a la vista, con el valor fijo «finanzas», porque los gestores
+esperan usuario y contraseña juntos. Ese campo no se envía al núcleo, no
+recibe el foco y los lectores de pantalla lo ignoran.
 
-**Cerrar sesión (Más → Cerrar sesión):** `storage.clearAll()` borra
-**todas** las claves `finanzas.*`: contraseña, últimas cuentas y
-filtros. Después se ejecuta `queryClient.clear()` (CL-26).
+**Expiración:** cualquier `401` en cualquier momento llama a
+`sesión.expirar()`. Eso borra solo la marca `hasSession` y muestra la capa
+de login encima de lo que haya en pantalla (CL-25, CL-50).
+
+**Cerrar sesión (Más → Cerrar sesión):**
+
+```
+cerrar(ruta):                     # DELETE /session o DELETE /sessions
+    204, o 401 en DELETE /session (ya estaba cerrada) →
+        storage.clearAll() borra TODAS las claves finanzas.*
+        queryClient.clear(); mostrar el login               # CL-26
+    401 en DELETE /sessions →
+        pedir la contraseña: esta sesión terminó, pero las demás no se
+        cerraron; la pregunta sigue abierta para repetirla
+    cualquier otra cosa →
+        decir que no se confirmó el cierre y dejar todo igual
+```
+
+«Cerrar todas las sesiones» pregunta antes (CL-51).
+
+**Al abrir la app** se borra `finanzas.v1.password`, que dejaban las
+versiones anteriores (CL-53).
 
 **Datos en el dispositivo (inventario completo):**
 
-| Clave | Contenido | Se borra al cerrar sesión |
+| Dónde | Contenido | Se borra al cerrar sesión |
 |-------|-----------|---------------------------|
-| `finanzas.v1.password` | Contraseña | Sí |
+| Cookie de sesión | Token, ilegible para la página (§5.5) | Sí |
+| `finanzas.v1.hasSession` | Marca sin secreto: solo decide si mostrar el login al abrir | Sí |
 | `finanzas.v1.lastAccounts` | `{expense, income, yield, transfer: {from, to}}` con ids de cuentas (RF-9) | Sí |
 | *(memoria, no disco)* | Caché de TanStack Query (incluye los comercios) y filtros de Movimientos | Sí (`clear()`); además desaparecen al cerrar la app |
 | Caché del service worker | Solo archivos de la app (sin datos) | No hace falta |
@@ -660,7 +683,7 @@ Cuando `visibilitychange` pasa a `"visible"`:
   nueva. Los archivos de `/assets/*`, que tienen una huella en el nombre,
   se guardan en caché por un año.
 - **El service worker no intercepta `/api/`.** No hay `runtimeCaching`
-  para la API y la ruta de respaldo de navegación excluye otros orígenes.
+  para la API y la ruta de respaldo de navegación excluye `/api/`.
 
 ### 4.9 Fechas (`lib/dates.ts`, RF-7)
 - `todayBogota(now)`: usa `Intl.DateTimeFormat("en-CA", { timeZone:
@@ -689,14 +712,17 @@ Cuando `visibilitychange` pasa a `"visible"`:
 
 ## 5. Cambios en el backend
 
-Los tres cambios aprobados en la spec (§10), más los ajustes de
-configuración que exige la publicación. No cambian el esquema: no hay
-migraciones nuevas.
+Los cambios aprobados en la spec (§10), más los ajustes de configuración
+que exige la publicación. Solo las sesiones cambian el esquema (§5.5).
 
-### 5.1 CORS (RF-26, CL-29, CL-40)
+### 5.1 Control de origen (RF-26, CL-29, CL-40)
 
-**Configuración nueva:** `CORS_ORIGINS`, una lista de orígenes separados
-por comas.
+El **origen** es la dirección de la página que envía la petición; el
+navegador la escribe en la cabecera `Origin` y la página no puede
+falsearla.
+
+**Configuración:** `CORS_ORIGINS`, la lista de orígenes autorizados,
+separados por comas. Conserva su nombre aunque ya no se usa CORS.
 - En local: `http://localhost:5173,http://localhost:4173` (los puertos de
   `vite dev` y `vite preview`).
 - En producción: solo `https://<proyecto>.vercel.app`.
@@ -708,38 +734,51 @@ Validación en `Settings`:
   orígenes deben ser `https` y ninguno puede ser `localhost`. Si no, la
   app **no arranca**.
 
-**Middleware**, en `main.py`:
+**Regla** (`api/middleware.py`):
 
-```python
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,      # lista exacta; sin regex
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
-    allow_credentials=False,                  # la contraseña va en una cabecera, no en cookies
-    max_age=600,                              # el navegador recuerda el permiso 10 min
-)
+```
+si el método es POST, PATCH o DELETE y la petición trae Origin:
+    si Origin está en CORS_ORIGINS:                          pasa
+    si APP_ENV=local y Origin es el del propio núcleo
+       en localhost o 127.0.0.1:                             pasa   # /docs
+    si no:                                                   403 forbidden
 ```
 
+- Se revisa antes que la sesión y que la contraseña: un inicio de sesión
+  desde un origen ajeno responde `403` y no cuenta como fallo.
+- **Con APP_ENV=local, el núcleo también acepta su propio origen, para
+  poder usar `/docs`. En producción no.**
 - Las *previews* de Vercel tienen URLs distintas
   (`<proyecto>-git-<rama>-<cuenta>.vercel.app` y
   `<proyecto>-<hash>-<cuenta>.vercel.app`, según
   https://vercel.com/docs/deployments/generated-urls). Como no están en la
-  lista, el navegador bloquea sus llamadas (CL-40).
-- **CORS no reemplaza la contraseña.** Solo controla qué páginas pueden
-  usar el núcleo **desde un navegador**. `curl` puede llamarlo igual, y
-  para eso está la contraseña con su límite de intentos.
+  lista, no pueden iniciar sesión ni enviar cambios (CL-40).
+- **Sin CORS:** el núcleo no da permiso a ninguna otra página para leer
+  sus respuestas.
+- **El origen no reemplaza la sesión.** `curl` no envía `Origin` y pasa
+  este control, pero necesita la cookie, o la contraseña con su límite de
+  intentos.
 
-**Pruebas** (`tests/integration/test_cors_api.py`):
+**Contrato del `403`:** formato del plan 001 §4.4, con el tipo de error
+nuevo `forbidden` y el mensaje «Esta página no tiene permiso para hacer
+cambios.».
+
+**Caché:** toda respuesta de `/api/` lleva `Cache-Control: no-store`,
+porque Vercel respeta esa cabecera al reenviar
+(https://vercel.com/docs/routing/rewrites).
+
+**Pruebas** (`tests/integration/test_origin_api.py`):
 
 | Prueba | Esperado |
 |--------|----------|
-| Petición previa `OPTIONS` desde el origen permitido | `200` con `Access-Control-Allow-Origin` igual al origen y `Authorization` permitido |
-| Desde `https://evil.example` | Sin `Access-Control-Allow-Origin` (CL-29) |
-| Desde `https://finanzas-git-rama-x.vercel.app` | Sin `Access-Control-Allow-Origin` (CL-40) |
-| `GET` con `Origin` permitido y contraseña | `200` con `Access-Control-Allow-Origin` |
-| Respuestas de error (`401`, `422`, `429`) desde el origen permitido | Llevan `Access-Control-Allow-Origin`, así la web puede leer el mensaje |
-| `OPTIONS` sin contraseña | No cuenta como intento fallido (§5.2) |
+| `POST`, `PATCH` y `DELETE` desde el origen permitido | Pasan |
+| Desde `https://evil.example` | `403 forbidden` (CL-29); una lectura sin cookie, `401` |
+| Desde `https://finanzas-git-rama-x.vercel.app`, también al iniciar sesión | `403` (CL-40) |
+| `Origin: null` | `403` |
+| Un cambio sin `Origin` | Pasa a la revisión de la sesión |
+| El origen propio | Pasa en local y `403` en producción |
+| Ninguna respuesta lleva `Access-Control-Allow-Origin` | — |
+| `Cache-Control: no-store` en respuestas correctas y de error, incluido `500` | Sí |
 | `Settings` en producción con `*`, `http://` o lista vacía | La app no arranca |
 
 ### 5.2 Contraseña fuerte y límite de intentos (RF-27)
@@ -798,21 +837,35 @@ Si aun así hay más de MAX_IPS, quitar las más antiguas (para que la memoria
 no crezca sin límite).
 ```
 
-**Integración**, en `api/deps.py → require_password`:
+**Integración**, solo en `POST /session` (`api/routers/sessions.py`):
 
 ```
 ip ← client_ip(request); ahora ← reloj_monótono()
 si throttle.bloqueada(ip, ahora):   → 429 too_many_requests   # incluso con la contraseña correcta (CL-45)
 si la contraseña no coincide:        throttle.registrar_fallo(ip, ahora) → 401
-si coincide:                         throttle.registrar_acierto(ip, ahora)
+si coincide:                         throttle.registrar_acierto(ip, ahora) → abrir sesión (§5.5)
 ```
 
-- **`/health` no usa `require_password`.** Por eso no cuenta y nunca se
-  bloquea.
-- **Las peticiones `OPTIONS` de CORS** las responde el middleware antes de
-  llegar aquí, así que tampoco cuentan.
-- **Una petición sin cabecera `Authorization` cuenta como fallida.**
-  También es un intento sin la contraseña correcta.
+- **Las demás rutas no miran el límite.** Una sesión abierta sigue
+  funcionando durante un bloqueo (CL-54), y una cookie inválida responde
+  `401` sin contar como fallo: el token es imposible de adivinar.
+- **`/health`** nunca se bloquea.
+- **Vercel comparte contador.** Al entrar por la web, la última entrada es
+  la de los servidores de Vercel, así que otras personas podrían llenar
+  ese contador (D-7).
+
+**Llamadas directas a Render:**
+- La URL de Render es pública y se puede llamar sin pasar por Vercel. No
+  da ventaja: exige la misma cookie, o la contraseña con el mismo límite.
+- **Falsificar la IP:** el cliente puede inventar entradas de
+  `X-Forwarded-For`, pero no la última, que agrega Render. Esto no está
+  documentado por Render: lo comprueba V-5 antes de usar datos reales.
+- **No se usa la IP que informa Vercel:** quien llame directo a Render
+  podría inventarla.
+- **Riesgo restante:** alguien con muchas IP reales tendría 10 intentos
+  por cada una. La defensa es la contraseña al azar de unos 32 caracteres
+  (§6.1).
+
 - **El estado vive en memoria** (`app.state.login_throttle`) y se protege
   con un `threading.Lock`, porque FastAPI ejecuta las dependencias
   síncronas en varios hilos.
@@ -859,10 +912,12 @@ Content-Type: application/json
   - los fallos más viejos que la ventana no cuentan;
   - la limpieza respeta `MAX_IPS`.
 - **Integración** (`tests/integration/test_login_throttle_api.py`):
-  - CL-34: 10 fallos y luego la petición 11.ª responde `429` con el
+  - CL-34: 10 inicios de sesión fallidos y el 11.º responde `429` con el
     formato, el mensaje y `Retry-After`;
   - CL-45: durante el bloqueo, la contraseña correcta también responde
     `429`;
+  - CL-54: durante el bloqueo, una sesión abierta sigue funcionando;
+  - una cookie inválida o ausente en otras rutas no cuenta como fallo;
   - `/health` sigue respondiendo `200` durante el bloqueo;
   - con `APP_ENV=production`, `X-Forwarded-For: 1.1.1.1, 9.9.9.9` cuenta
     para `9.9.9.9`;
@@ -880,7 +935,7 @@ Content-Type: application/json
 
 ```http
 GET /api/v1/categories/usage?kind=expense
-Authorization: Bearer <APP_PASSWORD>
+Cookie: <sesión, §5.5>
 ```
 
 ```json
@@ -899,7 +954,7 @@ Authorization: Bearer <APP_PASSWORD>
   clases, cada una con su orden. Otro valor responde `422`.
 - **Solo categorías activas** (`archived_at IS NULL`) del usuario
   autenticado.
-- **Respuestas:** `200`, `401`, `422`, `429`. Una lista vacía es `200` con
+- **Respuestas:** `200`, `401`, `422`. Una lista vacía es `200` con
   `items: []`.
 - **Ruta:** `/categories/usage` no choca con `/categories/{id}`, porque
   esa ruta solo existe con `PATCH`, `DELETE` y `POST …/archive`. Aun así,
@@ -945,7 +1000,7 @@ GROUP BY c.id, c.name, c.kind
 - los anulados no cuentan;
 - las archivadas no aparecen;
 - filtro `kind` y `422` con un `kind` inválido;
-- `401` sin contraseña;
+- `401` sin sesión;
 - **aislamiento** (RNF-10), añadido a la lista parametrizada de
   `test_isolation.py`: los movimientos del usuario B no suman en los
   conteos de A, y las categorías de B no aparecen.
@@ -969,13 +1024,84 @@ GROUP BY c.id, c.name, c.kind
   compatible.
 - `SELECT … FOR UPDATE` también funciona en modo transacción.
 
+### 5.5 Sesiones (RF-1, RF-2, RNF-5)
+
+**Token** (`domain/session_token.py`, sin FastAPI ni base de datos):
+
+```
+azar   ← base64url(32 bytes de secrets.token_bytes)
+firma  ← base64url(HMAC-SHA256(clave = APP_PASSWORD, mensaje = azar))
+token  ← azar + "." + firma
+huella ← SHA-256(token)                      # lo único que va a la base
+```
+
+- Una cookie inventada se rechaza por la firma, sin consultar la base.
+- Cambiar `APP_PASSWORD` cambia la clave: invalida todas las sesiones.
+
+**Tabla `sessions`** (migración 0005; solo agrega una tabla):
+
+| Columna | Tipo | Reglas |
+|---------|------|--------|
+| `id` | `UUID` | PK |
+| `owner_id` | `UUID` | FK a `users.id`, no nulo, con índice |
+| `token_hash` | `VARCHAR(64)` | SHA-256 en hexadecimal, único |
+| `created_at` | `TIMESTAMPTZ` | No nulo |
+| `expires_at` | `TIMESTAMPTZ` | `created_at` + 30 días; no se renueva |
+
+Al iniciar sesión se borran las sesiones vencidas del dueño. Toda consulta
+y todo borrado filtran por `owner_id`.
+
+**Cookie:**
+
+| | Producción | `APP_ENV=local` |
+|--|-----------|-----------------|
+| Nombre | `__Host-finanzas_session` | `finanzas_session` |
+| Atributos | `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, `Max-Age=2592000` | Los mismos, sin `Secure` |
+
+- `__Host-` obliga al navegador a exigir `Secure` y `Path=/`, y a no
+  compartirla con otros dominios.
+- En local no lleva `Secure` porque Safari la ha rechazado en
+  `http://localhost` (https://bugs.webkit.org/show_bug.cgi?id=232088).
+  Las pruebas del backend comprueban la versión de producción.
+- La sesión sirve para los puertos 5173 y 4173, porque las cookies no
+  distinguen puertos. La contraseña vieja sí se borra en cada uno al
+  abrirlo.
+
+**Endpoints** (los tres responden `204` sin cuerpo):
+
+| Endpoint | Qué hace | Errores |
+|----------|----------|---------|
+| `POST /api/v1/session` | Recibe `{"password": "…"}` y pone la cookie | `401`, `403`, `422`, `429` |
+| `DELETE /api/v1/session` | Cierra esta sesión y borra la cookie | `401`, `403` |
+| `DELETE /api/v1/sessions` | Cierra todas las del dueño y borra la cookie | `401`, `403` |
+
+**Protección de las rutas:** la dependencia global `require_session`
+reemplaza a `require_password`. Busca la cookie, comprueba la firma y
+después la sesión vigente del dueño. Si falta, venció o se cerró, responde
+`401 unauthorized`. Se elimina `Authorization: Bearer`: si quedara,
+permitiría probar contraseñas sin pasar por el límite.
+
+**Pruebas:**
+- **Unitarias** (`tests/unit/test_session_token.py`): un token propio es
+  auténtico; uno alterado, inventado o firmado con otra contraseña, no.
+- **Integración** (`tests/integration/test_sessions_api.py`):
+  - atributos exactos de la cookie en local y en producción;
+  - la base guarda la huella y no el token;
+  - CL-50: vale hasta los 30 días, aunque se use, y después responde `401`;
+  - CL-51 y CL-52: cerrar todas y reutilizar una cookie cerrada;
+  - una cookie inventada no consulta la base;
+  - cambiar la contraseña invalida las sesiones;
+  - ni el token ni la contraseña aparecen en los registros;
+  - **aislamiento** (RNF-10): cerrar mis sesiones no toca las de otro
+    usuario, y la cookie de otro usuario no me sirve.
+
 ---
 
 ## 6. Publicación paso a paso (todo con costo $0)
 
 La guía para la persona vive en `docs/deploy.md` (RF-26). Esta sección es
-su contenido. **Orden:** Neon → Render → Vercel → ajustar CORS →
-verificar → ping → iPhone.
+su contenido. **Orden:** Neon → Render → Vercel → ajustar el origen
+→ verificar → ping → iPhone.
 
 ### 6.1 Antes de empezar
 1. **Generar la contraseña de producción** (≥ 16 caracteres, ASCII):
@@ -1053,20 +1179,21 @@ verificar → ping → iPhone.
    | Output Directory | `dist` |
    | Node.js Version | 24.x |
 
-3. **Variable de entorno:** `VITE_API_URL = https://<servicio>.onrender.com`,
-   marcada **solo para Production**.
-   - Las *previews* quedan sin URL del núcleo y muestran «App sin
-     configurar». Aunque la tuvieran, CORS las bloquearía (CL-40).
-   - `VITE_API_URL` no es secreta: termina dentro del JavaScript público.
-4. **`vercel.json`** (en el repo) define:
-   - la reescritura de toda ruta a `/index.html`, para que funcionen las
-     rutas de la SPA (*single-page application*);
+3. **Sin variables de entorno.** La web llama a su propia dirección, así
+   que `VITE_API_URL` desaparece.
+4. **`vercel.json`** (en el repo) define, en este orden:
+   - el reenvío de `/api/*` a `https://<servicio>.onrender.com/api/*`. Va
+     **antes** de la regla de la SPA. La URL no es secreta (§5.2);
+   - la reescritura de toda otra ruta a `/index.html`, para que funcionen
+     las rutas de la SPA (*single-page application*);
    - `Cache-Control: no-cache` para `index.html`, `sw.js` y el manifiesto;
-   - la cabecera CSP (§4.5).
+   - la cabecera CSP con `connect-src 'self'` (§4.5).
+   - El reenvío espera hasta 120 s (https://vercel.com/docs/limits), más
+     que los 90 s de «conectando…» (§4.4).
 5. Anotar el dominio de producción en «Settings → Domains». Suele ser
    `https://<proyecto>.vercel.app`.
 
-### 6.5 Ajustar CORS
+### 6.5 Ajustar el origen autorizado
 En Render, poner `CORS_ORIGINS = https://<proyecto>.vercel.app`, el
 dominio **exacto** del paso 6.4.5, sin barra final. Al guardar, Render
 reinicia el servicio.
@@ -1077,11 +1204,12 @@ reinicia el servicio.
 |---|--------------|------|----------|
 | V-1 | Núcleo vivo | `curl https://<servicio>.onrender.com/api/v1/health` | `{"status":"ok"}` |
 | V-2 | Documentación apagada | Abrir `/docs` y `/openapi.json` | `404` |
-| V-3 | Contraseña obligatoria | `curl …/api/v1/balances` sin cabecera | `401` |
-| V-4 | CORS | `curl -i -X OPTIONS …/api/v1/balances -H "Origin: https://evil.example" -H "Access-Control-Request-Method: GET"` | Sin `access-control-allow-origin` |
-| V-5 | **IP del cliente (R-1)** | Desde el computador, enviar 10 peticiones con contraseña **incorrecta** y cada una con un `X-Forwarded-For` inventado distinto (`-H "X-Forwarded-For: 10.0.0.<n>"`). Después, una 11.ª desde el mismo computador | La 11.ª responde `429` aunque la cabecera inventada cambie. Eso prueba que el núcleo ignora las entradas del cliente |
-| V-6 | **No bloquea a todos (R-1)** | Mientras dura el bloqueo de V-5, abrir la app desde el iPhone **con datos móviles** (otra red) y entrar | Entra bien. Eso prueba que la última entrada es la IP de cada cliente y no una IP interna compartida de Render |
+| V-3 | Sesión obligatoria | `curl …/api/v1/balances` sin cookie | `401` |
+| V-4 | Origen | `curl -i -X POST https://<servicio>.onrender.com/api/v1/session -H "Origin: https://evil.example" -H "Content-Type: application/json" -d '{"password":"inventada"}'` | `403` |
+| V-5 | **IP del cliente (R-1)** | Desde el computador y **directo a Render**, enviar 10 `POST /api/v1/session` con contraseña **incorrecta**, cada uno con un `X-Forwarded-For` inventado distinto (`-H "X-Forwarded-For: 10.0.0.<n>"`). Después, un 11.º desde el mismo computador | El 11.º responde `429` aunque la cabecera inventada cambie. Eso prueba que el núcleo ignora las entradas del cliente |
+| V-6 | **No bloquea a todos (R-1)** | Con una sesión ya abierta en un navegador, y mientras dura el bloqueo de V-5, entrar desde el iPhone por la URL de Vercel | El iPhone entra bien y la sesión ya abierta sigue funcionando. Eso prueba que la última entrada no es una IP interna compartida de Render |
 | V-7 | HTTPS | Abrir la URL de Vercel con `http://` | Redirige a `https://` |
+| V-8 | Cookie y caché por Vercel | En el navegador, al entrar por la URL de Vercel, mirar la respuesta de `POST /api/v1/session` y dos lecturas seguidas de `/api/v1/balances` | La cookie llega como `__Host-finanzas_session` con `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` y `Max-Age=2592000`. Las lecturas llevan `Cache-Control: no-store` y `x-vercel-cache` nunca es `HIT` |
 
 - **Si V-5 o V-6 fallan:** no se usa la app con datos reales. Se abre una
   propuesta de cambio a la spec (RF-27) con lo observado.
@@ -1108,7 +1236,7 @@ reinicia el servicio.
 1. Abrir la URL de Vercel en **Safari**, tocar Compartir y luego «Agregar
    a inicio».
 2. Abrir la app desde el ícono. Se ve a pantalla completa.
-3. Escribir la contraseña **una vez**. La app instalada tiene su propio
+3. Entrar con la contraseña (dura 30 días). La app instalada tiene su propio
    almacenamiento, distinto del de Safari, así que hay que entrar dentro
    de ella.
 4. Crear las cuentas reales y registrar el primer gasto real (criterio
@@ -1136,7 +1264,7 @@ reinicia el servicio.
 | Componentes | Vitest + Testing Library + MSW | Pantallas y piezas con el núcleo simulado: estados, errores, desactivación de botones, capas, filtros | Sí |
 | E2E | Playwright (WebKit y Chromium, perfiles móviles) | Flujos completos contra el núcleo y PostgreSQL **reales**, con datos sintéticos | Sí |
 | Accesibilidad | `@axe-core/playwright` | Etiquetas, roles y contraste en ambos temas | Sí (dentro de E2E) |
-| Backend | pytest (como en la 001) | §5: CORS, límite de intentos, uso de categorías, configuración | Sí |
+| Backend | pytest (como en la 001) | §5: origen, límite de intentos, uso de categorías, configuración, sesiones | Sí |
 | Revisión | Lista en `docs/review-002.md` | Viñetas **[revisión]** de la spec, en el iPhone 16 | No |
 
 ### 7.2 Pruebas de componentes (ejemplos clave)
@@ -1150,7 +1278,9 @@ reinicia el servicio.
   conectar…» con «Reintentar».
 - **CL-25:** un `401` en medio del registro muestra la capa de login y,
   al volver a entrar, el monto sigue escrito.
-- **CL-26:** cerrar sesión deja `localStorage` sin claves `finanzas.*`.
+- **CL-26:** cerrar sesión deja `localStorage` sin claves `finanzas.*`. Si
+  el núcleo no confirma el cierre, la app lo dice y la sesión sigue.
+- **CL-53:** al abrir, `finanzas.v1.password` se borra.
 - **CL-33:** una contraseña con «ñ» muestra el mensaje y MSW no recibe
   ninguna petición.
 - **CL-35, CL-36:** con el reloj fijo a las `2026-11-27T03:30Z` (22:30 en
@@ -1182,6 +1312,10 @@ reinicia el servicio.
     `CORS_ORIGINS=http://localhost:4173`;
   - la web compilada, con `vite preview` en el puerto 4173. Se usa la
     compilación real, con service worker incluido.
+- **Reenvío local:** Vite reenvía `/api` a `http://localhost:8000`, en
+  `dev` y en `preview`, como hará Vercel. Las E2E cambian ese destino con
+  la variable `API_PROXY_TARGET`, porque su núcleo usa otro puerto.
+  `frontend/.env.local` deja de hacer falta.
 - `globalSetup` crea por la API las cuentas sintéticas «Banco Demo»,
   «Bolsillo Demo» y «Billetera Demo». Nunca usa nombres ni montos reales.
 
@@ -1233,6 +1367,18 @@ contador, así ningún toque se escapa del conteo.
 - ajustar «ya cuadra» y con diferencia;
 - crear, archivar y borrar cuentas y categorías;
 - filtros y carga incremental con 120 movimientos sintéticos;
+- **sesión** (`session.spec.ts`), en los tres celulares:
+  - tras entrar, ni la contraseña ni el token están en `localStorage` ni al
+    alcance del código de la página;
+  - recargar no vuelve a pedir la contraseña;
+  - la cookie copiada antes de cerrar sesión ya no sirve (CL-52);
+  - con dos dispositivos, «Cerrar todas» saca a los dos (CL-51);
+  - si la sesión desaparece con un formulario abierto, se conserva lo
+    escrito (CL-25);
+  - `finanzas.v1.password` se borra al abrir (CL-53).
+  - El vencimiento y el bloqueo se prueban en el backend, donde se puede
+    adelantar el reloj. En el robot, un bloqueo impediría entrar a las
+    pruebas siguientes;
 - CL-15 (advertencia de saldo negativo), CL-17 (fecha anterior al inicio,
   error junto a la fecha), CL-23 y CL-24 (rechazos del núcleo).
 
@@ -1298,7 +1444,7 @@ prefijo:
   `docs/review-002.md` como `S002 CL-<n>`.
 
 `frontend/tests/traceability.test.ts` recorre `frontend/tests/`,
-`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 49
+`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 54
 de la spec 002 no aparece. El backend no necesita su propia comprobación.
 
 ### 7.7 Por revisión en el iPhone 16 (`docs/review-002.md`)
@@ -1318,9 +1464,10 @@ Al publicar se llena esta lista, con fecha y resultado:
 | P-9 | El ping de cron-job.org está activo y Render no se durmió en 24 h (historial de cron-job.org) | RF-3 |
 | P-10 | El selector de fecha del iPhone no deja elegir fechas futuras, o la app las rechaza al instante | RF-7, R-4 |
 | P-11 | Neon se apaga solo: en «Monitoring», el cómputo queda en `Idle` 5 min después del último uso, con el ping activo | R-2 |
-| P-12 | V-1 a V-7 de §6.6 | RF-26, RF-27 |
+| P-12 | V-1 a V-8 de §6.6 | RF-26, RF-27 |
 | P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 |
 | P-14 | Dos últimas versiones mayores de Safari y Chrome: el iPhone 16 con iOS al día más un Android o Chrome de escritorio | RNF-2 |
+| P-15 | El gestor de contraseñas del iPhone ofrece guardar la contraseña al entrar y rellenarla después, en Safari y en la app instalada. Si no rellena en la app instalada, se copia desde la app Contraseñas | RF-1 |
 
 ---
 
@@ -1328,8 +1475,8 @@ Al publicar se llena esta lista, con fecha y resultado:
 
 | Requisito | Dónde en el plan | Pruebas |
 |-----------|------------------|---------|
-| RF-1 Contraseña recordada | §4.5, §4.4 | Componentes: login 200/401/429, «Entrar» conectando, CL-25, CL-33, CL-34 |
-| RF-2 Cerrar sesión | §4.5 | Componentes: CL-26 |
+| RF-1 Sesión de 30 días | §4.5, §4.4, §5.5 | Backend: CL-50, atributos de la cookie; componentes: login 204/401/429, «Entrar» conectando, CL-25, CL-33, CL-34, CL-53; E2E de sesión; revisión P-15 |
+| RF-2 Cerrar sesión | §4.5, §5.5 | Backend: CL-51, CL-52, aislamiento; componentes: CL-26 y cierre sin confirmar; E2E de sesión |
 | RF-3 Despertar | §4.4, §4.7, §6.7 | Componentes: CL-11, CL-42, CL-44; revisión P-9 |
 | RF-4 Sin conexión | §1.1, §4.4 | Componentes: CL-10 (offline → banner y no guarda) |
 | RF-5 Escribir montos | §3.2, §3.4 | Unitarias §3.5: CL-1 a CL-7, CL-30 a CL-32, CL-43 |
@@ -1353,22 +1500,22 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RF-23 Navegación y tema | §1.4, §2.1 | Componentes: barra con 5 pestañas; E2E a11y en ambos temas; revisión P-6 |
 | RF-24 Datos y mensajes | §4.2, §4.3 | Componentes por tipo de `ApiError`; E2E CL-39; revisión P-7 |
 | RF-25 PWA y versiones | §4.8 | Componentes: CL-41; revisión P-1, P-8 (CL-28) |
-| RF-26 Publicación | §5.1, §6 | Backend CORS: CL-29, CL-40; revisión P-12 |
-| RF-27 Contraseña y límite | §5.2 | Backend: CL-34, CL-45, CL-46, CL-47; revisión V-5, V-6 |
+| RF-26 Publicación | §5.1, §6 | Backend, origen: CL-29, CL-40; revisión P-12 |
+| RF-27 Contraseña y límite | §5.2 | Backend: CL-34, CL-45, CL-46, CL-47, CL-54; revisión V-5, V-6 |
 | RF-28 Uso de categorías | §5.3 | Backend: orden, ventana, anulados, archivadas y aislamiento |
 | RNF-1 Rapidez | §7.3 | E2E con contador de toques |
 | RNF-2 Mobile-first | §7.4 | E2E 360 px y 44 px; revisión P-14 |
 | RNF-3 Rendimiento | §7.7 | Revisión P-3 (medición obligatoria) |
 | RNF-4 Dinero exacto | §3 | Unitarias §3.5 e ida y vuelta |
-| RNF-5 Seguridad | §4.5, §5.1, §5.2, §6.6 | Backend CORS y límite; revisión V-1 a V-7 |
+| RNF-5 Seguridad | §4.5, §5.1, §5.2, §5.5, §6.6 | Backend: origen, límite y sesiones; revisión V-1 a V-8 |
 | RNF-6 Datos sintéticos | §7.3 | Revisión en cada PR; E2E solo con «Demo» |
 | RNF-7 Idioma | §3.2, §4.2, §5.2 | Catálogos `lib/messages.ts` y `domain/messages.py`; pruebas de mensajes |
 | RNF-8 Verificabilidad | §7.5, §7.6 | CI y trazabilidad automática |
 | RNF-9 Accesibilidad | §7.4 | axe en ambos temas |
-| RNF-10 Aislamiento | §5.3 | `test_isolation.py` con `/categories/usage`; RF-27 exento |
+| RNF-10 Aislamiento | §5.3, §5.5 | `test_isolation.py` con `/categories/usage`, y aislamiento de sesiones; el límite de RF-27, exento |
 | RNF-11 Preparada para crecer | §1.4 | Prueba con 5 pestañas; revisión P-13 |
 
-Los 28 RF y los 11 RNF tienen cobertura. Los 49 casos límite quedan
+Los 28 RF y los 11 RNF tienen cobertura. Los 54 casos límite quedan
 vigilados por §7.6.
 
 ---
@@ -1381,13 +1528,13 @@ vigilados por §7.6.
 | R-2 | **Neon no documenta si una conexión abierta y ociosa impide que se apague** (https://neon.com/docs/introduction/scale-to-zero no define «inactivo») | Medio | Se elimina la duda: `NullPool` en producción + conexión con pooler (§5.4). Se comprueba por revisión (P-11) |
 | R-3 | **Teclado en Safari:** abrir el teclado sin un toque extra depende de detalles de iOS | Bajo | `flushSync` + foco en el mismo toque (§4.6). El toque extra está aceptado en la spec y la constitución |
 | R-4 | **`max` en `<input type="date">`:** no está confirmado que el selector del iPhone impida elegir fechas futuras | Bajo | Validación inmediata en la web + el núcleo. Si la revisión P-10 muestra que el selector sí permite elegirlas, propongo reformular la viñeta de RF-7 a «rechaza al instante» |
-| R-5 | **Petición previa de CORS:** cada petición con `Authorization` obliga al navegador a preguntar antes con `OPTIONS`, lo que suma un viaje de ida y vuelta | Medio (RNF-3) | `max_age=600` para que el navegador recuerde el permiso. Safari podría recordarlo menos tiempo. Se mide en P-3; si no cumple, se estudia antes de cambiar el diseño |
+| R-5 | **Paso extra por Vercel:** cada petición a la API pasa por Vercel antes de llegar a Render | Medio (RNF-3) | A cambio desaparece la petición previa `OPTIONS` de CORS. Se mide en P-3; si no cumple, se estudia antes de cambiar el diseño |
 | R-6 | **Render puede reiniciar el servicio gratis cuando quiera** (https://render.com/docs/free). El despertar tarda «alrededor de un minuto», y el límite de intentos se reinicia | Bajo | La espera de 90 s cubre el minuto. El reinicio del límite se acepta (§5.2) |
 | R-7 | **Docker en el plan gratis de Render:** no está prohibido, pero tampoco hay una frase oficial que lo confirme | Bajo | Se confirma al crear el servicio (§6.3). Si no se puede, se detiene la publicación: usar otro método chocaría con el principio 7 («el backend corre en Docker») |
 | R-8 | **Vercel Hobby solo admite uso personal o no comercial** (https://vercel.com/legal/terms, §4) y puede desactivar proyectos «con o sin aviso» | Bajo | La app es personal y sin fines comerciales. Si alguna vez cobra, hay que cambiar de plan o de proveedor |
-| R-9 | **Contraseña en `localStorage`** (riesgo aceptado D-5) | Medio | CSP estricta, sin scripts de terceros (§4.5). Desaparece en la 004 |
+| R-9 | **Sesión abierta en el dispositivo** (riesgo aceptado D-5) | Medio | Cookie `HttpOnly`, vence a los 30 días, «Cerrar todas las sesiones», CSP estricta y sin scripts de terceros (§4.5) |
 | R-10 | **«Dos últimas versiones mayores» (RNF-2):** Playwright trae una sola versión de cada motor | Bajo | Pruebas con el motor actual + revisión P-14. La compilación de Vite apunta a navegadores modernos |
-| R-11 | **Respuestas `500` sin cabeceras CORS:** Starlette genera los errores no controlados **por fuera** del middleware de CORS. El navegador ve un fallo de red, no el mensaje | Bajo | En una mutación, la web muestra «no sabemos si se guardó». Es el lado seguro: con un `500` el núcleo deshizo la transacción y la persona revisa antes de reintentar |
+| R-11 | **Errores que genera Vercel:** si el núcleo no contesta, Vercel responde con un `502`, `503` o `504` propio | Bajo | En una mutación, la web muestra «no sabemos si se guardó» (§4.1). Es el lado seguro: la persona revisa antes de reintentar |
 | R-12 | **Publicar desde `main` en cada push:** con despliegue automático, un commit sin probar en `main` llega a producción | Medio | Propuesta 1 de §10: trabajar en ramas y fusionar a `main` solo con CI en verde |
 | R-13 | **Gasto de Neon:** cada uso mantiene encendido el cómputo unos 5 min después de la última consulta | Bajo | Con 0,25 CU fijo, 20 usos al día ≈ 15 CU-h al mes, frente a 100 disponibles |
 | R-14 | **El plan 001 decía «no desplegar antes de la 004»** (plan 001, R-5) | — | La spec 002 lo supera con RF-27: contraseña de 16+ caracteres y límite de intentos |
@@ -1409,7 +1556,14 @@ Aprobados el 2026-11-26:
    `frontend/src/` (§1.2). **Aplicado.**
 4. **`.env.example`:** añadir `CORS_ORIGINS` y `MIGRATION_DATABASE_URL`,
    y crear `frontend/.env.example` con `VITE_API_URL`. Se hace en las
-   tareas que los introducen.
+   tareas que los introducen. `frontend/.env.example` se borra en la T69.
+
+Aprobados el 2026-12-29:
+
+5. **AGENTS.md, estructura de carpetas:** `session/` ya no guarda la
+   contraseña. **Aplicado.**
+6. **Plan 001, §5.6 y DT-11:** nota que remite a §5.5 de este plan.
+   **Aplicado.**
 
 ---
 
@@ -1433,6 +1587,9 @@ Aprobados el 2026-11-26:
   alguien prueba muchas llaves equivocadas, la puerta se bloquea 15
   minutos. Pero lo que más protege es que la llave sea larga (16+
   caracteres).
+- **La sesión es una manilla de evento.** Muestras la contraseña una vez en
+  la entrada y te ponen una manilla que vale 30 días. La app no guarda tu
+  contraseña, y puedes anular una manilla o todas.
 - **Dos cosas que los proveedores no explican bien, y las probamos:**
   cómo informa Render la dirección real de cada visitante, y si Neon se
   apaga con conexiones abiertas. La primera se verifica con un

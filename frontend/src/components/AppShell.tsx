@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Outlet, ScrollRestoration } from "react-router";
 import { TABS } from "@/app/nav";
-import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
+import { TopBanner, useHasTopBanner } from "@/components/Banner";
 import { TabBar } from "@/components/TabBar";
 import { type Notice, Toast } from "@/components/Toast";
 import { FiltersProvider } from "@/features/movements/filtersStore";
@@ -16,7 +16,7 @@ export interface ShellContext {
 
 /** Lo que rodea a toda pantalla: avisos, contenido, barra y hoja de registro. */
 export function AppShell() {
-	const hasNotice = useLastingNotice();
+	const hasNotice = useHasTopBanner();
 	const { isOpen, open, close, amountRef, formKey } = useRegisterSheet();
 	const [notice, setNotice] = useState<Notice | null>(null);
 	const closeNotice = useCallback(() => setNotice(null), []);
@@ -27,7 +27,7 @@ export function AppShell() {
 				inert={isOpen}
 				className="min-h-dvh bg-background text-foreground"
 			>
-				<ConnectionBanner />
+				<TopBanner />
 				<main
 					className={cn(
 						"mx-auto max-w-2xl px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]",

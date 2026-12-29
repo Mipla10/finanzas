@@ -3,7 +3,7 @@ import { useBalances } from "@/api/queries";
 import type { AccountBalanceOut } from "@/api/types";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
-import { Money } from "@/components/Money";
+import { HeadlineMoney, Money } from "@/components/Money";
 import { Section } from "@/components/Section";
 import { Button } from "@/components/ui/button";
 import { ACCOUNT_TYPE_LABELS } from "@/features/accounts/accountTypes";
@@ -21,9 +21,7 @@ export function AccountsScreen() {
 				(balances.data.accounts.length > 0 ? (
 					<>
 						<Section title="Saldo total">
-							<p className="text-2xl font-semibold">
-								<Money cents={balances.data.total_cents} />
-							</p>
+							<HeadlineMoney cents={balances.data.total_cents} />
 						</Section>
 						{groupBalances(balances.data).map(({ group, accounts }) =>
 							group ? (

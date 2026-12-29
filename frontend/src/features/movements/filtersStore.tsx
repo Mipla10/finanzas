@@ -17,7 +17,7 @@ const FiltersContext = createContext<FiltersStore | null>(null);
 
 /**
  * Los filtros de la pestaña Movimientos, solo en memoria: siguen al cambiar de
- * pestaña y al vencer la contraseña, pero no después de cerrar sesión.
+ * pestaña y al vencer la sesión, pero no después de cerrar sesión.
  */
 export function FiltersProvider({ children }: { children: ReactNode }) {
 	const { signOuts } = useSession();

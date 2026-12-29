@@ -36,7 +36,6 @@ afterEach(async () => {
 function client(onUnauthorized = vi.fn()) {
 	return createApiClient({
 		baseUrl,
-		getPassword: () => "demo-password-1234",
 		onUnauthorized,
 		timeoutMs: 300,
 	});

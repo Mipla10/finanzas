@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from support import signed_in
 
 from finanzas import main
 from finanzas.api.deps import get_owner_id
@@ -91,11 +92,8 @@ def test_app_seeds_at_startup_and_get_owner_id_returns_that_user(
         return {"owner_id": str(owner_id)}
 
     settings = Settings(_env_file=None, app_password="clave-de-prueba-12")
-    app = main.create_app(settings, protected_routers=[whoami])
+    app = signed_in(main.create_app(settings, protected_routers=[whoami]))
     with TestClient(app) as client:  # «with» = arranca y apaga la app (lifespan)
-        response = client.get(
-            f"{main.API_PREFIX}/whoami",
-            headers={"Authorization": "Bearer clave-de-prueba-12"},
-        )
+        response = client.get(f"{main.API_PREFIX}/whoami")
     assert len(calls) == 1  # la siembra corre una vez al arrancar
     assert response.json() == {"owner_id": str(seeded)}

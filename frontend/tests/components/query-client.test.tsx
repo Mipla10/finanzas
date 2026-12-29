@@ -25,7 +25,6 @@ const BASE_URL = "http://api.test";
 const server = setupServer();
 const api = createApiClient({
 	baseUrl: BASE_URL,
-	getPassword: () => "demo-password-1234",
 	onUnauthorized: () => {},
 });
 

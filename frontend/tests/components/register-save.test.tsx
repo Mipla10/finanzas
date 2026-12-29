@@ -122,7 +122,7 @@ beforeEach(() => {
 		}),
 	);
 	localStorage.clear();
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {

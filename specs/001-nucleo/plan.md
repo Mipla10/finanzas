@@ -997,6 +997,10 @@ class FixedClock:    construido con un instante fijo; se puede avanzar en el tes
   `src/` lo comprueban.
 
 ### 5.6 Protección con contraseña única (RNF-4)
+> **Nota (2026-12-29):** la spec 002 cambió `Authorization: Bearer` por una
+> sesión con cookie (plan 002 §5.5). Lo que sigue describe el diseño
+> original de la 001.
+
 - **Configuración:** la variable `APP_PASSWORD` se lee en `config.py`. Si
   falta, tiene menos de 12 caracteres o contiene caracteres que no sean
   ASCII imprimibles sin espacios (`!`…`~`), `Settings` lanza un error y
@@ -1143,7 +1147,7 @@ local; en producción (Neon) se usan otras, configuradas en el proveedor.
 | DT-8 | API síncrona | API `async` | Con un usuario y PostgreSQL local no hay ganancia, y los tests se complican. |
 | DT-9 | Paginación `limit`/`offset` | Paginación por cursor (*keyset*) | Es más simple de usar y de probar. El cursor solo conviene con cientos de miles de filas. |
 | DT-10 | `Clock` inyectado como dependencia | Librerías que «congelan» el tiempo (`freezegun`, `time-machine`) | Evita una dependencia extra y no parchea el reloj global. También cubre `created_at`, porque no se usa `now()` de la BD. |
-| DT-11 | Contraseña en la cabecera `Authorization: Bearer` | HTTP Basic o cookie de sesión | Basic hace que el navegador muestre un diálogo propio. Las cookies exigen protección CSRF (un tipo de ataque entre sitios web). Bearer es estándar y funciona igual desde la web y desde WhatsApp. |
+| DT-11 | Contraseña en la cabecera `Authorization: Bearer` | HTTP Basic o cookie de sesión | Basic hace que el navegador muestre un diálogo propio. Las cookies exigen protección CSRF (un tipo de ataque entre sitios web). Bearer es estándar y funciona igual desde la web y desde WhatsApp. **Nota (2026-12-29):** la spec 002 la cambió por una sesión con cookie (plan 002 §5.5). |
 | DT-12 | `ENUM` de PostgreSQL para los tipos | Tablas de catálogo (`movement_types`) | Los valores son fijos y conocidos. Un catálogo solo añade joins. |
 | DT-13 | Capa `services/` separada | Lógica de negocio dentro de los routers | El principio 8 exige un dominio separado. Los servicios también sirven a WhatsApp (005) y al importador (006) sin pasar por HTTP. |
 | DT-14 | Tests contra **PostgreSQL real**, con rollback por test | SQLite en memoria | El principio 5 lo exige. Además, SQLite no tiene `ENUM`, ni `FOR UPDATE`, ni los mismos `CHECK`: los tests pasarían y producción fallaría. |

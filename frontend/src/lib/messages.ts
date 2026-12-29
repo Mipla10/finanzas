@@ -21,6 +21,13 @@ export const LOGIN_MESSAGES = {
 	unexpected: "Algo salió mal. Intenta de nuevo en un momento.",
 } as const;
 
+export const SIGN_OUT_MESSAGES = {
+	one_not_confirmed:
+		"No pudimos confirmar que la sesión se cerró. Revisa tu conexión e inténtalo de nuevo.",
+	all_not_confirmed:
+		"No pudimos confirmar que las sesiones se cerraron. Revisa tu conexión e inténtalo de nuevo.",
+} as const;
+
 export const CONNECTION_MESSAGES = {
 	connecting: "Conectando…",
 	failed: "No se pudo conectar con el servidor",

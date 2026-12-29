@@ -9,6 +9,7 @@ export type AdjustmentDirection = "in" | "out";
 
 export type BackendErrorType =
 	| "unauthorized"
+	| "forbidden"
 	| "too_many_requests"
 	| "not_found"
 	| "conflict"

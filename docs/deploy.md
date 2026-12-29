@@ -1,0 +1,295 @@
+# Guía de publicación
+
+Cómo poner la app en internet, gratis, y cómo publicar versiones nuevas. Los
+resultados de las comprobaciones se anotan en [review-002.md](review-002.md).
+
+| Pieza | Qué es | Dónde vive | Costo |
+|-------|--------|------------|-------|
+| Base de datos | El archivador donde queda todo | Neon, plan Free | $0 |
+| Núcleo | La bodega: hace las cuentas y cuida la puerta | Render, plan Free | $0 |
+| Web | La vitrina que abres en el celular | Vercel, plan Hobby | $0 |
+| Ping | Un despertador para el núcleo | cron-job.org | $0 |
+
+Tu celular solo habla con Vercel. Vercel sirve la web y **reenvía** todo lo que
+empieza por `/api/` al núcleo en Render, que es el único que habla con Neon.
+
+**Sigue este orden:** contraseña → Neon → Render → Vercel → origen autorizado →
+verificación → ping → iPhone.
+
+## Reglas de seguridad
+
+- La contraseña y las cadenas de conexión (la dirección de la base **con su
+  clave incluida**) van solo en tu gestor de contraseñas y en el panel de Render.
+  Nunca en un archivo del proyecto, en un chat ni en una captura de pantalla.
+- La contraseña real se escribe solo en la app, **nunca en la terminal**.
+- Hasta que V-5 y V-6 (paso 6) cumplan, no crees cuentas ni movimientos en la app
+  publicada.
+
+Lo que va entre `<` y `>` se reemplaza por tu valor, sin los signos.
+
+## 1. Antes de empezar
+
+1. Genera la contraseña de producción, desde `backend/`:
+
+   ```bash
+   uv run python -c "import secrets; print(secrets.token_urlsafe(24))"
+   ```
+
+   Da unos 32 caracteres al azar. Guárdala en tu gestor de contraseñas. Es la
+   defensa principal de la app: no la cambies por una que puedas recordar.
+2. Confirma en GitHub que `main` tiene la CI en verde. Render y Vercel publican
+   lo que haya en `main`.
+
+## 2. Neon (base de datos)
+
+1. Crea una cuenta en <https://neon.com> con el plan **Free**.
+2. Crea el proyecto `finanzas`:
+   - región **AWS US East (N. Virginia)**, cerca de Colombia y de Render;
+   - **PostgreSQL 16**, igual que en tu computador.
+3. En la configuración del cómputo, deja el tamaño **fijo en 0,25 CU**. El plan
+   incluye 100 horas de CU al mes, que son unas 400 horas encendida a ese tamaño.
+4. En «Connect», copia **dos** cadenas de conexión a tu gestor de contraseñas:
+   - **con pooler** (el nombre del servidor incluye `-pooler`): la usa la app;
+   - **directa** (sin `-pooler`): la usan las migraciones.
+5. En las dos, cambia el comienzo `postgresql://` por `postgresql+psycopg://` y
+   conserva `?sslmode=require` al final.
+
+No crees tablas a mano: las crean las migraciones cuando arranca el núcleo.
+
+## 3. Render (núcleo)
+
+1. Crea una cuenta en <https://render.com> y un *workspace* (espacio de trabajo)
+   **solo para este proyecto**. El paso 7 explica por qué.
+2. **New → Web Service**, con el repositorio de GitHub:
+
+   | Campo | Valor |
+   |-------|-------|
+   | Root Directory | `backend` |
+   | Runtime / Language | **Docker** |
+   | Branch | `main` |
+   | Region | Virginia (US East) |
+   | Instance Type | **Free** |
+   | Health Check Path | `/api/v1/health` |
+   | Auto-Deploy | Sí |
+
+   Si el plan Free no te deja elegir Docker, **detente**: hay que revisar el plan.
+3. En «Environment», crea estas variables:
+
+   | Variable | Valor |
+   |----------|-------|
+   | `APP_ENV` | `production` |
+   | `APP_PASSWORD` | La contraseña del paso 1 |
+   | `DATABASE_URL` | La cadena de Neon **con pooler** |
+   | `MIGRATION_DATABASE_URL` | La cadena de Neon **directa** |
+   | `CORS_ORIGINS` | De momento, `https://pendiente.invalid` |
+
+   `CORS_ORIGINS` es la lista de páginas que pueden hacer cambios. Aún no conoces
+   la tuya; se corrige en el paso 5.
+4. Despliega y mira el registro (*log*): primero corren las migraciones
+   (`Running upgrade …`) y luego arranca el servidor. Si una migración falla, el
+   núcleo nuevo no arranca.
+5. Anota la dirección: `https://<servicio>.onrender.com`. No es secreta.
+6. Haz las comprobaciones V-1, V-2 y V-3 del paso 6.
+
+## 4. Vercel (web)
+
+### 4.1 Primero, pon la dirección de Render en `vercel.json`
+
+`frontend/vercel.json` trae una dirección **de ejemplo**:
+
+```
+https://cambiar-por-la-url-de-render.invalid
+```
+
+Los dominios `.invalid` no pueden existir. Si se publicara la web sin cambiarla,
+la app no conectaría, pero la contraseña tampoco llegaría a nadie.
+
+Reemplaza solo esa parte. Sin barra final y conservando `/api/:path*`:
+
+```json
+"destination": "https://<servicio>.onrender.com/api/:path*"
+```
+
+Copia la dirección desde el panel de Render, letra por letra: allí llegará tu
+contraseña. El cambio va en la rama de la fase 6 y entra a `main` con pull request
+y CI en verde, **antes** de crear el proyecto en Vercel.
+
+### 4.2 Crea el proyecto
+
+1. Crea una cuenta en <https://vercel.com> con el plan **Hobby**, que es solo para
+   uso personal y no comercial.
+2. **Add New → Project**, con el mismo repositorio:
+
+   | Campo | Valor |
+   |-------|-------|
+   | Root Directory | `frontend` |
+   | Framework Preset | Vite |
+   | Build Command | `npm run build` |
+   | Output Directory | `dist` |
+   | Node.js Version | 24.x |
+
+3. **Variables de entorno: ninguna.** La web llama a su propia dirección.
+4. Despliega y anota el dominio de «Settings → Domains». Suele ser
+   `https://<proyecto>.vercel.app`.
+
+## 5. Autorizar tu web en el núcleo
+
+En Render, cambia `CORS_ORIGINS` por el dominio **exacto** de Vercel, con
+`https://` y **sin barra final**:
+
+```
+https://<proyecto>.vercel.app
+```
+
+Guarda y espera a que Render reinicie el servicio. Las *previews* (versiones de
+prueba que Vercel crea por cada rama) no están en la lista, así que no pueden
+iniciar sesión ni hacer cambios.
+
+## 6. Verificación
+
+Obligatoria antes de guardar datos reales. En la terminal, define tus dos
+direcciones una sola vez:
+
+```bash
+NUCLEO=https://<servicio>.onrender.com
+WEB=https://<proyecto>.vercel.app
+```
+
+| # | Qué se comprueba | Esperado |
+|---|------------------|----------|
+| V-1 | El núcleo está vivo | `{"status":"ok"}` |
+| V-2 | La documentación está apagada | `404` las dos veces |
+| V-3 | Sin sesión no se ven los saldos | `401` |
+| V-4 | Un cambio desde otra página se rechaza | `403` |
+| V-7 | `http://` lleva a `https://` | `308` y la dirección con `https://` |
+
+```bash
+# V-1
+curl -s "$NUCLEO/api/v1/health"; echo
+# V-2
+curl -s -o /dev/null -w "%{http_code}\n" "$NUCLEO/docs"
+curl -s -o /dev/null -w "%{http_code}\n" "$NUCLEO/openapi.json"
+# V-3
+curl -s -o /dev/null -w "%{http_code}\n" "$NUCLEO/api/v1/balances"
+# V-4 (la contraseña es inventada)
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "$NUCLEO/api/v1/session" \
+  -H "Origin: https://evil.example" -H "Content-Type: application/json" \
+  -d '{"password":"inventada-para-probar"}'
+# V-7
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" "${WEB/https/http}"
+```
+
+El primer intento puede tardar cerca de un minuto si el núcleo estaba dormido.
+
+### V-8: la cookie y la caché
+
+1. En el computador, abre la dirección de Vercel. Abre las herramientas del
+   navegador (F12) y elige «Network».
+2. Entra con tu contraseña y selecciona la petición `session`. En «Response
+   Headers», `set-cookie` debe traer: `__Host-finanzas_session`, `HttpOnly`,
+   `Secure`, `SameSite=Strict`, `Path=/` y `Max-Age=2592000`.
+3. Toca «Actualizar» en Inicio dos veces y selecciona cada petición `balances`:
+   `cache-control` debe decir `no-store`, y `x-vercel-cache` nunca `HIT`.
+
+No copies ni compartas el valor de la cookie: es tu sesión. **Deja esta ventana
+abierta** para V-6.
+
+### V-5: nadie puede disfrazarse para evitar el bloqueo
+
+El núcleo bloquea por 15 minutos una conexión con 10 intentos fallidos. Aquí se
+finge venir cada vez de un lugar distinto; el núcleo no debe creerlo:
+
+```bash
+for n in $(seq 1 11); do
+  curl -s -o /dev/null -w "$n: %{http_code}\n" -X POST "$NUCLEO/api/v1/session" \
+    -H "X-Forwarded-For: 10.0.0.$n" -H "Content-Type: application/json" \
+    -d '{"password":"inventada-para-probar"}'
+done
+```
+
+**Esperado:** `401` del 1 al 10 y `429` en el 11.
+
+### V-6: el bloqueo no afecta a los demás
+
+Antes de que pasen 15 minutos desde V-5:
+
+1. En el iPhone, entra por la dirección de Vercel con tu contraseña. Debe entrar.
+2. En la ventana de V-8, toca «Actualizar». Debe seguir funcionando.
+
+Al terminar, reinicia el servicio en Render («Manual Deploy → Restart service»)
+para borrar los contadores, o espera 15 minutos.
+
+**Si V-5 o V-6 no cumplen, no uses la app con datos reales.** Anota lo que viste en
+`review-002.md`: hay que cambiar cómo el núcleo reconoce cada conexión.
+
+## 7. Ping: que el núcleo no se duerma
+
+Render apaga un servicio gratis tras 15 minutos sin visitas, y despertarlo toma
+cerca de un minuto.
+
+1. Crea una cuenta gratis en <https://cron-job.org>.
+2. Crea una tarea:
+   - dirección: `https://<servicio>.onrender.com/api/v1/health`;
+   - método `GET`, cada **10 minutos**;
+   - sin cabeceras ni contraseña;
+   - con aviso por correo si falla.
+3. Al día siguiente, revisa que su historial esté en verde.
+
+**Por qué alcanzan las 750 horas.** Render regala 750 horas al mes **por
+workspace**, no por servicio. Un servicio encendido todo un mes de 31 días usa
+31 × 24 = 744. Alcanza para uno solo: con otro servicio en el mismo workspace, las
+horas se acabarían y Render suspendería los dos hasta el mes siguiente.
+
+**Por qué el ping no gasta Neon.** `/health` responde sin tocar la base de datos,
+así que Neon se sigue apagando sola a los 5 minutos. Compruébalo en «Monitoring».
+
+## 8. Instalar en el iPhone
+
+1. Abre la dirección de Vercel en **Safari**.
+2. Toca Compartir → «Agregar a inicio».
+3. Abre la app desde el ícono y entra con tu contraseña. Hay que entrar otra vez
+   aunque ya lo hayas hecho en Safari: la app instalada guarda sus datos aparte.
+
+La sesión dura 30 días. Después te pedirá la contraseña de nuevo.
+
+## Riesgo aceptado: una sesión abierta en el celular
+
+La app no guarda tu contraseña, pero deja la sesión abierta 30 días. Quien use tu
+celular **desbloqueado** puede ver y cambiar tus datos. Es una decisión consciente
+(D-5 de la spec 002): pedir la contraseña cada vez haría lento registrar un gasto.
+Protege el celular con código o Face ID.
+
+**Si pierdes el celular o sospechas de alguien:**
+
+1. Entra desde otro dispositivo y usa «Más → Cerrar todas las sesiones».
+2. Si crees que alguien conoce la contraseña, genera otra (paso 1) y cambia
+   `APP_PASSWORD` en Render. Eso también cierra todas las sesiones.
+
+## Publicar una versión nueva
+
+`main` se publica sola: lo que entra ahí llega a tu celular. Por eso nunca se
+trabaja directamente en `main`.
+
+1. Trabaja en una rama y súbela a GitHub.
+2. Abre un pull request hacia `main`.
+3. Espera a que la CI (los robots que prueban todo) esté **en verde**.
+4. Fusiona. Render y Vercel publican solos en unos minutos; las migraciones corren
+   al arrancar el núcleo.
+5. Comprueba V-1 y abre la app. Si estaba abierta, aparece «Hay una versión nueva
+   — Actualizar».
+
+## Si algo falla
+
+| Qué ves | Causa probable |
+|---------|----------------|
+| El núcleo no arranca en Render | Falta una variable o no cumple las reglas (contraseña de 16 caracteres o más, `CORS_ORIGINS` con `https://` y sin barra final). El *log* dice cuál, sin mostrar su valor |
+| La app dice que no se pudo conectar con el servidor | La dirección de `vercel.json` es la de ejemplo o está mal escrita, o el núcleo está caído (V-1) |
+| «Esta página no tiene permiso para hacer cambios» | `CORS_ORIGINS` no es idéntico al dominio que abriste, o abriste una *preview* |
+| «Demasiados intentos fallidos» | Bloqueo de 15 minutos. Las sesiones ya abiertas siguen funcionando |
+
+## Fuentes
+
+- Render, plan gratis y horas por workspace: <https://render.com/docs/free>
+- Neon, límites del plan Free: <https://neon.com/docs/introduction/plans>
+- Vercel, `vercel.json`: <https://vercel.com/docs/project-configuration/vercel-json>
+- cron-job.org, preguntas frecuentes: <https://cron-job.org/faq/>
