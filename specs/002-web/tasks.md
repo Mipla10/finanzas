@@ -813,7 +813,7 @@ en el chat.
     español y nada se desborda en pantalla.
   - **Commit:** `feat(002): T49 mensajes y estados de pantalla`
 
-- [ ] **T50 · E2E de los demás flujos**
+- [x] **T50 · E2E de los demás flujos**
   - **Cubre:** RF-10, RF-15 a RF-22, CL-15, CL-17, CL-23, CL-24 · Plan §7.3
   - **Depende de:** T49
   - **Tests primero:** `tests/e2e/flows.spec.ts`:
