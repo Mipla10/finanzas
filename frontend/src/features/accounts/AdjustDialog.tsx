@@ -1,10 +1,10 @@
-import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ApiError } from "@/api/errors";
 import { useReloadMovementData } from "@/api/queries";
 import type { AccountOut, AdjustmentOut, AdjustmentRequest } from "@/api/types";
-import { Banner } from "@/components/Banner";
+import { useSendOnce } from "@/api/useSendOnce";
+import { InlineConnectionBanner } from "@/components/Banner";
 import { SaveError } from "@/components/SaveError";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dialog";
 import { AmountInput } from "@/features/register/AmountInput";
 import { describeWarnings } from "@/features/register/confirmation";
-import { CONNECTION_MESSAGES } from "@/lib/messages";
 import { formatCents, parseAmount } from "@/lib/money";
 import { useConnection } from "@/session/ConnectionProvider";
 import { useSession } from "@/session/SessionProvider";
@@ -37,40 +36,24 @@ export function AdjustDialog({
 	const reloadMovementData = useReloadMovementData();
 	const [isOpen, setIsOpen] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
-	// Frena un segundo toque que llegue antes de que React desactive el botón.
-	const isLocked = useRef(false);
-	const { mutate, reset, data, error, isPending } = useMutation({
-		mutationFn: (body: AdjustmentRequest) =>
+	const { submit, reset, data, error, isSending } = useSendOnce({
+		send: (body: AdjustmentRequest) =>
 			api.request<AdjustmentOut>(
 				"POST",
 				`/accounts/${account.id}/adjustments`,
 				{ body },
 			),
 		onSuccess: () => reloadMovementData(),
-		onError: (cause) => {
-			isLocked.current = false;
-			if (cause instanceof ApiError && cause.kind === "unknown_outcome") {
-				reloadMovementData();
-			}
-		},
+		onUnknown: () => reloadMovementData(),
 	});
 
 	function toggle(next: boolean) {
 		// Cerrarlo a medio guardar escondería el resultado.
-		if (isPending) {
+		if (isSending) {
 			return;
 		}
-		isLocked.current = false;
 		reset();
 		setIsOpen(next);
-	}
-
-	function confirm(cents: number) {
-		if (isLocked.current) {
-			return;
-		}
-		isLocked.current = true;
-		mutate({ real_balance_cents: cents });
 	}
 
 	return (
@@ -108,7 +91,7 @@ export function AdjustDialog({
 							<AdjustForm
 								inputRef={inputRef}
 								error={error}
-								isSaving={isPending}
+								isSaving={isSending}
 								onEdit={() => {
 									// «No sabemos si se guardó» sigue siendo cierto al escribir.
 									if (
@@ -118,7 +101,7 @@ export function AdjustDialog({
 										reset();
 									}
 								}}
-								onConfirm={confirm}
+								onConfirm={(cents) => submit({ real_balance_cents: cents })}
 							/>
 						</>
 					)}
@@ -143,7 +126,7 @@ function AdjustForm({
 	onEdit,
 	onConfirm,
 }: AdjustFormProps) {
-	const { status, canSave, wakeUp } = useConnection();
+	const { status, canSave } = useConnection();
 	const [amount, setAmount] = useState("");
 	const [wasAttempted, setWasAttempted] = useState(false);
 
@@ -191,11 +174,7 @@ function AdjustForm({
 				error={rejection}
 			/>
 			{error && !rejection && !isUnauthorized && <SaveError error={error} />}
-			{(status === "failed" || status === "offline") && (
-				<Banner action={{ label: "Reintentar", onClick: wakeUp }}>
-					{CONNECTION_MESSAGES[status]}
-				</Banner>
-			)}
+			<InlineConnectionBanner />
 			<Button type="submit" size="lg" disabled={!canSave || isSaving}>
 				{buttonLabel}
 			</Button>

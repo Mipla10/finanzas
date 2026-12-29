@@ -1,7 +1,8 @@
-import { Link, useParams } from "react-router";
+import { Link, useOutletContext, useParams } from "react-router";
 import { isNotFound } from "@/api/errors";
 import { useMovement, useMovementHistory } from "@/api/queries";
 import type { MovementOut } from "@/api/types";
+import type { ShellContext } from "@/components/AppShell";
 import { DataList, type DataRow } from "@/components/DataList";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
@@ -15,6 +16,7 @@ import {
 	isCorrectable,
 	MOVEMENT_TYPE_LABELS,
 } from "@/features/movements/movementTypes";
+import { VoidDialog } from "@/features/movements/VoidDialog";
 import { formatDay, formatMoment, todayBogota } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -75,6 +77,7 @@ export function MovementDetailScreen() {
 }
 
 function Actions({ movement }: { movement: MovementOut }) {
+	const { onNotice } = useOutletContext<ShellContext>();
 	if (movement.voided) {
 		return null;
 	}
@@ -86,10 +89,7 @@ function Actions({ movement }: { movement: MovementOut }) {
 					<Link to={`/movimientos/${movement.id}/corregir`}>Corregir</Link>
 				</Button>
 			)}
-			{/* Empieza a funcionar en la T46. */}
-			<Button variant="outline" className="flex-1" disabled>
-				Anular
-			</Button>
+			<VoidDialog movement={movement} onNotice={onNotice} />
 		</div>
 	);
 }

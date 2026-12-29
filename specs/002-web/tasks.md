@@ -759,7 +759,7 @@ en el chat.
     registro.
   - **Commit:** `feat(002): T45 corregir movimiento`
 
-- [ ] **T46 · Anular**
+- [x] **T46 · Anular**
   - **Cubre:** RF-20 · Plan §1.3
   - **Depende de:** T44
   - **Tests primero:** `tests/components/void.test.tsx`:

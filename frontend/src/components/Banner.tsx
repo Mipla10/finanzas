@@ -13,7 +13,12 @@ export function Banner({ children, action }: BannerProps) {
 		<div className="flex min-h-11 items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1 text-sm text-secondary-foreground">
 			<p>{children}</p>
 			{action && (
-				<Button variant="outline" size="sm" onClick={action.onClick}>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={action.onClick}
+				>
 					{action.label}
 				</Button>
 			)}
@@ -51,4 +56,14 @@ export function ConnectionBanner() {
 			)}
 		</div>
 	);
+}
+
+/** El mismo aviso dentro de un diálogo, que tapa el de arriba. */
+export function InlineConnectionBanner() {
+	const { status, wakeUp } = useConnection();
+	return status === "failed" || status === "offline" ? (
+		<Banner action={{ label: "Reintentar", onClick: wakeUp }}>
+			{CONNECTION_MESSAGES[status]}
+		</Banner>
+	) : null;
 }
