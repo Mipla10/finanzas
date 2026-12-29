@@ -978,7 +978,7 @@ en el chat.
     fáciles de tocar y nada se sale de la pantalla.
   - **Commit:** `test(002): T55 accesibilidad en tema claro y oscuro`
 
-- [ ] **T56 · Cobertura de la web y trazabilidad de casos límite**
+- [x] **T56 · Cobertura de la web y trazabilidad de casos límite**
   - **Cubre:** RNF-8, criterio de finalización 1 · Plan §7.5, §7.6, §7.7
   - **Depende de:** T53, T54, T55, T71
   - **Tests primero:** `tests/traceability.test.ts` falla si algún CL del

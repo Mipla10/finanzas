@@ -97,6 +97,15 @@ export default defineConfig({
 		coverage: {
 			provider: "v8",
 			include: ["src/**/*.{ts,tsx}"],
+			// Sin alcanzarlos, la CI falla (plan 002 §7.5).
+			thresholds: {
+				lines: 80,
+				branches: 80,
+				functions: 80,
+				statements: 80,
+				// El dinero y las fechas no admiten rincones sin probar.
+				"src/lib/**": { lines: 95, branches: 95 },
+			},
 		},
 	},
 });
