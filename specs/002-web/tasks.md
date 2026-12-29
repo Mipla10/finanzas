@@ -995,7 +995,7 @@ en el chat.
     probar, y queda lista la hoja de revisión para tu celular.
   - **Commit:** `test(002): T56 cobertura y trazabilidad de la web`
 
-- [ ] **T57 · Guía de publicación (`docs/deploy.md`)**
+- [x] **T57 · Guía de publicación (`docs/deploy.md`)**
   - **Cubre:** RF-26, RF-3 (ping), D-5 · Plan §6
   - **Depende de:** T11, T54
   - **Tests primero:** no aplica (documento).
