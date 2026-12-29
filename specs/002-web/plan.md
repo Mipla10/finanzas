@@ -609,9 +609,12 @@ de login encima de lo que haya en pantalla (CL-25, CL-50).
 
 ```
 cerrar(ruta):                     # DELETE /session o DELETE /sessions
-    204, o 401 (ya estaba cerrada) →
+    204, o 401 en DELETE /session (ya estaba cerrada) →
         storage.clearAll() borra TODAS las claves finanzas.*
         queryClient.clear(); mostrar el login               # CL-26
+    401 en DELETE /sessions →
+        pedir la contraseña: esta sesión terminó, pero las demás no se
+        cerraron; la pregunta sigue abierta para repetirla
     cualquier otra cosa →
         decir que no se confirmó el cierre y dejar todo igual
 ```

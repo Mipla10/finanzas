@@ -87,17 +87,30 @@ function LoginForm() {
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className="flex w-full max-w-sm flex-col gap-4"
+			className="relative flex w-full max-w-sm flex-col gap-4"
 			noValidate
 		>
 			<DialogTitle className="text-2xl">Finanzas</DialogTitle>
 			<DialogDescription>
 				Escribe la contraseña de la app para entrar.
 			</DialogDescription>
+			{/* Los gestores de contraseñas esperan usuario y contraseña juntos. Este
+			    no se envía al núcleo. Con `hidden` o `display: none` lo ignorarían. */}
+			<input
+				type="text"
+				name="username"
+				autoComplete="username"
+				value="finanzas"
+				readOnly
+				tabIndex={-1}
+				aria-hidden="true"
+				className="sr-only"
+			/>
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="login-password">Contraseña</Label>
 				<Input
 					id="login-password"
+					name="password"
 					type="password"
 					autoComplete="current-password"
 					value={password}

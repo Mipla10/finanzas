@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA, type VitePWAOptions } from "vite-plugin-pwa";
@@ -54,7 +55,21 @@ export const pwaOptions: Partial<VitePWAOptions> = {
 	},
 };
 
+/**
+ * En este computador, Vite reenvía `/api` al núcleo, como hará Vercel: la web y
+ * la API comparten dirección, y así funciona la cookie de la sesión.
+ */
+const proxy = {
+	"/api": {
+		// Las E2E usan otro puerto.
+		target: process.env.API_PROXY_TARGET ?? "http://localhost:8000",
+		changeOrigin: true,
+	},
+};
+
 export default defineConfig({
+	server: { proxy },
+	preview: { proxy },
 	plugins: [react(), tailwindcss(), VitePWA(pwaOptions)],
 	resolve: {
 		alias: {

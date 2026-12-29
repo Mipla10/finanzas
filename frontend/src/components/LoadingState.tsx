@@ -20,7 +20,7 @@ export function LoadingState({ queries, noun }: LoadingStateProps) {
 	const isDisconnected = useLastingNotice();
 	const isMissing = queries.some((query) => query.data === undefined);
 	const failed = queries.filter((query) => query.isError);
-	// Con la contraseña vencida ya aparece el login encima.
+	// Con la sesión vencida ya aparece el login encima.
 	const error = failed.find(
 		({ error: cause }) =>
 			!(cause instanceof ApiError && cause.kind === "unauthorized"),

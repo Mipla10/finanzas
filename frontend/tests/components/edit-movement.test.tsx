@@ -107,7 +107,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-11T15:00:00Z"));
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	movement = EXPENSE;
 	accounts = [
 		account("a1", "Banco Demo"),

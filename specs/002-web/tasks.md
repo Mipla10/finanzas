@@ -900,7 +900,7 @@ en el chat.
     días y a anularlas.
   - **Commit:** `feat(002): T68 sesiones con cookie en el núcleo`
 
-- [ ] **T69 · La web usa la cookie**
+- [x] **T69 · La web usa la cookie**
   - **Cubre:** RF-1, RF-2, RF-23, CL-25, CL-26, CL-33, CL-34, CL-53 · Plan §4.1, §4.5, §7.3
   - **Depende de:** T68
   - **Tests primero:**

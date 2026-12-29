@@ -111,8 +111,8 @@ export function useReloadCategoryData(): () => void {
 }
 
 /**
- * Valor de `enabled` para toda consulta: sin contraseña contaría como intento
- * fallido, y con el núcleo dormido solo habría varias peticiones esperando.
+ * Valor de `enabled` para toda consulta: sin sesión solo habría errores
+ * 401, y con el núcleo dormido solo habría varias peticiones esperando.
  */
 export function useQueriesEnabled(): boolean {
 	const { isActive } = useSession();

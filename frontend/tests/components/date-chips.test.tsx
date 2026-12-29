@@ -45,7 +45,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
 	// Solo el reloj: los temporizadores siguen siendo reales.
 	vi.useFakeTimers({ toFake: ["Date"] });
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {

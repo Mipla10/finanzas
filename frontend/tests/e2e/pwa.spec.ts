@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { API_URL } from "./support/env";
+import { WEB_URL } from "./support/env";
 import { startSession } from "./support/session";
 
 test("RF-25: what stays in the cache are files of the app, never data of the core", async ({
@@ -10,7 +10,7 @@ test("RF-25: what stays in the cache are files of the app, never data of the cor
 	await page.evaluate(() => navigator.serviceWorker.ready);
 
 	// Con el service worker ya al mando, se recorren las pantallas con datos.
-	const balances = page.waitForResponse(`${API_URL}/api/v1/balances`);
+	const balances = page.waitForResponse(`${WEB_URL}/api/v1/balances`);
 	await page.goto("/cuentas");
 	expect((await balances).ok()).toBe(true);
 	await expect(

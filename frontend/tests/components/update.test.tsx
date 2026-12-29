@@ -68,7 +68,7 @@ beforeEach(() => {
 			http.get(`${API}/${path}`, () => HttpResponse.json({ items: [] })),
 		),
 	);
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {

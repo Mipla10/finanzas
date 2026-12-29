@@ -99,7 +99,7 @@ export function ActionDialog<T>({
 		field !== undefined &&
 		error.field === field;
 	const fieldError = problem ?? (isFieldRejected ? error.message : undefined);
-	// Con la contraseña vencida ya aparece el login encima.
+	// Con la sesión vencida ya aparece el login encima.
 	const formError = isFieldRejected || cause === "unauthorized" ? null : error;
 	let buttonLabel = confirmLabel;
 	if (isSending) {

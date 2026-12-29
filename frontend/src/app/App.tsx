@@ -8,11 +8,12 @@ import { SessionProvider } from "@/session/SessionProvider";
 import { UpdateProvider } from "@/session/UpdateProvider";
 
 interface AppProps {
-	apiUrl: string;
+	/** Otra dirección para el núcleo. Solo la usan las pruebas. */
+	apiUrl?: string;
 	router: ComponentProps<typeof RouterProvider>["router"];
 }
 
-export function App({ apiUrl, router }: AppProps) {
+export function App({ apiUrl = "", router }: AppProps) {
 	const [queryClient] = useState(createQueryClient);
 	return (
 		<QueryClientProvider client={queryClient}>

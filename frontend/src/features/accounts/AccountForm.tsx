@@ -110,7 +110,7 @@ export function AccountForm() {
 	const errorOf = (field: (typeof FORM_FIELDS)[number]) =>
 		field === rejectedField ? rejection?.message : undefined;
 
-	// Con la contraseña vencida ya aparece el login encima.
+	// Con la sesión vencida ya aparece el login encima.
 	const formError =
 		rejectedField || rejection?.kind === "unauthorized" ? null : error;
 

@@ -19,8 +19,8 @@ export interface RequestOptions {
 }
 
 export interface ApiClientConfig {
+	/** Vacía: la misma dirección de la web, que reenvía /api/ al núcleo. */
 	baseUrl: string;
-	getPassword: () => string | null;
 	onUnauthorized: () => void;
 	timeoutMs?: number;
 }
@@ -86,14 +86,6 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 		const isMutation = options.isMutation ?? method !== "GET";
 		const timeoutMs = options.timeoutMs ?? defaultTimeoutMs;
 
-		const headers: Record<string, string> = {
-			"Content-Type": "application/json",
-		};
-		const password = config.getPassword();
-		if (password) {
-			headers.Authorization = `Bearer ${password}`;
-		}
-
 		const controller = new AbortController();
 		let timedOut = false;
 		const timer = setTimeout(() => {
@@ -106,7 +98,8 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 		try {
 			response = await fetch(url, {
 				method,
-				headers,
+				// La sesión va en una cookie que añade el navegador.
+				headers: { "Content-Type": "application/json" },
 				body:
 					options.body === undefined ? undefined : JSON.stringify(options.body),
 				// Son datos financieros: que el navegador no los guarde en su caché.
@@ -172,7 +165,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 					details,
 				});
 			}
-			// Respondió el proxy de Render, no el núcleo: el guardado pudo llegar.
+			// Respondió el proxy (Vercel o Render), no el núcleo: el guardado pudo llegar.
 			const isUnknown = isMutation && GATEWAY_ERRORS.includes(response.status);
 			throw new ApiError(isUnknown ? "unknown_outcome" : "unexpected", {
 				status: response.status,

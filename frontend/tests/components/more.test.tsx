@@ -28,6 +28,9 @@ import { version } from "../../package.json";
 
 const BASE_URL = "http://api.test";
 let balanceRequests: number;
+/** Lo que se le pidió cerrar al núcleo. */
+let closed: string[];
+const noContent = () => new HttpResponse(null, { status: 204 });
 const server = setupServer(
 	http.get(`${BASE_URL}/api/v1/health`, () =>
 		HttpResponse.json({ status: "ok" }),
@@ -36,16 +39,29 @@ const server = setupServer(
 		balanceRequests += 1;
 		return HttpResponse.json({ total_cents: 777 });
 	}),
+	http.post(`${BASE_URL}/api/v1/session`, noContent),
+	http.delete(`${BASE_URL}/api/v1/session`, () => {
+		closed.push("session");
+		return noContent();
+	}),
+	http.delete(`${BASE_URL}/api/v1/sessions`, () => {
+		closed.push("sessions");
+		return noContent();
+	}),
 );
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
 	balanceRequests = 0;
+	closed = [];
 	localStorage.clear();
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+	server.resetHandlers();
+	vi.restoreAllMocks();
+});
 afterAll(() => server.close());
 
 /** Un dato que sigue montado debajo del login al cerrar sesión. */
@@ -78,7 +94,7 @@ async function openMore() {
 }
 
 describe("more screen", () => {
-	it("shows only «Categorías», the version and «Cerrar sesión»", async () => {
+	it("shows only «Categorías», the version and the two ways to sign out", async () => {
 		const { router } = await openMore();
 		const main = within(screen.getByRole("main"));
 
@@ -88,6 +104,7 @@ describe("more screen", () => {
 		]);
 		expect(main.getAllByRole("button").map((x) => x.textContent)).toEqual([
 			"Cerrar sesión",
+			"Cerrar todas las sesiones",
 		]);
 		expect(main.getByText(`Versión ${version}`)).toBeInTheDocument();
 
@@ -105,6 +122,7 @@ describe("more screen", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
 		await screen.findByRole("dialog");
+		expect(closed).toEqual(["session"]);
 		expect(screen.getByLabelText("Contraseña")).toHaveValue("");
 		expect(Object.keys(localStorage)).toEqual(["otra.app"]);
 		const cached = queryClient.getQueryCache().getAll();
@@ -125,7 +143,121 @@ describe("more screen", () => {
 
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		await screen.findByText("total: 777");
-		// La primera carga, la prueba de la contraseña y la recarga.
-		expect(balanceRequests).toBe(3);
+		// La primera carga y la recarga.
+		expect(balanceRequests).toBe(2);
+	});
+
+	it.each([
+		["the network fails", () => HttpResponse.error()],
+		["the server fails", () => HttpResponse.json({}, { status: 500 })],
+	])("RF-2: if %s, says so and does not sign out", async (_, answer) => {
+		server.use(http.delete(`${BASE_URL}/api/v1/session`, answer));
+		localStorage.setItem("finanzas.v1.lastAccounts", '{"expense":"a1"}');
+		await openMore();
+
+		fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"No pudimos confirmar que la sesión se cerró. Revisa tu conexión e inténtalo de nuevo.",
+		);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.getByText("total: 777")).toBeInTheDocument();
+		expect(Object.keys(localStorage).sort()).toEqual([
+			"finanzas.v1.hasSession",
+			"finanzas.v1.lastAccounts",
+		]);
+
+		// Al reintentar, el aviso se va y la sesión se cierra.
+		server.resetHandlers();
+		fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+		await screen.findByRole("dialog");
+		expect(localStorage).toHaveLength(0);
+	});
+
+	it("signs out if the server had already closed this session", async () => {
+		server.use(
+			http.delete(`${BASE_URL}/api/v1/session`, () =>
+				HttpResponse.json({}, { status: 401 }),
+			),
+		);
+		localStorage.setItem("finanzas.v1.lastAccounts", '{"expense":"a1"}');
+		await openMore();
+
+		fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+		await screen.findByRole("dialog", { name: "Finanzas" });
+		await waitFor(() => expect(localStorage).toHaveLength(0));
+	});
+
+	it("sends a double tap on «Cerrar sesión» only once", async () => {
+		await openMore();
+		const button = screen.getByRole("button", { name: "Cerrar sesión" });
+		fireEvent.click(button);
+		fireEvent.click(button);
+
+		await screen.findByRole("dialog", { name: "Finanzas" });
+		expect(closed).toEqual(["session"]);
+	});
+});
+
+describe("closing every session (RF-2)", () => {
+	async function ask() {
+		await openMore();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Cerrar todas las sesiones" }),
+		);
+		return within(
+			await screen.findByRole("dialog", {
+				name: "¿Cerrar todas las sesiones?",
+			}),
+		);
+	}
+
+	it("asks first, and cancelling closes nothing", async () => {
+		const dialog = await ask();
+		expect(dialog.getByText(/incluido este/)).toBeInTheDocument();
+
+		fireEvent.click(dialog.getByRole("button", { name: "Cancelar" }));
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(closed).toEqual([]);
+	});
+
+	it("S002 CL-51: closes all of them and asks for the password here too", async () => {
+		const dialog = await ask();
+		fireEvent.click(dialog.getByRole("button", { name: "Cerrar todas" }));
+
+		await screen.findByRole("dialog", { name: "Finanzas" });
+		expect(closed).toEqual(["sessions"]);
+		expect(localStorage).toHaveLength(0);
+	});
+
+	it("if the server does not confirm, says so and signs nobody out", async () => {
+		server.use(
+			http.delete(`${BASE_URL}/api/v1/sessions`, () => HttpResponse.error()),
+		);
+		const dialog = await ask();
+		fireEvent.click(dialog.getByRole("button", { name: "Cerrar todas" }));
+
+		expect(await dialog.findByRole("alert")).toHaveTextContent(
+			"No pudimos confirmar que las sesiones se cerraron.",
+		);
+		expect(localStorage.getItem("finanzas.v1.hasSession")).toBe("1");
+	});
+
+	it("a 401 does not pass for closed: the other devices are still in", async () => {
+		server.use(
+			http.delete(`${BASE_URL}/api/v1/sessions`, () =>
+				HttpResponse.json({}, { status: 401 }),
+			),
+		);
+		localStorage.setItem("finanzas.v1.lastAccounts", '{"expense":"a1"}');
+		const dialog = await ask();
+		fireEvent.click(dialog.getByRole("button", { name: "Cerrar todas" }));
+
+		// Pide la contraseña y, debajo, la pregunta sigue abierta para repetirla.
+		await screen.findByRole("dialog", { name: "Finanzas" });
+		expect(screen.getByText("¿Cerrar todas las sesiones?")).toBeInTheDocument();
+		expect(localStorage.getItem("finanzas.v1.lastAccounts")).not.toBeNull();
 	});
 });

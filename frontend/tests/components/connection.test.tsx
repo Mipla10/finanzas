@@ -46,14 +46,13 @@ const asleep = async () => {
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	calls = [];
 	health = awake;
 	balances = () => HttpResponse.json({ total_cents: 777 });
 	server.use(
-		http.get(`${BASE_URL}/api/v1/health`, ({ request }) => {
+		http.get(`${BASE_URL}/api/v1/health`, () => {
 			calls.push("health");
-			expect(request.headers.get("authorization")).toBeNull();
 			return health();
 		}),
 		http.get(`${BASE_URL}/api/v1/balances`, () => {

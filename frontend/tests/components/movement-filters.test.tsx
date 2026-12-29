@@ -69,6 +69,10 @@ beforeEach(() => {
 		http.get(`${BASE_URL}/api/v1/merchants`, () =>
 			HttpResponse.json({ items: [] }),
 		),
+		http.all(
+			`${BASE_URL}/api/v1/session`,
+			() => new HttpResponse(null, { status: 204 }),
+		),
 		http.get(`${BASE_URL}/api/v1/balances`, () =>
 			HttpResponse.json({ accounts: [], groups: [], total_cents: 0 }),
 		),
@@ -133,7 +137,7 @@ beforeEach(() => {
 			});
 		}),
 	);
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -337,7 +341,7 @@ describe("movement filters", () => {
 		expect(main().getByText("Totales")).toBeVisible();
 	});
 
-	it("signing out forgets the filters; an expired password does not", async () => {
+	it("signing out forgets the filters; an expired session does not", async () => {
 		const router = await openMovements();
 		await touch(check("Ajuste"));
 		const enter = async () => {

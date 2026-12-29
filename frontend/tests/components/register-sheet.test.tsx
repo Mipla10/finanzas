@@ -45,7 +45,7 @@ beforeEach(() => {
 			HttpResponse.json({ items: [] }),
 		),
 	);
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -205,9 +205,14 @@ describe("register sheet", () => {
 	});
 
 	it("S002 CL-25: a 401 puts the login over the open sheet, which keeps the amount", async () => {
+		let hasNewSession = false;
 		server.use(
-			http.get(`${BASE_URL}/api/v1/balances`, ({ request }) =>
-				request.headers.get("authorization") === "Bearer new-password-5678"
+			http.post(`${BASE_URL}/api/v1/session`, () => {
+				hasNewSession = true;
+				return new HttpResponse(null, { status: 204 });
+			}),
+			http.get(`${BASE_URL}/api/v1/balances`, () =>
+				hasNewSession
 					? HttpResponse.json({ accounts: [], groups: [], total_cents: 0 })
 					: HttpResponse.json({}, { status: 401 }),
 			),

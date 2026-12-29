@@ -23,14 +23,12 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe("api client", () => {
-	it("adds Authorization Bearer header and builds query parameters including arrays", async () => {
-		let receivedAuth: string | null = null;
+	it("builds query parameters including arrays", async () => {
 		let receivedTypes: string[] = [];
 		let receivedLimit: string | null = null;
 
 		server.use(
 			http.get(`${BASE_URL}/api/v1/movements`, ({ request }) => {
-				receivedAuth = request.headers.get("authorization");
 				const url = new URL(request.url);
 				receivedTypes = url.searchParams.getAll("type");
 				receivedLimit = url.searchParams.get("limit");
@@ -49,7 +47,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: `${BASE_URL}/`,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -67,7 +64,6 @@ describe("api client", () => {
 		);
 
 		expect(data.items).toEqual([]);
-		expect(receivedAuth).toBe("Bearer demo-password-1234");
 		expect(receivedTypes).toEqual(["expense", "income"]);
 		expect(receivedLimit).toBe("50");
 	});
@@ -77,7 +73,6 @@ describe("api client", () => {
 		server.use(http.all(`${BASE_URL}/api/v1/*`, () => HttpResponse.json({})));
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => null,
 			onUnauthorized: vi.fn(),
 		});
 
@@ -89,7 +84,7 @@ describe("api client", () => {
 		expect(modes).toEqual(["no-store", "no-store"]);
 	});
 
-	it("omits Authorization header when there is no password and returns undefined on 204", async () => {
+	it("leaves the session to the browser and returns undefined on 204", async () => {
 		let receivedAuth: string | null = "unexpected";
 
 		server.use(
@@ -101,12 +96,12 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => null,
 			onUnauthorized: vi.fn(),
 		});
 
 		const result = await client.request<void>("DELETE", "/accounts/a1");
 		expect(result).toBeUndefined();
+		// La cookie la añade el navegador: la web no conoce ningún secreto.
 		expect(receivedAuth).toBeNull();
 	});
 
@@ -131,7 +126,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -172,7 +166,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "wrong-password",
 			onUnauthorized,
 		});
 
@@ -209,7 +202,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -236,7 +228,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -260,7 +251,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -288,7 +278,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -315,7 +304,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -341,7 +329,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -378,7 +365,6 @@ describe("api client", () => {
 
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 
@@ -413,7 +399,6 @@ describe("api client", () => {
 			);
 			const client = createApiClient({
 				baseUrl: BASE_URL,
-				getPassword: () => "demo-password-1234",
 				onUnauthorized: vi.fn(),
 			});
 
@@ -445,7 +430,6 @@ describe("api client", () => {
 		);
 		const client = createApiClient({
 			baseUrl: BASE_URL,
-			getPassword: () => "demo-password-1234",
 			onUnauthorized: vi.fn(),
 		});
 

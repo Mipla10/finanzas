@@ -226,7 +226,7 @@ export function MovementForm({
 		isAccountMissing && wasAttempted
 			? SAVE_MESSAGES.account_required
 			: undefined;
-	// Con la contraseña vencida ya aparece el login encima (CL-25).
+	// Con la sesión vencida ya aparece el login encima (CL-25).
 	const formError =
 		error && !rejectedField && rejection?.kind !== "unauthorized"
 			? error

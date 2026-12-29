@@ -51,10 +51,9 @@ export function ConnectionProvider({
 		currentWake.current = wake;
 		setStatus("connecting");
 
-		// Sin contraseña: /health es público y debe funcionar antes de entrar.
+		// /health es público: funciona antes de entrar.
 		const client = createApiClient({
 			baseUrl: apiUrl,
-			getPassword: () => null,
 			onUnauthorized: () => {},
 		});
 		let result: ConnectionStatus = "ready";

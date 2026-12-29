@@ -97,6 +97,10 @@ beforeEach(() => {
 		http.get(`${BASE_URL}/api/v1/accounts`, () =>
 			HttpResponse.json({ items: ACCOUNTS }),
 		),
+		http.post(
+			`${BASE_URL}/api/v1/session`,
+			() => new HttpResponse(null, { status: 204 }),
+		),
 		http.get(`${BASE_URL}/api/v1/balances`, () => {
 			balanceLoads += 1;
 			return HttpResponse.json({
@@ -132,7 +136,7 @@ beforeEach(() => {
 			},
 		),
 	);
-	localStorage.setItem("finanzas.v1.password", "demo-password-1234");
+	localStorage.setItem("finanzas.v1.hasSession", "1");
 	vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -372,7 +376,7 @@ describe("adjust to the real balance", () => {
 		expect(field()).toHaveValue("1.000");
 	});
 
-	it("an expired password asks for it on top and keeps what I wrote", async () => {
+	it("an expired session asks for the password on top and keeps what I wrote", async () => {
 		respond = () =>
 			HttpResponse.json(
 				{
