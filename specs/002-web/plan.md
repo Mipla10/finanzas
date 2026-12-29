@@ -475,7 +475,8 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
   a dibujar el botón (CL-8).
 - **Texto del botón (RF-9):** en el registro, el botón dice «Guardar en
   ‹cuenta›» o «Transferir a ‹destino›». Sin cuenta elegida dice
-  «Guardar». «conectando…» reemplaza todo el texto.
+  «Guardar». Al corregir dice «Guardar cambios»: no se crea un movimiento
+  nuevo. «conectando…» reemplaza todo el texto.
 
 ### 4.2 Errores en pantalla (RF-24)
 
@@ -485,7 +486,7 @@ función request(método, ruta, { cuerpo, consulta, esMutación }):
 | `http` sin `field` o con un campo desconocido | El `message` del núcleo arriba del formulario |
 | `unauthorized` | Aparece la capa de login; el formulario queda intacto debajo |
 | `rate_limited` | El mensaje del núcleo y «Espera unos minutos antes de volver a intentarlo» |
-| `unknown_outcome` (mutación; también un 502, 503 o 504 que no viene del núcleo) | «No sabemos si se guardó. Revisa tus movimientos antes de volver a intentarlo.» con un enlace a Movimientos. No reintenta y conserva lo escrito |
+| `unknown_outcome` (mutación; también un 502, 503 o 504 que no viene del núcleo) | «No sabemos si se guardó. Revisa tus movimientos antes de volver a intentarlo.» con un enlace a Movimientos. Al administrar cuentas o categorías dice «Revisa tus cuentas…» o «Revisa tus categorías…», con un enlace a esa pantalla. No reintenta y conserva lo escrito |
 | `network` / `timeout` (consulta) | «No se pudo cargar. Revisa tu conexión.» con «Reintentar» |
 | `unexpected` | «Algo salió mal en el servidor. Intenta de nuevo en un momento.» |
 
@@ -496,15 +497,16 @@ en español y `balance_cents`) se muestran en la confirmación (RF-12).
 
 | Consulta | Endpoint | Se recarga… |
 |----------|----------|-------------|
-| `balances` | `GET /balances` | Al abrir Inicio o Cuentas, y al volver a primer plano |
-| `monthTotals` | `GET /movements?date_from=…&date_to=…&limit=10` (da los totales del mes y los últimos 10) | Igual |
-| `movements(filtros)` | `GET /movements` con `limit=50` y `offset` (consulta infinita) | Al entrar a Movimientos: **se reinicia** desde la primera página (`resetQueries`), con los filtros conservados (RF-17, CL-48) |
+| `balances` | `GET /balances` | Al abrir Inicio, Cuentas o la pantalla de una cuenta, y al volver a primer plano |
+| `monthTotals` | `GET /movements?date_from=…&date_to=…&limit=1` (solo se usan los totales del mes) | Igual |
+| `latestMovements` | `GET /movements?limit=10` (los últimos 10, de cualquier mes) | Al abrir Inicio, y al volver a primer plano |
+| `movements(filtros)` | `GET /movements` con `limit=50` y `offset` (consulta infinita) | Al entrar a Movimientos: **empieza** desde la primera página, con los filtros conservados (RF-17, CL-48). La lista se olvida al salir de la pestaña (`gcTime: 0`), así que al volver se hace una sola petición |
 | `accountMovements(id, filtros)` | Igual, con `account_id` | Filtros propios de la pantalla (CL-49) |
-| `accounts` | `GET /accounts?include_archived=true` | Al abrir el registro o Cuentas |
+| `accounts` | `GET /accounts?include_archived=true` | Al abrir el registro, «corregir», Cuentas (también «nueva» y «archivadas»), la pantalla de una cuenta o Movimientos |
 | `categoryUsage(kind)` | `GET /categories/usage?kind=…` (nuevo, §5.3) | Al abrir el registro |
-| `categories` | `GET /categories?include_archived=true` | Al abrir Categorías o «corregir» |
+| `categories` | `GET /categories?include_archived=true` | Al abrir Categorías, «corregir», Movimientos o la pantalla de una cuenta |
 | `merchants` | `GET /merchants?limit=200` (el máximo del núcleo) | Al abrir la app o volver a primer plano (RF-11) |
-| `movement(id)` / `history(id)` | `GET /movements/{id}` y `/history` | Al abrir el detalle |
+| `movement(id)` / `history(id)` | `GET /movements/{id}` y `/history` | Al abrir el detalle; `movement(id)`, también al abrir «corregir». Las dos, después de corregir o anular |
 
 **Opciones globales:**
 - `staleTime: 0` y `refetchOnMount: "always"`: cada pantalla pide sus datos
@@ -517,8 +519,10 @@ en español y `balance_cents`) se muestran en la confirmación (RF-12).
   núcleo dormido, cada una con su propio tiempo máximo.
 
 **Después de guardar:** cada mutación invalida lo que cambió. Un
-movimiento nuevo invalida `balances`, `monthTotals`, `movements*`,
-`categoryUsage` y `merchants`.
+movimiento nuevo invalida `balances`, `monthTotals`, `latestMovements`,
+`movements*`, `categoryUsage` y `merchants`. Un cambio en una cuenta o una
+categoría invalida además `accounts` o `categories`, y lo que muestra sus
+nombres.
 
 **Al cerrar sesión:** `queryClient.clear()` borra toda la caché en
 memoria (RF-2).

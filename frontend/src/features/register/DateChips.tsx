@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface DateChipsProps {
+	legend?: string;
 	/** El «hoy» del momento en que se abrió el formulario (CL-36). */
 	today: string;
 	/** Fecha elegida, «AAAA-MM-DD». */
@@ -19,6 +20,7 @@ interface DateChipsProps {
 }
 
 export function DateChips({
+	legend = "Fecha",
 	today,
 	value,
 	onChange,
@@ -46,7 +48,7 @@ export function DateChips({
 
 	return (
 		<fieldset className="min-w-0">
-			<legend className="mb-2 text-sm font-medium">Fecha</legend>
+			<legend className="mb-2 text-sm font-medium">{legend}</legend>
 			<div className="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
 				{shortcuts.map(({ label, day }) => (
 					<label key={label} className={cn(OPTION_CLASS, "justify-center")}>

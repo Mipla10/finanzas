@@ -28,6 +28,7 @@ import type {
 } from "@/api/types";
 import { App } from "@/app/App";
 import { routes } from "@/app/routes";
+import { homeHandlers } from "../support/home-handlers";
 
 const BASE_URL = "http://api.test";
 const LAST = "finanzas.v1.lastAccounts";
@@ -97,6 +98,7 @@ beforeEach(() => {
 	posts = [];
 	respond = (body) => saved(body);
 	server.use(
+		...homeHandlers(BASE_URL),
 		http.get(`${BASE_URL}/api/v1/health`, () =>
 			HttpResponse.json({ status: "ok" }),
 		),
@@ -535,6 +537,7 @@ describe("save a movement", () => {
 		const KEYS = [
 			"balances",
 			"monthTotals",
+			"latestMovements",
 			"movements",
 			"accountMovements",
 			"categoryUsage",

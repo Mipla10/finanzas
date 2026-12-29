@@ -12,6 +12,13 @@ const BOGOTA_FORMATTER = new Intl.DateTimeFormat("en-CA", {
 	day: "2-digit",
 });
 
+const BOGOTA_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+	timeZone: "America/Bogota",
+	hour: "2-digit",
+	minute: "2-digit",
+	hourCycle: "h23",
+});
+
 const WEEKDAYS_ES = [
 	"dom.",
 	"lun.",
@@ -135,6 +142,15 @@ export function formatDay(day: string, today: string): string {
 	return year === todayYear
 		? `${weekday} ${d} ${monthName}`
 		: `${weekday} ${d} ${monthName} ${year}`;
+}
+
+/** Día y hora de Bogotá de una marca de tiempo: «hoy, 10:05 a. m.». La hora no se parte. */
+export function formatMoment(timestamp: string, today: string): string {
+	const instant = new Date(timestamp);
+	const [hours, minutes] = BOGOTA_TIME_FORMATTER.format(instant).split(":");
+	const hour = Number(hours);
+	const period = hour < 12 ? "a.\u00a0m." : "p.\u00a0m.";
+	return `${formatDay(todayBogota(instant), today)}, ${hour % 12 || 12}:${minutes}\u00a0${period}`;
 }
 
 export function isFuture(day: string, today: string): boolean {

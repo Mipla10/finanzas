@@ -37,9 +37,17 @@ export const SAVE_MESSAGES = {
 	category_required: "Elige una categoría.",
 	account_required: "Elige una cuenta.",
 	not_saved: "No se guardó el movimiento",
+	not_corrected: "No se guardó la corrección",
+} as const;
+
+export const ADMIN_MESSAGES = {
+	name_required: "Escribe un nombre.",
+	bank_required: "Elige un banco.",
 } as const;
 
 export const DATE_MESSAGES = {
 	/** El mismo texto que da el núcleo (`date_in_future`). */
 	future: "No se admiten fechas futuras.",
+	/** El mismo texto que da el núcleo (`date_range_inverted`). */
+	inverted: "La fecha inicial no puede ser posterior a la final.",
 } as const;

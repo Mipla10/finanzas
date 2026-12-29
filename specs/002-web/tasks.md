@@ -629,7 +629,7 @@ en el chat.
     toma 3 toques más escribir el monto.
   - **Commit:** `test(002): T36 e2e del registro en tres toques`
 
-- [ ] **T37 · Fusionar la fase 3**
+- [x] **T37 · Fusionar la fase 3**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T27 a T36
   - **Tests primero:** no aplica.
@@ -644,7 +644,7 @@ en el chat.
 
 **Rama:** `002-fase-4-pantallas`
 
-- [ ] **T38 · Inicio**
+- [x] **T38 · Inicio**
   - **Cubre:** RF-13 · Plan §4.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/home.test.tsx` con MSW:
@@ -658,7 +658,7 @@ en el chat.
     gastado este mes.
   - **Commit:** `feat(002): T38 pantalla de inicio`
 
-- [ ] **T39 · Saldos (pestaña Cuentas)**
+- [x] **T39 · Saldos (pestaña Cuentas)**
   - **Cubre:** RF-14 · Plan §1.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/accounts.test.tsx`:
@@ -672,7 +672,7 @@ en el chat.
     bolsillos juntos.
   - **Commit:** `feat(002): T39 pantalla de saldos`
 
-- [ ] **T40 · Lista de movimientos**
+- [x] **T40 · Lista de movimientos**
   - **Cubre:** RF-17, CL-27 · Plan §4.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/movement-list.test.tsx` con MSW:
@@ -689,7 +689,7 @@ en el chat.
     medida que bajas.
   - **Commit:** `feat(002): T40 lista de movimientos`
 
-- [ ] **T41 · Filtros de Movimientos**
+- [x] **T41 · Filtros de Movimientos**
   - **Cubre:** RF-17, CL-48 · Plan §4.3
   - **Depende de:** T40
   - **Tests primero:** `tests/components/movement-filters.test.tsx`:
@@ -703,7 +703,7 @@ en el chat.
     filtros te esperen al volver.
   - **Commit:** `feat(002): T41 filtros de movimientos`
 
-- [ ] **T42 · Pantalla de cuenta**
+- [x] **T42 · Pantalla de cuenta**
   - **Cubre:** RF-15, CL-38, CL-49 · Plan §1.3
   - **Depende de:** T39, T40
   - **Tests primero:** `tests/components/account-screen.test.tsx`:
@@ -716,7 +716,7 @@ en el chat.
   - **En simple:** todo sobre una cuenta en una sola pantalla.
   - **Commit:** `feat(002): T42 pantalla de cuenta`
 
-- [ ] **T43 · Ajustar al saldo real**
+- [x] **T43 · Ajustar al saldo real**
   - **Cubre:** RF-16, CL-21, CL-22 · Plan §1.5
   - **Depende de:** T42
   - **Tests primero:** `tests/components/adjust.test.tsx` con MSW:
@@ -731,7 +731,7 @@ en el chat.
   - **En simple:** escribes lo que ves en el banco y la app crea el ajuste.
   - **Commit:** `feat(002): T43 ajustar saldo`
 
-- [ ] **T44 · Detalle del movimiento e historial**
+- [x] **T44 · Detalle del movimiento e historial**
   - **Cubre:** RF-18, CL-19 · Plan §1.3
   - **Depende de:** T40
   - **Tests primero:** `tests/components/movement-detail.test.tsx`:
@@ -744,7 +744,7 @@ en el chat.
     cambios.
   - **Commit:** `feat(002): T44 detalle e historial del movimiento`
 
-- [ ] **T45 · Corregir**
+- [x] **T45 · Corregir**
   - **Cubre:** RF-19, CL-20 · Plan §1.5
   - **Depende de:** T44, T34
   - **Tests primero:** `tests/components/edit-movement.test.tsx` con MSW:
@@ -759,7 +759,7 @@ en el chat.
     registro.
   - **Commit:** `feat(002): T45 corregir movimiento`
 
-- [ ] **T46 · Anular**
+- [x] **T46 · Anular**
   - **Cubre:** RF-20 · Plan §1.3
   - **Depende de:** T44
   - **Tests primero:** `tests/components/void.test.tsx`:
@@ -772,7 +772,7 @@ en el chat.
   - **En simple:** anular deja rastro; no hay forma de borrar.
   - **Commit:** `feat(002): T46 anular movimiento`
 
-- [ ] **T47 · Administrar cuentas**
+- [x] **T47 · Administrar cuentas**
   - **Cubre:** RF-21, CL-23 · Plan §1.3
   - **Depende de:** T42
   - **Tests primero:** `tests/components/account-admin.test.tsx` con MSW:
@@ -789,7 +789,7 @@ en el chat.
   - **En simple:** crear y ordenar tus cuentas desde la app, sin `/docs`.
   - **Commit:** `feat(002): T47 administrar cuentas`
 
-- [ ] **T48 · Administrar categorías**
+- [x] **T48 · Administrar categorías**
   - **Cubre:** RF-22, CL-24 · Plan §1.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/categories.test.tsx` con MSW:
@@ -800,7 +800,7 @@ en el chat.
   - **En simple:** tus categorías, editables desde la app.
   - **Commit:** `feat(002): T48 administrar categorías`
 
-- [ ] **T49 · Mensajes, estados y textos largos**
+- [x] **T49 · Mensajes, estados y textos largos**
   - **Cubre:** RF-24, RF-6, RNF-7, CL-39 · Plan §4.2
   - **Depende de:** T38 a T48
   - **Tests primero:** `tests/components/states.test.tsx`:
@@ -813,7 +813,7 @@ en el chat.
     español y nada se desborda en pantalla.
   - **Commit:** `feat(002): T49 mensajes y estados de pantalla`
 
-- [ ] **T50 · E2E de los demás flujos**
+- [x] **T50 · E2E de los demás flujos**
   - **Cubre:** RF-10, RF-15 a RF-22, CL-15, CL-17, CL-23, CL-24 · Plan §7.3
   - **Depende de:** T49
   - **Tests primero:** `tests/e2e/flows.spec.ts`:

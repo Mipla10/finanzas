@@ -1,39 +1,36 @@
 import { Navigate, type RouteObject } from "react-router";
 import { AppShell } from "@/components/AppShell";
+import { AccountForm } from "@/features/accounts/AccountForm";
+import { AccountScreen } from "@/features/accounts/AccountScreen";
+import { AccountsScreen } from "@/features/accounts/AccountsScreen";
+import { ArchivedAccountsScreen } from "@/features/accounts/ArchivedAccountsScreen";
+import { CategoriesScreen } from "@/features/categories/CategoriesScreen";
+import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
-
-/** Pantalla provisional: cada tarea de la fase 4 reemplaza la suya. */
-function ComingSoon({ title }: { title: string }) {
-	return (
-		<>
-			<h1 className="text-2xl font-semibold">{title}</h1>
-			<p className="mt-2 text-muted-foreground">
-				Esta pantalla está en construcción.
-			</p>
-		</>
-	);
-}
+import { EditMovementScreen } from "@/features/movements/EditMovementScreen";
+import { MovementDetailScreen } from "@/features/movements/MovementDetailScreen";
+import { MovementsScreen } from "@/features/movements/MovementsScreen";
 
 export const routes: RouteObject[] = [
 	{
 		element: <AppShell />,
 		children: [
-			{ path: "/", element: <ComingSoon title="Inicio" /> },
-			{ path: "/movimientos", element: <ComingSoon title="Movimientos" /> },
-			{ path: "/movimientos/:id", element: <ComingSoon title="Movimiento" /> },
+			{ path: "/", element: <HomeScreen /> },
+			{ path: "/movimientos", element: <MovementsScreen /> },
+			{ path: "/movimientos/:id", element: <MovementDetailScreen /> },
 			{
 				path: "/movimientos/:id/corregir",
-				element: <ComingSoon title="Corregir movimiento" />,
+				element: <EditMovementScreen />,
 			},
-			{ path: "/cuentas", element: <ComingSoon title="Cuentas" /> },
-			{ path: "/cuentas/nueva", element: <ComingSoon title="Nueva cuenta" /> },
+			{ path: "/cuentas", element: <AccountsScreen /> },
+			{ path: "/cuentas/nueva", element: <AccountForm /> },
 			{
 				path: "/cuentas/archivadas",
-				element: <ComingSoon title="Cuentas archivadas" />,
+				element: <ArchivedAccountsScreen />,
 			},
-			{ path: "/cuentas/:id", element: <ComingSoon title="Cuenta" /> },
+			{ path: "/cuentas/:id", element: <AccountScreen /> },
 			{ path: "/mas", element: <MoreScreen /> },
-			{ path: "/mas/categorias", element: <ComingSoon title="Categorías" /> },
+			{ path: "/mas/categorias", element: <CategoriesScreen /> },
 			{ path: "*", element: <Navigate to="/" replace /> },
 		],
 	},

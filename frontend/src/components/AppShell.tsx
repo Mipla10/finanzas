@@ -4,9 +4,15 @@ import { TABS } from "@/app/nav";
 import { ConnectionBanner, useLastingNotice } from "@/components/Banner";
 import { TabBar } from "@/components/TabBar";
 import { type Notice, Toast } from "@/components/Toast";
+import { FiltersProvider } from "@/features/movements/filtersStore";
 import { RegisterSheet } from "@/features/register/RegisterSheet";
 import { useRegisterSheet } from "@/features/register/useRegisterSheet";
 import { cn } from "@/lib/utils";
+
+/** Lo que una pantalla puede pedirle a lo que la rodea. */
+export interface ShellContext {
+	onNotice: (notice: Notice) => void;
+}
 
 /** Lo que rodea a toda pantalla: avisos, contenido, barra y hoja de registro. */
 export function AppShell() {
@@ -28,7 +34,9 @@ export function AppShell() {
 						hasNotice && "pt-[calc(5rem+env(safe-area-inset-top))]",
 					)}
 				>
-					<Outlet />
+					<FiltersProvider>
+						<Outlet context={{ onNotice: setNotice } satisfies ShellContext} />
+					</FiltersProvider>
 				</main>
 				<TabBar tabs={TABS} onRegister={open} />
 			</div>

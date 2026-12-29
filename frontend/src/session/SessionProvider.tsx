@@ -21,6 +21,8 @@ export interface Session {
 	login: (password: string) => Promise<void>;
 	/** Borra del dispositivo todo lo de la persona y vuelve a pedir la contraseña. */
 	logout: () => void;
+	/** Cuántas veces se cerró sesión: lo guardado en memoria antes ya no vale. */
+	signOuts: number;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -33,6 +35,7 @@ interface SessionProviderProps {
 export function SessionProvider({ apiUrl, children }: SessionProviderProps) {
 	const queryClient = useQueryClient();
 	const [password, setPassword] = useState(() => storage.get(PASSWORD_KEY));
+	const [signOuts, setSignOuts] = useState(0);
 
 	// Cada contraseña tiene su propio cliente: así, un 401 que llega tarde solo
 	// olvida la contraseña con la que se envió, no una más nueva.
@@ -69,11 +72,12 @@ export function SessionProvider({ apiUrl, children }: SessionProviderProps) {
 		storage.clearAll();
 		queryClient.clear();
 		setPassword(null);
+		setSignOuts((count) => count + 1);
 	}, [queryClient]);
 
 	const session = useMemo(
-		() => ({ isActive: password !== null, api, login, logout }),
-		[password, api, login, logout],
+		() => ({ isActive: password !== null, api, login, logout, signOuts }),
+		[password, api, login, logout, signOuts],
 	);
 
 	return <SessionContext value={session}>{children}</SessionContext>;

@@ -1,0 +1,87 @@
+import { RefreshCw } from "lucide-react";
+import { Link } from "react-router";
+import { useBalances, useLatestMovements, useMonthTotals } from "@/api/queries";
+import { EmptyState } from "@/components/EmptyState";
+import { LoadingState } from "@/components/LoadingState";
+import { Money } from "@/components/Money";
+import { Section } from "@/components/Section";
+import { Button } from "@/components/ui/button";
+import { MovementRow } from "@/features/movements/MovementRow";
+import { TotalsList } from "@/features/movements/TotalsList";
+import { currentMonthRange, todayBogota } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { useConnection } from "@/session/ConnectionProvider";
+
+/** Cuánto hay, cómo va el mes y lo último. Todo tal como lo calcula el núcleo. */
+export function HomeScreen() {
+	const { canSave } = useConnection();
+	const today = todayBogota();
+	const balances = useBalances();
+	const monthTotals = useMonthTotals(currentMonthRange(today));
+	const latest = useLatestMovements();
+	const queries = [balances, monthTotals, latest];
+	const isFetching = queries.some((query) => query.isFetching);
+	const totals = monthTotals.data?.totals;
+
+	return (
+		<div className="flex flex-col gap-6">
+			<header className="flex items-center justify-between">
+				<h1 className="text-2xl font-semibold">Inicio</h1>
+				<Button
+					variant="ghost"
+					size="sm"
+					disabled={!canSave || isFetching}
+					onClick={() => {
+						for (const query of queries) {
+							query.refetch();
+						}
+					}}
+				>
+					<RefreshCw
+						className={cn("size-4", isFetching && "motion-safe:animate-spin")}
+						aria-hidden="true"
+					/>
+					Actualizar
+				</Button>
+			</header>
+			<LoadingState queries={queries} noun="tus datos" />
+			{balances.data && (
+				<Section title="Saldo total">
+					<p className="text-2xl font-semibold">
+						<Money cents={balances.data.total_cents} />
+					</p>
+				</Section>
+			)}
+			{totals && (
+				<Section title="Este mes">
+					<TotalsList totals={totals} />
+				</Section>
+			)}
+			{latest.data && balances.data && (
+				<Section title="Últimos movimientos">
+					{latest.data.items.length > 0 ? (
+						<>
+							<ul className="divide-y divide-border">
+								{latest.data.items.map((movement) => (
+									<li key={movement.id}>
+										<MovementRow movement={movement} today={today} />
+									</li>
+								))}
+							</ul>
+							<Button asChild variant="outline" className="mt-2 w-full">
+								<Link to="/movimientos">Ver todos</Link>
+							</Button>
+						</>
+					) : balances.data.accounts.length > 0 ? (
+						<EmptyState message="Aún no tienes movimientos. Toca «+» para registrar el primero." />
+					) : (
+						<EmptyState
+							message="Para empezar, crea la cuenta donde está tu dinero."
+							action={{ label: "Crear una cuenta", to: "/cuentas/nueva" }}
+						/>
+					)}
+				</Section>
+			)}
+		</div>
+	);
+}
