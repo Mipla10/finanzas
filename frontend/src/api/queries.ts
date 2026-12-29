@@ -103,6 +103,13 @@ export function useReloadAccountData(): () => void {
 	return useReload(ACCOUNT_QUERY_KEYS);
 }
 
+const CATEGORY_QUERY_KEYS = ["categories", "categoryUsage", ...NAME_QUERY_KEYS];
+
+/** Vuelve a pedir lo que cambia al administrar una categoría. */
+export function useReloadCategoryData(): () => void {
+	return useReload(CATEGORY_QUERY_KEYS);
+}
+
 /**
  * Valor de `enabled` para toda consulta: sin contraseña contaría como intento
  * fallido, y con el núcleo dormido solo habría varias peticiones esperando.

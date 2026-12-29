@@ -4,23 +4,12 @@ import { AccountForm } from "@/features/accounts/AccountForm";
 import { AccountScreen } from "@/features/accounts/AccountScreen";
 import { AccountsScreen } from "@/features/accounts/AccountsScreen";
 import { ArchivedAccountsScreen } from "@/features/accounts/ArchivedAccountsScreen";
+import { CategoriesScreen } from "@/features/categories/CategoriesScreen";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { MoreScreen } from "@/features/more/MoreScreen";
 import { EditMovementScreen } from "@/features/movements/EditMovementScreen";
 import { MovementDetailScreen } from "@/features/movements/MovementDetailScreen";
 import { MovementsScreen } from "@/features/movements/MovementsScreen";
-
-/** Pantalla provisional: cada tarea de la fase 4 reemplaza la suya. */
-function ComingSoon({ title }: { title: string }) {
-	return (
-		<>
-			<h1 className="text-2xl font-semibold">{title}</h1>
-			<p className="mt-2 text-muted-foreground">
-				Esta pantalla está en construcción.
-			</p>
-		</>
-	);
-}
 
 export const routes: RouteObject[] = [
 	{
@@ -41,7 +30,7 @@ export const routes: RouteObject[] = [
 			},
 			{ path: "/cuentas/:id", element: <AccountScreen /> },
 			{ path: "/mas", element: <MoreScreen /> },
-			{ path: "/mas/categorias", element: <ComingSoon title="Categorías" /> },
+			{ path: "/mas/categorias", element: <CategoriesScreen /> },
 			{ path: "*", element: <Navigate to="/" replace /> },
 		],
 	},

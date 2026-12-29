@@ -789,7 +789,7 @@ en el chat.
   - **En simple:** crear y ordenar tus cuentas desde la app, sin `/docs`.
   - **Commit:** `feat(002): T47 administrar cuentas`
 
-- [ ] **T48 · Administrar categorías**
+- [x] **T48 · Administrar categorías**
   - **Cubre:** RF-22, CL-24 · Plan §1.3
   - **Depende de:** T37
   - **Tests primero:** `tests/components/categories.test.tsx` con MSW:
