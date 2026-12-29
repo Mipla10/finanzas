@@ -800,7 +800,7 @@ en el chat.
   - **En simple:** tus categorías, editables desde la app.
   - **Commit:** `feat(002): T48 administrar categorías`
 
-- [ ] **T49 · Mensajes, estados y textos largos**
+- [x] **T49 · Mensajes, estados y textos largos**
   - **Cubre:** RF-24, RF-6, RNF-7, CL-39 · Plan §4.2
   - **Depende de:** T38 a T48
   - **Tests primero:** `tests/components/states.test.tsx`:

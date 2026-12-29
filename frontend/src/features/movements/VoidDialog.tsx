@@ -6,6 +6,7 @@ import type {
 	VoidRequest,
 } from "@/api/types";
 import { ActionDialog } from "@/components/ActionDialog";
+import { FieldError } from "@/components/FieldError";
 import type { Notice } from "@/components/Toast";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,6 +35,7 @@ export function VoidDialog({ movement, onNotice }: VoidDialogProps) {
 			confirmLabel="Anular"
 			busyLabel="Anulando…"
 			isDestructive
+			field="reason"
 			send={(fields) => {
 				const reason = String(fields.get("reason")).trim();
 				const body: VoidRequest = { reason: reason || null };
@@ -52,15 +54,18 @@ export function VoidDialog({ movement, onNotice }: VoidDialogProps) {
 			}}
 			onUnknown={() => reloadMovementData(movement.id)}
 		>
-			<div className="flex flex-col gap-2">
-				<Label htmlFor={reasonId}>Motivo (opcional)</Label>
-				<Textarea
-					id={reasonId}
-					name="reason"
-					rows={2}
-					maxLength={REASON_MAX_LENGTH}
-				/>
-			</div>
+			{(reasonError) => (
+				<div className="flex flex-col gap-2">
+					<Label htmlFor={reasonId}>Motivo (opcional)</Label>
+					<Textarea
+						id={reasonId}
+						name="reason"
+						rows={2}
+						maxLength={REASON_MAX_LENGTH}
+					/>
+					{reasonError && <FieldError message={reasonError} />}
+				</div>
+			)}
 		</ActionDialog>
 	);
 }

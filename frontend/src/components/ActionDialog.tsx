@@ -23,6 +23,8 @@ interface ActionDialogProps<T> {
 	/** Mientras se envía: «Anulando…». */
 	busyLabel: string;
 	isDestructive?: boolean;
+	/** El campo de `children` que el núcleo puede rechazar. */
+	field?: string;
 	/** Recibe los campos de `children` por su `name`. */
 	send: (fields: FormData) => Promise<T>;
 	/** Qué falta para poder enviar. `null`: nada. */
@@ -33,7 +35,8 @@ interface ActionDialogProps<T> {
 	onUnknown: () => void;
 	/** Dónde comprobar si se guardó, cuando no se sabe. */
 	review?: ReviewPlace;
-	children?: ReactNode;
+	/** Los campos. Reciben lo que falla en `field`, para mostrarlo a su lado. */
+	children?: (fieldError: string | undefined) => ReactNode;
 }
 
 /** Botón que pide confirmar, o unos pocos datos, antes de cambiar algo. */
@@ -45,6 +48,7 @@ export function ActionDialog<T>({
 	confirmLabel,
 	busyLabel,
 	isDestructive = false,
+	field,
 	send,
 	validate,
 	onSuccess,
@@ -89,6 +93,14 @@ export function ActionDialog<T>({
 	}
 
 	const cause = error instanceof ApiError ? error.kind : null;
+	const isFieldRejected =
+		error instanceof ApiError &&
+		cause === "http" &&
+		field !== undefined &&
+		error.field === field;
+	const fieldError = problem ?? (isFieldRejected ? error.message : undefined);
+	// Con la contraseña vencida ya aparece el login encima.
+	const formError = isFieldRejected || cause === "unauthorized" ? null : error;
 	let buttonLabel = confirmLabel;
 	if (isSending) {
 		buttonLabel = busyLabel;
@@ -126,11 +138,12 @@ export function ActionDialog<T>({
 						}}
 						noValidate
 					>
-						{children}
-						{problem && <FieldError message={problem} />}
-						{/* Con la contraseña vencida ya aparece el login encima. */}
-						{error && cause !== "unauthorized" && (
-							<SaveError error={error} review={review} />
+						{formError && cause === "http" && (
+							<FieldError message={formError.message} />
+						)}
+						{children?.(fieldError)}
+						{formError && cause !== "http" && (
+							<SaveError error={formError} review={review} />
 						)}
 						<InlineConnectionBanner />
 						<div className="flex gap-3">

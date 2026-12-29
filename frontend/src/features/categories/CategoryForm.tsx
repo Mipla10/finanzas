@@ -32,6 +32,7 @@ export function CreateCategory() {
 			confirmLabel="Crear"
 			busyLabel="Creando…"
 			review="categories"
+			field="name"
 			validate={requireName}
 			send={(fields) => {
 				const body: CategoryCreate = {
@@ -46,8 +47,12 @@ export function CreateCategory() {
 			}}
 			onUnknown={reloadCategoryData}
 		>
-			<NameField maxLength={NAME_MAX_LENGTH} />
-			<KindField />
+			{(nameError) => (
+				<>
+					<NameField maxLength={NAME_MAX_LENGTH} error={nameError} />
+					<KindField />
+				</>
+			)}
 		</ActionDialog>
 	);
 }
@@ -81,6 +86,7 @@ export function RenameCategory({ category }: { category: CategoryOut }) {
 			confirmLabel="Guardar"
 			busyLabel="Guardando…"
 			review="categories"
+			field="name"
 			validate={requireName}
 			send={(fields) => {
 				const body: CategoryRename = { name: readName(fields) };
@@ -91,7 +97,13 @@ export function RenameCategory({ category }: { category: CategoryOut }) {
 			onSuccess={reloadCategoryData}
 			onUnknown={reloadCategoryData}
 		>
-			<NameField maxLength={NAME_MAX_LENGTH} defaultValue={category.name} />
+			{(nameError) => (
+				<NameField
+					maxLength={NAME_MAX_LENGTH}
+					defaultValue={category.name}
+					error={nameError}
+				/>
+			)}
 		</ActionDialog>
 	);
 }

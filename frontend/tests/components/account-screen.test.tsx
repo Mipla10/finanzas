@@ -301,11 +301,20 @@ describe("account screen", () => {
 		expect(region("Saldo propio").getByText("$ 0")).toBeVisible();
 	});
 
+	it("an archived account without movements does not invite to register", async () => {
+		isEmpty = true;
+		await open("/cuentas/w1");
+
+		expect(main().getByText("Esta cuenta no tiene movimientos.")).toBeVisible();
+	});
+
 	it("without movements, says so; with filters, offers to remove them", async () => {
 		isEmpty = true;
 		await open("/cuentas/b1");
 		expect(
-			main().getByText("Esta cuenta aún no tiene movimientos."),
+			main().getByText(
+				"Esta cuenta aún no tiene movimientos. Toca «+» para registrar el primero.",
+			),
 		).toBeVisible();
 
 		await touch(check("Gasto"));

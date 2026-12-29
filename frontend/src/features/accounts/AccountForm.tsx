@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useOutletContext } from "react-router";
 import { ApiError } from "@/api/errors";
@@ -67,6 +67,12 @@ export function AccountForm() {
 		},
 		onUnknown: reloadAccountData,
 	});
+	// El rechazo sale arriba, y el botón está abajo.
+	useEffect(() => {
+		if (error) {
+			showFirstError(formRef.current);
+		}
+	}, [error]);
 	const isBankMissing = type === "pocket" && bankId === null;
 
 	function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -103,6 +109,10 @@ export function AccountForm() {
 	const errorOf = (field: (typeof FORM_FIELDS)[number]) =>
 		field === rejectedField ? rejection?.message : undefined;
 
+	// Con la contraseña vencida ya aparece el login encima.
+	const formError =
+		rejectedField || rejection?.kind === "unauthorized" ? null : error;
+
 	let buttonLabel = "Crear cuenta";
 	if (isSending) {
 		buttonLabel = "Creando…";
@@ -125,6 +135,9 @@ export function AccountForm() {
 				}}
 				noValidate
 			>
+				{formError && rejection?.kind === "http" && (
+					<FieldError message={formError.message} />
+				)}
 				<NameField
 					maxLength={NAME_MAX_LENGTH}
 					error={
@@ -194,14 +207,9 @@ export function AccountForm() {
 					El saldo inicial es lo que había al comenzar ese día. Después no se
 					puede cambiar ninguno de los dos.
 				</p>
-				{error &&
-					!rejectedField &&
-					rejection?.kind !== "unauthorized" &&
-					(rejection?.kind === "http" ? (
-						<FieldError message={error.message} />
-					) : (
-						<SaveError error={error} review="accounts" />
-					))}
+				{formError && rejection?.kind !== "http" && (
+					<SaveError error={formError} review="accounts" />
+				)}
 				<Button type="submit" size="lg" disabled={!canSave || isSending}>
 					{buttonLabel}
 				</Button>
@@ -221,6 +229,7 @@ export function RenameAccount({ account }: { account: AccountOut }) {
 			confirmLabel="Guardar"
 			busyLabel="Guardando…"
 			review="accounts"
+			field="name"
 			validate={(fields) =>
 				readName(fields) ? null : ADMIN_MESSAGES.name_required
 			}
@@ -233,7 +242,13 @@ export function RenameAccount({ account }: { account: AccountOut }) {
 			onSuccess={reloadAccountData}
 			onUnknown={reloadAccountData}
 		>
-			<NameField maxLength={NAME_MAX_LENGTH} defaultValue={account.name} />
+			{(nameError) => (
+				<NameField
+					maxLength={NAME_MAX_LENGTH}
+					defaultValue={account.name}
+					error={nameError}
+				/>
+			)}
 		</ActionDialog>
 	);
 }

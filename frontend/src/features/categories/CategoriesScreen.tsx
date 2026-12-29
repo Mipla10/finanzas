@@ -36,7 +36,7 @@ export function CategoriesScreen() {
 									<CategoryList categories={active} />
 								) : (
 									<p className="text-muted-foreground">
-										{`No tienes categorías de ${label.toLowerCase()}.`}
+										{`No tienes categorías de ${label.toLowerCase()}. Toca «Crear categoría» para agregar una.`}
 									</p>
 								)}
 							</Section>

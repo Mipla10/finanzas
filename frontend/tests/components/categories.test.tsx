@@ -173,7 +173,7 @@ describe("list of categories", () => {
 		expect(main().queryByRole("region", { name: "Archivadas" })).toBeNull();
 		expect(
 			within(main().getByRole("region", { name: "Ingreso" })).getByText(
-				"No tienes categorías de ingreso.",
+				"No tienes categorías de ingreso. Toca «Crear categoría» para agregar una.",
 			),
 		).toBeVisible();
 	});

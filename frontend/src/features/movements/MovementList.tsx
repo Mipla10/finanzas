@@ -20,6 +20,8 @@ interface MovementListProps {
 	filters: MovementQuery;
 	/** Solo los movimientos de esta cuenta. */
 	accountId?: string;
+	/** Qué decir si no hay ninguno y tampoco filtros. */
+	emptyMessage?: string;
 	/** Solo cuando hay filtros puestos. */
 	onClearFilters?: () => void;
 }
@@ -28,6 +30,7 @@ interface MovementListProps {
 export function MovementList({
 	filters,
 	accountId,
+	emptyMessage = "Aún no tienes movimientos. Toca «+» para registrar el primero.",
 	onClearFilters,
 }: MovementListProps) {
 	const query = useMovements(filters, accountId);
@@ -49,13 +52,7 @@ export function MovementList({
 						action={{ label: "Quitar filtros", onClick: onClearFilters }}
 					/>
 				) : (
-					<EmptyState
-						message={
-							accountId
-								? "Esta cuenta aún no tiene movimientos."
-								: "Aún no tienes movimientos. Toca «+» para registrar el primero."
-						}
-					/>
+					<EmptyState message={emptyMessage} />
 				))}
 			{days && days.length > 0 && totals && (
 				<>

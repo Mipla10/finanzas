@@ -14,6 +14,8 @@ interface FilteredMovementsProps {
 	onChange: (filters: Filters) => void;
 	/** Solo los de esta cuenta, que entonces no se ofrece como filtro. */
 	accountId?: string;
+	/** Qué decir si no hay ninguno y tampoco filtros. */
+	emptyMessage?: string;
 }
 
 /** Los filtros y su lista. Quien la usa decide dónde se guardan los filtros. */
@@ -21,6 +23,7 @@ export function FilteredMovements({
 	filters,
 	onChange,
 	accountId,
+	emptyMessage,
 }: FilteredMovementsProps) {
 	const today = todayBogota();
 	return (
@@ -35,6 +38,7 @@ export function FilteredMovements({
 				<MovementList
 					filters={toQuery(filters, today)}
 					accountId={accountId}
+					emptyMessage={emptyMessage}
 					onClearFilters={
 						hasFilters(filters, today) ? () => onChange(NO_FILTERS) : undefined
 					}

@@ -204,11 +204,11 @@ function OptionCard({
 				className="sr-only"
 			/>
 			<span className="min-w-0 flex-1 wrap-break-word">
-				<span className="block font-medium">{label}</span>
+				<span className="line-clamp-2 font-medium">{label}</span>
 				{detail && (
 					<>
 						{/* Para que un lector de pantalla no los lea pegados. */}{" "}
-						<span className="block text-xs">{detail}</span>
+						<span className="line-clamp-2 text-xs">{detail}</span>
 					</>
 				)}
 			</span>

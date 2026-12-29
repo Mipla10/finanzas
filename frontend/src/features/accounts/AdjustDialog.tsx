@@ -5,6 +5,7 @@ import { useReloadMovementData } from "@/api/queries";
 import type { AccountOut, AdjustmentOut, AdjustmentRequest } from "@/api/types";
 import { useSendOnce } from "@/api/useSendOnce";
 import { InlineConnectionBanner } from "@/components/Banner";
+import { FieldError } from "@/components/FieldError";
 import { SaveError } from "@/components/SaveError";
 import { Button } from "@/components/ui/button";
 import {
@@ -148,9 +149,9 @@ function AdjustForm({
 		error instanceof ApiError && error.field === "real_balance_cents"
 			? error.message
 			: undefined;
+	const cause = error instanceof ApiError ? error.kind : null;
 	// Con la contraseña vencida ya aparece el login encima.
-	const isUnauthorized =
-		error instanceof ApiError && error.kind === "unauthorized";
+	const formError = rejection || cause === "unauthorized" ? null : error;
 
 	let buttonLabel = "Ajustar";
 	if (isSaving) {
@@ -161,6 +162,9 @@ function AdjustForm({
 
 	return (
 		<form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+			{formError && cause === "http" && (
+				<FieldError message={formError.message} />
+			)}
 			<AmountInput
 				ref={inputRef}
 				label="Saldo real"
@@ -173,7 +177,7 @@ function AdjustForm({
 				isRequired={wasAttempted}
 				error={rejection}
 			/>
-			{error && !rejection && !isUnauthorized && <SaveError error={error} />}
+			{formError && cause !== "http" && <SaveError error={formError} />}
 			<InlineConnectionBanner />
 			<Button type="submit" size="lg" disabled={!canSave || isSaving}>
 				{buttonLabel}

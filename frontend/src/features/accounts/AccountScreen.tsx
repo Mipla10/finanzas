@@ -127,6 +127,12 @@ function AccountMovements({ account }: { account: AccountOut }) {
 				filters={filters}
 				onChange={setFilters}
 				accountId={account.id}
+				emptyMessage={
+					// En una archivada no se puede registrar.
+					account.archived
+						? "Esta cuenta no tiene movimientos."
+						: "Esta cuenta aún no tiene movimientos. Toca «+» para registrar el primero."
+				}
 			/>
 		</>
 	);
