@@ -832,7 +832,7 @@ en el chat.
     núcleo de verdad.
   - **Commit:** `test(002): T50 e2e de consultas y administración`
 
-- [ ] **T51 · Fusionar la fase 4**
+- [x] **T51 · Fusionar la fase 4**
   - **Cubre:** criterio de finalización 3 · AGENTS.md regla 8
   - **Depende de:** T38 a T50
   - **Tests primero:** no aplica.
