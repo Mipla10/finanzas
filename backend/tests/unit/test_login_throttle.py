@@ -11,6 +11,7 @@ from finanzas.domain import login_throttle
 from finanzas.domain.login_throttle import (
     BLOCK_SECONDS,
     MAX_FAILURES,
+    MAX_TOTAL_FAILURES,
     WINDOW_SECONDS,
     LoginThrottle,
 )
@@ -26,6 +27,7 @@ def fail_times(throttle: LoginThrottle, times: int, now: float = 0.0) -> None:
 
 def test_constants_match_the_plan() -> None:
     assert (MAX_FAILURES, WINDOW_SECONDS, BLOCK_SECONDS) == (10, 900, 900)
+    assert MAX_TOTAL_FAILURES == 30
 
 
 def test_nine_failures_do_not_block_and_the_tenth_does() -> None:
@@ -115,6 +117,64 @@ def test_cleanup_respects_max_ips_dropping_the_oldest() -> None:
     for _ in range(9):
         throttle.register_failure("1.0.0.1", 5.0)
     assert not throttle.is_blocked("1.0.0.1", 5.0)
+
+
+def fail_from_many(throttle: LoginThrottle, times: int, now: float = 0.0) -> None:
+    """Fallos repartidos entre 6 IP: con 30, ninguna pasa de 5."""
+    for n in range(times):
+        throttle.register_failure(f"1.0.0.{n % 6}", now)
+
+
+def test_thirty_failures_among_all_ips_block_everyone() -> None:
+    throttle = LoginThrottle()
+    fail_from_many(throttle, 29)
+    assert not throttle.is_blocked("1.0.0.0", 0.0)
+    assert not throttle.is_blocked(IP, 0.0)
+    throttle.register_failure("1.0.0.5", 0.0)
+    assert throttle.is_blocked("1.0.0.0", 0.0)
+    assert throttle.is_blocked(IP, 0.0)  # nunca falló
+    assert throttle.retry_after(IP, 0.5) == 900
+
+
+def test_the_general_block_lifts_after_900_seconds() -> None:
+    throttle = LoginThrottle()
+    fail_from_many(throttle, 30, now=100.0)
+    fail_from_many(throttle, 30, now=800.0)  # dentro del bloqueo: no lo alargan
+    assert throttle.is_blocked(IP, 999.9)
+    assert not throttle.is_blocked(IP, 1000.0)
+    # El conteo vuelve a empezar de cero.
+    fail_from_many(throttle, 29, now=1000.0)
+    assert not throttle.is_blocked(IP, 1000.0)
+
+
+def test_old_failures_leave_the_general_count() -> None:
+    throttle = LoginThrottle()
+    fail_from_many(throttle, 29, now=0.0)
+    fail_from_many(throttle, 29, now=900.0)
+    assert not throttle.is_blocked(IP, 900.0)
+
+
+def test_success_does_not_reset_the_general_count() -> None:
+    throttle = LoginThrottle()
+    fail_from_many(throttle, 29)
+    for n in range(6):
+        throttle.register_success(f"1.0.0.{n}", 1.0)
+    throttle.register_failure(IP, 2.0)
+    assert throttle.is_blocked(OTHER_IP, 2.0)
+
+
+def test_one_blocked_ip_cannot_fill_the_general_count() -> None:
+    throttle = LoginThrottle()
+    fail_times(throttle, 100)
+    assert throttle.is_blocked(IP, 0.0)
+    assert not throttle.is_blocked(OTHER_IP, 0.0)
+
+
+def test_retry_after_is_the_longest_of_both_blocks() -> None:
+    throttle = LoginThrottle()
+    fail_times(throttle, 10, now=0.0)
+    fail_from_many(throttle, 20, now=300.0)
+    assert throttle.retry_after(IP, 300.0) == 900  # el general, no los 600 de la IP
 
 
 def test_default_max_ips_is_ten_thousand() -> None:

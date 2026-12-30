@@ -18,7 +18,8 @@ verificación → ping → iPhone.
 
 ## Reglas de seguridad
 
-- La contraseña va solo en tu gestor de contraseñas y en el panel de Render.
+- La contraseña va solo en el panel de Render y en tu gestor de contraseñas. Si es
+  una frase que recuerdas, el gestor es opcional.
 - Las cadenas de conexión (la dirección de la base **con su clave incluida**) van
   solo en el panel de Render. Guardarlas en tu gestor es opcional: puedes volver a
   copiarlas desde Neon cuando las necesites.
@@ -32,14 +33,23 @@ Lo que va entre `<` y `>` se reemplaza por tu valor, sin los signos.
 
 ## 1. Antes de empezar
 
-1. Genera la contraseña de producción, desde `backend/`:
+1. Elige la contraseña de producción. Es la defensa principal de la app. Hay dos
+   opciones:
 
-   ```bash
-   uv run python -c "import secrets; print(secrets.token_urlsafe(24))"
-   ```
+   - **Al azar, guardada en tu gestor de contraseñas.** La más fuerte. Desde
+     `backend/`, este comando genera una de unos 32 caracteres:
 
-   Da unos 32 caracteres al azar. Guárdala en tu gestor de contraseñas. Es la
-   defensa principal de la app: no la cambies por una que puedas recordar.
+     ```bash
+     uv run python -c "import secrets; print(secrets.token_urlsafe(24))"
+     ```
+
+   - **Una frase que puedas recordar.** Al menos **5 palabras sin relación entre
+     sí**, unidas con guiones y sin ñ, tildes ni espacios, que la app no acepta. No
+     sirve una cita, una canción, ni nombres o fechas tuyos. No la uses en ningún
+     otro sitio.
+
+   En los dos casos, 16 caracteres como mínimo. El núcleo comprueba el largo, pero
+   no puede saber si tu frase es fácil de adivinar.
 2. Confirma en GitHub que `main` tiene la CI en verde. Render y Vercel publican
    lo que haya en `main`.
 
@@ -231,24 +241,30 @@ Hazla después de V-6. Mientras dure este bloqueo, tú tampoco podrás iniciar s
 por la web; las sesiones abiertas siguen funcionando.
 
 ```bash
-for n in $(seq 1 11); do
+for n in $(seq 1 31); do
   curl -s -o /dev/null -w "$n: %{http_code}\n" -X POST "$WEB/api/v1/session" \
     -H "Content-Type: application/json" \
     -d '{"password":"inventada-para-probar"}'
 done
+# Uno más, directo al núcleo: el bloqueo vale para cualquier conexión
+curl -s -o /dev/null -w "directo: %{http_code}\n" -X POST "$NUCLEO/api/v1/session" \
+  -H "Content-Type: application/json" -d '{"password":"inventada-para-probar"}'
 ```
 
-**Esperado:** `401` del 1 al 10 y `429` en el 11. Si no se bloquea, es porque Vercel
-llama al núcleo desde varias direcciones: anótalo, y hay que decidir un límite
-adicional antes de guardar datos reales.
+**Esperado:** primero `401`, y `429` a más tardar en el intento 31. El directo también
+da `429`. Este último solo prueba algo si ya pasaron 15 minutos desde V-5, porque
+hasta entonces tu computador sigue bloqueado por su cuenta.
+
+Vercel llama al núcleo desde varias direcciones, y por eso el bloqueo de 10 por
+conexión no basta aquí: actúa el contador general, de 30 fallos entre todas.
 
 ### Al terminar V-5, V-6 y V-9
 
 Reinicia el servicio en Render («Manual Deploy → Restart service»)
 para borrar los contadores, o espera 15 minutos.
 
-**Si V-5 o V-6 no cumplen, no uses la app con datos reales.** Anota lo que viste en
-`review-002.md`: hay que cambiar cómo el núcleo reconoce cada conexión.
+**Si V-5, V-6 o V-9 no cumplen, no uses la app con datos reales.** Anota lo que
+viste en `review-002.md` y revisa la regla RF-27 de la spec antes de seguir.
 
 ## 7. Ping: que el núcleo no se duerma
 
@@ -290,8 +306,25 @@ Protege el celular con código o Face ID.
 **Si pierdes el celular o sospechas de alguien:**
 
 1. Entra desde otro dispositivo y usa «Más → Cerrar todas las sesiones».
-2. Si crees que alguien conoce la contraseña, genera otra (paso 1) y cambia
-   `APP_PASSWORD` en Render. Eso también cierra todas las sesiones.
+2. Si crees que alguien conoce la contraseña o copió tu cookie, elige otra (paso 1)
+   y cambia `APP_PASSWORD` en Render. Eso también cierra todas las sesiones. Con una
+   cookie copiada se pueden probar contraseñas sin pasar por el bloqueo, y una frase
+   débil no lo resistiría.
+
+## Si alguien te bloquea a propósito
+
+Con 30 intentos fallidos en 15 minutos, vengan de donde vengan, nadie puede iniciar
+sesión durante 15 minutos. Otra persona podría provocarlo, e insistir. No le da acceso
+a tus datos: solo impide entrar.
+
+- **Las sesiones abiertas siguen funcionando.** Si tu celular ya entró, úsalo normal y
+  no cierres la sesión.
+- **Si necesitas entrar ya:** en Render, «Manual Deploy → Restart service». Reiniciar
+  borra los contadores, no tus datos ni tus sesiones. Entra apenas vuelva a estar en
+  Live, porque quien insista puede volver a bloquearlo.
+- **Si no hay prisa,** espera 15 minutos.
+
+No hace falta cambiar la contraseña por esto, salvo que creas que alguien la conoce.
 
 ## Publicar una versión nueva
 
@@ -313,7 +346,7 @@ trabaja directamente en `main`.
 | El núcleo no arranca en Render | Falta una variable o no cumple las reglas (contraseña de 16 caracteres o más, `CORS_ORIGINS` con `https://` y sin barra final). El *log* dice cuál, sin mostrar su valor |
 | La app dice que no se pudo conectar con el servidor | La dirección de `vercel.json` no es la de tu servicio en Render, o el núcleo está caído (V-1) |
 | «Esta página no tiene permiso para hacer cambios» | `CORS_ORIGINS` no es idéntico al dominio que abriste, o abriste una *preview* |
-| «Demasiados intentos fallidos» | Bloqueo de 15 minutos. Las sesiones ya abiertas siguen funcionando |
+| «Demasiados intentos fallidos» | Bloqueo de 15 minutos, por 10 fallos tuyos o 30 entre todos. Las sesiones ya abiertas siguen funcionando. Ver «Si alguien te bloquea a propósito» |
 
 ## Fuentes
 

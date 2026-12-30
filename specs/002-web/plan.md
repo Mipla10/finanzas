@@ -25,6 +25,10 @@ celular ni va en cada petición. Abre una sesión con cookie (§4.5, §5.5).
 **Cambio aprobado el 2026-12-29:** el límite de intentos identifica la
 conexión con `CF-Connecting-IP`, porque V-5 no cumplió (§5.2, R-1).
 
+**Cambio aprobado el 2026-12-29:** contador general de intentos, porque V-9
+no se bloqueó a través de Vercel, y la contraseña puede ser una frase (§5.2,
+§6.1).
+
 ---
 
 ## 1. Arquitectura del frontend
@@ -822,21 +826,24 @@ función client_ip(request):
 **Lógica del bloqueo** (pura, en `domain/login_throttle.py`, sin FastAPI):
 
 ```
-constantes: MAX_FALLOS = 10, VENTANA = 900 s (15 min), MAX_IPS = 10.000
+constantes: MAX_FALLOS = 10, MAX_FALLOS_TOTAL = 30, VENTANA = 900 s (15 min),
+            MAX_IPS = 10.000
 
-estado por IP: fallos (lista de instantes), bloqueada_hasta (instante o nada)
+contador: fallos (lista de instantes), bloqueado_hasta (instante o nada)
+estado: un contador por IP y uno general, que suma los fallos de todas
 
 bloqueada(ip, ahora):
-    devolver bloqueada_hasta[ip] existe y ahora < bloqueada_hasta[ip]
+    devolver si el contador de ip o el general están bloqueados en ahora
 
 registrar_fallo(ip, ahora):
     si bloqueada(ip, ahora): no hacer nada            # el bloqueo no se alarga
-    fallos[ip] ← fallos de los últimos VENTANA segundos + [ahora]
-    si len(fallos[ip]) ≥ MAX_FALLOS:
-        bloqueada_hasta[ip] ← ahora + VENTANA; fallos[ip] ← []
+    para (contador, máximo) en (el de ip, MAX_FALLOS), (el general, MAX_FALLOS_TOTAL):
+        fallos ← fallos de los últimos VENTANA segundos + [ahora]
+        si len(fallos) ≥ máximo:
+            bloqueado_hasta ← ahora + VENTANA; fallos ← []
 
 registrar_acierto(ip, ahora):
-    si no bloqueada(ip, ahora): borrar el estado de ip   # un acierto reinicia el conteo
+    si no bloqueada(ip, ahora): borrar el contador de ip   # el general no se reinicia
 
 limpieza (en cada llamada): quitar las IP sin fallos recientes ni bloqueo.
 Si aun así hay más de MAX_IPS, quitar las más antiguas (para que la memoria
@@ -858,9 +865,18 @@ si coincide:                         throttle.registrar_acierto(ip, ahora) → a
 - **`/health`** nunca se bloquea.
 - **Vercel comparte contador.** Al entrar por la web, quien se conecta a
   Cloudflare es un servidor de Vercel, así que otras personas podrían
-  llenar ese contador (D-7). Si Vercel cambia de dirección entre
-  peticiones, los fallos se reparten y el bloqueo podría no llegar: lo mide
-  V-9.
+  llenar ese contador (D-7).
+- **Por qué un contador general.** Vercel llama desde más de una dirección:
+  en V-9, 11 fallos se repartieron entre varios contadores y ninguno llegó
+  a 10. El general los suma todos (CL-56).
+  - Deja como máximo unos 2.900 intentos al día en total, vengan de donde
+    vengan.
+  - Una sola conexión se bloquea a los 10 fallos y los intentos rechazados
+    con `429` no suman, así que ella sola no llega a 30 en una ventana.
+  - Un acierto no lo reinicia, para que entrar no regale intentos a otros.
+  - **Costo aceptado (D-7):** otra persona puede impedir a propósito los
+    inicios de sesión nuevos. Las sesiones abiertas siguen, y reiniciar el
+    servicio en Render borra los contadores.
 
 **Llamadas directas a Render:**
 - La URL de Render es pública y se puede llamar sin pasar por Vercel. No
@@ -871,8 +887,10 @@ si coincide:                         throttle.registrar_acierto(ip, ahora) → a
 - **No se usa la IP que informa Vercel:** quien llame directo a Render
   podría inventarla.
 - **Riesgo restante:** alguien con muchas IP reales tendría 10 intentos
-  por cada una. La defensa es la contraseña al azar de unos 32 caracteres
-  (§6.1).
+  por cada una, pero el contador general la detiene a los 30.
+- **Lo que el límite no cubre:** la cookie va firmada con `APP_PASSWORD`
+  (§5.5). Quien robe una podría probar contraseñas en su propio computador,
+  sin pasar por el núcleo (R-16).
 
 - **El estado vive en memoria** (`app.state.login_throttle`) y se protege
   con un `threading.Lock`, porque FastAPI ejecuta las dependencias
@@ -880,8 +898,8 @@ si coincide:                         throttle.registrar_acierto(ip, ahora) → a
   - Hay una sola instancia en Render, así que no hace falta una base
     compartida.
   - Si Render reinicia el núcleo, los contadores vuelven a cero. Se
-    acepta: es una capa extra, y la defensa principal es la contraseña de
-    16+ caracteres.
+    acepta: es una capa extra, y la defensa principal es la contraseña
+    (§6.1).
 - **El reloj se inyecta.** `domain/login_throttle.py` recibe `ahora` como
   parámetro y la dependencia usa `time.monotonic`, así que las pruebas
   avanzan el tiempo sin esperar.
@@ -918,7 +936,11 @@ Content-Type: application/json
   - los fallos dentro de un bloqueo no lo alargan;
   - el bloqueo se levanta a los 900 s;
   - los fallos más viejos que la ventana no cuentan;
-  - la limpieza respeta `MAX_IPS`.
+  - la limpieza respeta `MAX_IPS`;
+  - 29 fallos repartidos entre varias IP no bloquean y el 30.º bloquea a
+    todas, también a una sin fallos;
+  - un acierto no reinicia el contador general;
+  - los rechazos durante un bloqueo por IP no suman al general.
 - **Integración** (`tests/integration/test_login_throttle_api.py`):
   - CL-34: 10 inicios de sesión fallidos y el 11.º responde `429` con el
     formato, el mensaje y `Retry-After`;
@@ -932,6 +954,9 @@ Content-Type: application/json
   - CL-46: cambiar `X-Forwarded-For` no escapa del bloqueo;
   - CL-55: sin la cabecera, repetida o inválida, todas las peticiones
     suman en el mismo contador, aunque cambie `X-Forwarded-For`;
+  - CL-56: 30 fallos repartidos entre conexiones bloquean a cualquiera,
+    incluso con la contraseña correcta, y una sesión abierta sigue
+    funcionando;
   - en local se usa la IP de la conexión y se ignoran las dos cabeceras.
 - **Configuración** (`tests/unit/test_config.py`), CL-47: en producción,
   15 caracteres no arranca y 16 sí. En local, 12 caracteres arranca.
@@ -1114,10 +1139,16 @@ su contenido. **Orden:** Neon → Render → Vercel → ajustar el origen
 antes de guardar datos reales.
 
 ### 6.1 Antes de empezar
-1. **Generar la contraseña de producción** (≥ 16 caracteres, ASCII):
-   `uv run python -c "import secrets; print(secrets.token_urlsafe(24))"`.
-   Da unos 32 caracteres. Guárdala en un gestor de contraseñas. **No la
-   escribas en ningún archivo del repo ni en el chat.**
+1. **Elegir la contraseña de producción** (≥ 16 caracteres, ASCII, sin
+   espacios). Hay dos opciones:
+   - **Al azar:** `uv run python -c "import secrets;
+     print(secrets.token_urlsafe(24))"`. Da unos 32 caracteres, que se
+     guardan en un gestor de contraseñas.
+   - **Una frase para recordar:** al menos 5 palabras sin relación entre sí,
+     unidas con guiones y no usadas en otro sitio.
+   - El núcleo solo comprueba el largo y los caracteres; que la frase sea
+     buena depende de la persona.
+   - **No se escribe en ningún archivo del repo ni en el chat.**
 2. **Confirmar que el `main` está en verde en CI.** Render y Vercel
    publican desde `main` (ver §10, propuesta 1).
 
@@ -1220,12 +1251,14 @@ reinicia el servicio.
 | V-6 | **No bloquea a todos (R-1)** | Con una sesión ya abierta en un navegador, y mientras dura el bloqueo de V-5, entrar desde el iPhone por la URL de Vercel | El iPhone entra bien y la sesión ya abierta sigue funcionando. Eso prueba que el contador no es uno compartido por todos |
 | V-7 | HTTPS | Abrir la URL de Vercel con `http://` | Redirige a `https://` |
 | V-8 | Cookie y caché por Vercel | En el navegador, al entrar por la URL de Vercel, mirar la respuesta de `POST /api/v1/session` y dos lecturas seguidas de `/api/v1/balances` | La cookie llega como `__Host-finanzas_session` con `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` y `Max-Age=2592000`. Las lecturas llevan `Cache-Control: no-store` y `x-vercel-cache` nunca es `HIT` |
-| V-9 | **Límite a través de Vercel** | Después de V-6, desde el computador, enviar 11 `POST /api/v1/session` con contraseña **incorrecta** por la URL de Vercel | Se anota si el 11.º responde `429`. Si no, Vercel cambia de dirección entre peticiones |
+| V-9 | **Límite a través de Vercel** | Después de V-6, desde el computador, enviar 31 `POST /api/v1/session` con contraseña **incorrecta** por la URL de Vercel. Después, uno más directo a Render, con el bloqueo de V-5 ya vencido | El 31.º responde `429` a más tardar, y el directo también. Eso prueba que actúa el contador general y no uno por conexión |
 
 - **Si V-5 o V-6 fallan:** no se usa la app con datos reales. Se abre una
   propuesta de cambio a la spec (RF-27) con lo observado.
-- **Si V-9 no bloquea:** no se improvisa un arreglo. Se propone un límite
-  adicional en la spec, y hasta decidirlo no se guardan datos reales.
+- **Si V-9 no bloquea:** no se improvisa un arreglo. Se propone un cambio a
+  la spec, y hasta decidirlo no se guardan datos reales.
+- La primera V-9 (2026-12-29, 11 intentos) no se bloqueó. De ahí salió el
+  contador general.
 - Para V-5 y V-9 se usan contraseñas incorrectas inventadas; la real no se
   escribe en la terminal. Al terminar, esperar 15 min o hacer «Manual
   Deploy → Restart» en Render, que reinicia los contadores.
@@ -1521,7 +1554,7 @@ prefijo:
   `docs/review-002.md` como `S002 CL-<n>`.
 
 `frontend/tests/traceability.test.ts` recorre `frontend/tests/`,
-`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 55
+`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 56
 de la spec 002 no aparece. El backend no necesita su propia comprobación.
 
 ### 7.7 Por revisión en el iPhone 16 (`docs/review-002.md`)
@@ -1579,7 +1612,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RF-24 Datos y mensajes | §4.2, §4.3 | Componentes por tipo de `ApiError`; E2E CL-39; revisión P-7 |
 | RF-25 PWA y versiones | §4.8 | Componentes: CL-41; revisión P-1, P-8 (CL-28) |
 | RF-26 Publicación | §5.1, §6 | Backend, origen: CL-29, CL-40; revisión P-12 |
-| RF-27 Contraseña y límite | §5.2 | Backend: CL-34, CL-45, CL-46, CL-47, CL-54, CL-55; revisión V-5, V-6, V-9 |
+| RF-27 Contraseña y límite | §5.2 | Backend: CL-34, CL-45, CL-46, CL-47, CL-54, CL-55, CL-56; revisión V-5, V-6, V-9 |
 | RF-28 Uso de categorías | §5.3 | Backend: orden, ventana, anulados, archivadas y aislamiento |
 | RNF-1 Rapidez | §7.3 | E2E con contador de toques |
 | RNF-2 Mobile-first | §7.4 | E2E 360 px y 44 px; revisión P-14 |
@@ -1594,7 +1627,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RNF-11 Preparada para crecer | §1.4 | Prueba con 5 pestañas; revisión P-13 |
 | RNF-12 Copias de seguridad | §6.10 | Backend: copiar y restaurar una base sintética, cifrado, sin cadena de conexión a la vista y sin sobrescribir; revisión P-16 |
 
-Los 28 RF y los 12 RNF tienen cobertura. Los 55 casos límite quedan
+Los 28 RF y los 12 RNF tienen cobertura. Los 56 casos límite quedan
 vigilados por §7.6.
 
 ---
@@ -1603,7 +1636,7 @@ vigilados por §7.6.
 
 | # | Riesgo | Impacto | Qué propongo |
 |---|--------|---------|--------------|
-| R-1 | **Render no documenta cómo identificar al cliente.** La primera regla (última entrada de `X-Forwarded-For`) falló en V-5 el 2026-12-29: esa entrada cambia entre direcciones internas. La nueva usa `CF-Connecting-IP`, que documenta Cloudflare, pero Render no garantiza que el cliente no pueda inventarla. RF-27 depende de ello | Alto | Se **verifica en producción** con V-5, V-6 y V-9 (§6.6) antes de usar datos reales. Si la cabecera falta o es rara, un solo contador para todas (CL-55). La defensa principal sigue siendo la contraseña larga al azar |
+| R-1 | **Render no documenta cómo identificar al cliente.** La primera regla (última entrada de `X-Forwarded-For`) falló en V-5 el 2026-12-29: esa entrada cambia entre direcciones internas. La nueva usa `CF-Connecting-IP`, que documenta Cloudflare, pero Render no garantiza que el cliente no pueda inventarla. RF-27 depende de ello | Alto | Se **verifica en producción** con V-5, V-6 y V-9 (§6.6) antes de usar datos reales. Si la cabecera falta o es rara, un solo contador para todas (CL-55). El contador general actúa aunque la conexión se identifique mal (CL-56) |
 | R-2 | **Neon no documenta si una conexión abierta y ociosa impide que se apague** (https://neon.com/docs/introduction/scale-to-zero no define «inactivo») | Medio | Se elimina la duda: `NullPool` en producción + conexión con pooler (§5.4). Se comprueba por revisión (P-11) |
 | R-3 | **Teclado en Safari:** abrir el teclado sin un toque extra depende de detalles de iOS | Bajo | `flushSync` + foco en el mismo toque (§4.6). El toque extra está aceptado en la spec y la constitución |
 | R-4 | **`max` en `<input type="date">`:** no está confirmado que el selector del iPhone impida elegir fechas futuras | Bajo | Validación inmediata en la web + el núcleo. Si la revisión P-10 muestra que el selector sí permite elegirlas, propongo reformular la viñeta de RF-7 a «rechaza al instante» |
@@ -1618,6 +1651,7 @@ vigilados por §7.6.
 | R-13 | **Gasto de Neon:** cada uso mantiene encendido el cómputo unos 5 min después de la última consulta | Bajo | Con 0,25 CU fijo, 20 usos al día ≈ 15 CU-h al mes, frente a 100 disponibles |
 | R-14 | **El plan 001 decía «no desplegar antes de la 004»** (plan 001, R-5) | — | La spec 002 lo supera con RF-27: contraseña de 16+ caracteres y límite de intentos |
 | R-15 | **Las copias son manuales** y su clave no se puede recuperar | Medio | Rutina semanal, segunda copia fuera del computador y clave en un gestor accesible desde el celular (§6.10) |
+| R-16 | **Probar contraseñas sin conexión:** la firma de la cookie usa `APP_PASSWORD` como clave (§5.5). Quien robe una cookie puede comprobar contraseñas en su computador, sin el límite de RF-27 | Bajo si es al azar; medio si es una frase débil | La cookie es `HttpOnly`, `Secure` y `SameSite=Strict`, y la base solo guarda su huella: robarla exige acceso al dispositivo. Frase de al menos 5 palabras sin relación. Si una cookie se filtra, cambiar `APP_PASSWORD`. Firmar con una clave aparte queda como mejora posible |
 
 ---
 
@@ -1667,8 +1701,9 @@ Aprobados el 2026-12-29:
   despierta.
 - **La contraseña es la llave, el límite de intentos es la alarma.** Si
   alguien prueba muchas llaves equivocadas, la puerta se bloquea 15
-  minutos. Pero lo que más protege es que la llave sea larga (16+
-  caracteres).
+  minutos, y si los fallos suman 30 entre todos, se bloquea para cualquiera.
+  Pero lo que más protege es una llave difícil: al azar, o una frase de al
+  menos 5 palabras sin relación.
 - **La sesión es una manilla de evento.** Muestras la contraseña una vez en
   la entrada y te ponen una manilla que vale 30 días. La app no guarda tu
   contraseña, y puedes anular una manilla o todas.
