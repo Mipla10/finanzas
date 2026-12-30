@@ -1224,7 +1224,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
 > **T72 (copias de seguridad, aprobada el 2026-12-29).** Va aquí, entre la
 > T65 y la T66, sin renumerar las demás.
 
-- [ ] **T72 · Copias de seguridad de la base**
+- [x] **T72 · Copias de seguridad de la base**
   - **Cubre:** RNF-12 · Plan §6.10, §7.7 (P-16), R-15
   - **Depende de:** T62
   - **Tests primero:** `tests/integration/test_backup.py`, con una base
