@@ -1064,7 +1064,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     vivo y cerrado con llave.
   - **Commit:** no aplica.
 
-- [ ] **T61 · Vercel y origen autorizado**
+- [x] **T61 · Vercel y origen autorizado**
   - **Cubre:** RF-26, RNF-5, CL-40 · Plan §6.4, §6.5, §6.6 (V-4, V-7, V-8)
   - **Depende de:** T60
   - **Tests primero:** no aplica.
