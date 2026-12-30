@@ -27,7 +27,7 @@ publicada (fase 6). Los pasos para publicar están en [deploy.md](deploy.md).
 | P-9 | El ping de cron-job.org está activo y Render no se durmió en 24 h | RF-3 | T63 | | |
 | P-10 | El selector de fecha no deja elegir fechas futuras, o la app las rechaza al instante | RF-7, R-4 | T64 | | |
 | P-11 | Neon se apaga solo: en «Monitoring» queda en `Idle` 5 min después del último uso, con el ping activo | R-2 | T63 | | |
-| P-12 | V-1 a V-9 de la tabla «Verificación al publicar» | RF-26, RF-27 | T60 a T62 | | |
+| P-12 | V-1 a V-9 de la tabla «Verificación al publicar» | RF-26, RF-27 | T60 a T62 | 2026-12-29 | cumple |
 | P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 | T64 | | |
 | P-14 | Funciona en el iPhone 16 con iOS al día y en un Android o Chrome de escritorio | RNF-2 | T64 | | |
 | P-15 | El gestor de contraseñas ofrece guardar la contraseña al entrar y la rellena después, en Safari y en la app instalada. Si no la rellena en la app instalada, se copia desde la app Contraseñas | RF-1 | T64 | | |
@@ -57,7 +57,7 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 | V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | 2026-12-29 | cumple |
 | V-7 | `http://` lleva a `https://` | T61 | 2026-12-29 | cumple |
 | V-8 | La cookie llega con todos sus atributos y nada queda en caché | T61 | 2026-12-29 | cumple |
-| V-9 | El bloqueo también actúa a través de Vercel | T62 | 2026-12-29 | se bloquea, pero un intento después de lo escrito en la guía (ver Notas) |
+| V-9 | El bloqueo también actúa a través de Vercel | T62 | 2026-12-29 | cumple con el contador general (ver Notas) |
 | — | `S002 CL-40`: una *preview* de Vercel no puede iniciar sesión | T61 | 2026-12-29 | cumple |
 
 ## Notas
@@ -90,5 +90,8 @@ anterior.
 La cuenta explica la diferencia: los `429` no suman al contador general (plan §5.2).
 Por Vercel hubo 29 fallos contados y el primer directo fue el número 30, el que activa
 el bloqueo. El segundo directo venía de una conexión con un solo fallo, así que lo
-frenó el contador general. La T62 sigue abierta: falta decidir si se corrige lo que la
-guía espera de V-9.
+frenó el contador general.
+
+**Conclusión: V-9 cumple.** La guía esperaba el bloqueo en el intento 31 sin descontar
+los `429`. Se corrigió: se cuentan solo los `401` y, con 30, cualquier conexión recibe
+`429`. Con eso la T62 queda completa.

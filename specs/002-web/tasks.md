@@ -1121,7 +1121,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     común donde se suman los fallos de todas las puertas.
   - **Commit:** `feat(002): T74 contador general de intentos fallidos`
 
-- [ ] **T62 · Experimentos V-5, V-6 y V-9 (compuerta antes de datos reales)**
+- [x] **T62 · Experimentos V-5, V-6 y V-9 (compuerta antes de datos reales)**
   - **Cubre:** RF-27, RNF-5, CL-46, riesgo R-1 · Plan §6.6
   - **Depende de:** T73 y T74, ya fusionadas y publicadas
   - **Tests primero:** no aplica (experimento en producción).
@@ -1133,13 +1133,13 @@ contraseña real la escribes tú en la app, nunca en la terminal.
       `429`;
     - **V-6:** durante ese bloqueo, el iPhone entra bien por Vercel y una
       sesión ya abierta sigue funcionando;
-    - **V-9:** después de V-6, 31 intentos fallidos a través de Vercel; el
-      31.º responde `429` a más tardar, y también uno directo a Render con
-      el bloqueo de V-5 ya vencido. Se repite con la T74 publicada; V-5 y
-      V-6 no cambian y no hace falta repetirlas;
+    - **V-9:** después de V-6, intentos fallidos a través de Vercel y luego
+      directos a Render. Se cuentan solo los `401`: con 30, cualquier
+      conexión recibe `429`, también una con menos de 10 fallos propios;
     - los tres resultados, con fecha, están en `docs/review-002.md`
       (`S002 CL-46`, P-12);
-    - después se reinicia el servicio en Render para limpiar el contador.
+    - después se reinicia el servicio en Render, o se esperan 15 minutos,
+      para limpiar los contadores.
     - **Si V-5 o V-6 fallan:** la tarea queda `[ ]`, no se carga ningún
       dato real y se propone un cambio a RF-27 con lo observado.
     - **Si V-9 no bloquea:** no se improvisa; se propone un cambio a RF-27

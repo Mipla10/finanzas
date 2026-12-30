@@ -1251,7 +1251,7 @@ reinicia el servicio.
 | V-6 | **No bloquea a todos (R-1)** | Con una sesión ya abierta en un navegador, y mientras dura el bloqueo de V-5, entrar desde el iPhone por la URL de Vercel | El iPhone entra bien y la sesión ya abierta sigue funcionando. Eso prueba que el contador no es uno compartido por todos |
 | V-7 | HTTPS | Abrir la URL de Vercel con `http://` | Redirige a `https://` |
 | V-8 | Cookie y caché por Vercel | En el navegador, al entrar por la URL de Vercel, mirar la respuesta de `POST /api/v1/session` y dos lecturas seguidas de `/api/v1/balances` | La cookie llega como `__Host-finanzas_session` con `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` y `Max-Age=2592000`. Las lecturas llevan `Cache-Control: no-store` y `x-vercel-cache` nunca es `HIT` |
-| V-9 | **Límite a través de Vercel** | Después de V-6, desde el computador, enviar 31 `POST /api/v1/session` con contraseña **incorrecta** por la URL de Vercel. Después, uno más directo a Render, con el bloqueo de V-5 ya vencido | El 31.º responde `429` a más tardar, y el directo también. Eso prueba que actúa el contador general y no uno por conexión |
+| V-9 | **Límite a través de Vercel** | Después de V-6, con los contadores en cero (15 min después de V-5 o tras reiniciar), desde el computador: enviar 31 `POST /api/v1/session` con contraseña **incorrecta** por la URL de Vercel y después directo a Render hasta el primer `429` | Se cuentan solo los `401`, por Vercel y directos: los `429` no suman (§5.2). Con 30, cualquier conexión recibe `429`, también la directa, que lleva menos de 10 fallos propios. Eso prueba que actúa el contador general |
 
 - **Si V-5 o V-6 fallan:** no se usa la app con datos reales. Se abre una
   propuesta de cambio a la spec (RF-27) con lo observado.

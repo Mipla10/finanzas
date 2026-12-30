@@ -237,8 +237,9 @@ Antes de que pasen 15 minutos desde V-5:
 
 ### V-9: el bloqueo también actúa a través de Vercel
 
-Hazla después de V-6. Mientras dure este bloqueo, tú tampoco podrás iniciar sesión
-por la web; las sesiones abiertas siguen funcionando.
+Hazla después de V-6, con los contadores en cero: espera 15 minutos desde V-5 o
+reinicia el servicio en Render. Cuando el bloqueo actúe, tú tampoco podrás iniciar
+sesión durante 15 minutos; las sesiones abiertas siguen funcionando.
 
 ```bash
 for n in $(seq 1 31); do
@@ -246,17 +247,22 @@ for n in $(seq 1 31); do
     -H "Content-Type: application/json" \
     -d '{"password":"inventada-para-probar"}'
 done
-# Uno más, directo al núcleo: el bloqueo vale para cualquier conexión
-curl -s -o /dev/null -w "directo: %{http_code}\n" -X POST "$NUCLEO/api/v1/session" \
-  -H "Content-Type: application/json" -d '{"password":"inventada-para-probar"}'
+# Ahora directo al núcleo, hasta el primer 429
+for n in $(seq 1 10); do
+  codigo=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$NUCLEO/api/v1/session" \
+    -H "Content-Type: application/json" -d '{"password":"inventada-para-probar"}')
+  echo "directo $n: $codigo"
+  [ "$codigo" = 429 ] && break
+done
 ```
 
-**Esperado:** primero `401`, y `429` a más tardar en el intento 31. El directo también
-da `429`. Este último solo prueba algo si ya pasaron 15 minutos desde V-5, porque
-hasta entonces tu computador sigue bloqueado por su cuenta.
+**Esperado:** cuenta solo los `401`, los de Vercel y los directos: son **30**. A partir
+de ahí, cualquier conexión recibe `429`. El directo lo recibe con menos de 10 fallos
+propios, y por eso se sabe que lo frenó el contador general.
 
-Vercel llama al núcleo desde varias direcciones, y por eso el bloqueo de 10 por
-conexión no basta aquí: actúa el contador general, de 30 fallos entre todas.
+Por Vercel pueden salir `429` antes, mezclados con `401`: Vercel llama al núcleo desde
+varias direcciones y cada una se bloquea a los 10 fallos. Esos `429` no suman al
+contador general.
 
 ### Al terminar V-5, V-6 y V-9
 
