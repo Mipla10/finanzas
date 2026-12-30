@@ -53,7 +53,7 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 | V-2 | La documentación está apagada | T60 | 2026-12-29 | cumple |
 | V-3 | Sin sesión no se ven los saldos | T60 | 2026-12-29 | cumple |
 | V-4 | Un cambio desde otra página se rechaza | T61 | 2026-12-29 | cumple |
-| V-5 | `S002 CL-46`: inventar la dirección IP no evita el bloqueo | T62 | | |
+| V-5 | `S002 CL-46`: inventar la dirección IP no evita el bloqueo | T62 | 2026-12-29 | **no cumple** (ver Notas) |
 | V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | | |
 | V-7 | `http://` lleva a `https://` | T61 | 2026-12-29 | cumple |
 | V-8 | La cookie llega con todos sus atributos y nada queda en caché | T61 | 2026-12-29 | cumple |
@@ -61,3 +61,8 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 
 ## Notas
 
+**V-5, 2026-12-29: no cumple.** Se hicieron 11 inicios de sesión con contraseña
+inventada, directo a Render y con un `X-Forwarded-For` falso distinto en cada uno.
+Los 11 respondieron `401`; el último debía responder `429`. El bloqueo por
+intentos fallidos no actuó (RF-27, R-1). V-6 no se hizo, porque necesita ese
+bloqueo. Hasta resolverlo, no se guardan datos reales en la app publicada.
