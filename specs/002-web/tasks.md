@@ -1025,10 +1025,10 @@ en el chat.
 
 **Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
 `vercel.json`, los resultados en `docs/review-002.md`, la versión, los
-cambios de RF-27 (T73 y T74), la clave de la cookie (T75) y las copias de seguridad (T72). Los pasos en
-Neon, Render, Vercel y cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
-Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
-cadenas de conexión.
+cambios de RF-27 (T73 y T74), la clave de la cookie (T75) y las copias de
+seguridad (T72). Los pasos en Neon, Render, Vercel y cron-job.org los
+haces tú en sus paneles, con la guía `docs/deploy.md`. Yo te acompaño paso
+a paso, pero nunca escribo la contraseña ni las cadenas de conexión.
 
 **Regla de la fase:** hasta que T62 esté `[x]`, en producción solo se
 usan contraseñas incorrectas de prueba y no se crea ninguna cuenta ni

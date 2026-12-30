@@ -15,6 +15,7 @@ data/
 *.sqlite
 *.db
 *.dump
+*.dump.gpg
 
 # Python
 __pycache__/

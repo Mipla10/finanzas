@@ -1698,7 +1698,7 @@ Aprobados el 2026-12-29:
 6. **Plan 001, §5.6 y DT-11:** nota que remite a §5.5 de este plan.
    **Aplicado.**
 7. **AGENTS.md, estructura de carpetas:** `backend/scripts/`. Se aplica en
-   la T72.
+   la T72. **Aplicado.**
 8. **`.env.example`:** añadir `SESSION_SECRET`. Se hace en la T75.
 
 ---

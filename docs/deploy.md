@@ -22,7 +22,8 @@ verificación → ping → iPhone.
   una frase que recuerdas, el gestor es opcional.
 - Las cadenas de conexión (la dirección de la base **con su clave incluida**) van
   solo en el panel de Render. Guardarlas en tu gestor es opcional: puedes volver a
-  copiarlas desde Neon cuando las necesites.
+  copiarlas desde Neon cuando las necesites. La directa también se pega al hacer una
+  copia de seguridad: el comando la pide sin mostrarla y no la guarda.
 - `SESSION_SECRET` (la clave que firma la cookie de la sesión) va solo en el panel de
   Render. No hace falta guardarla en otro sitio: si se pierde, se crea otra.
 - Nada de esto va en un archivo del proyecto, en un chat ni en una captura de
@@ -315,6 +316,89 @@ así que Neon se sigue apagando sola a los 5 minutos. Compruébalo en «Monitori
 
 La sesión dura 30 días. Después te pedirá la contraseña de nuevo.
 
+## Copias de seguridad
+
+Neon gratis solo permite volver atrás 6 horas. Una copia propia te protege si un error
+se nota días después o si pierdes la cuenta. Hazla **una vez por semana** y **antes de
+fusionar un cambio con migración**.
+
+Necesitas Docker encendido, y los comandos se ejecutan desde `backend/`, en tu propia
+terminal.
+
+**La clave de la copia.** Cada copia queda cifrada con una clave que eliges tú, distinta
+de la contraseña de la app. Elígela con las mismas reglas del paso 1 (al azar, o una
+frase de al menos 5 palabras) y guárdala en un gestor de contraseñas que también abras
+desde el celular. **Sin esa clave, la copia no se puede abrir: nadie puede
+recuperarla.**
+
+### Hacer una copia
+
+1. En Neon, abre «Connect», desactiva «Connection pooling» y copia la cadena
+   **directa** (sin `-pooler`). Sirve como la da Neon, sin cambiarle el comienzo.
+2. Ejecuta:
+
+   ```bash
+   uv run python scripts/backup.py create
+   ```
+
+3. Pega la cadena cuando la pida. **No se verá nada al pegarla**: es normal. Luego
+   escribe la clave de la copia dos veces.
+4. El archivo queda en `~/Respaldos/finanzas/`, con la fecha y la hora en el nombre.
+   Nunca reemplaza una copia anterior ni incluye las sesiones abiertas.
+
+Después copia cualquier otro texto, para que la cadena no se quede en el portapapeles.
+
+### Probar que la copia sirve
+
+Una copia que nunca se ha abierto no es una copia. Con la base local encendida
+(`docker compose up -d db`, desde la raíz del proyecto):
+
+```bash
+uv run python scripts/backup.py check ~/Respaldos/finanzas/<archivo>
+```
+
+La restaura en `finanzas_restore`, una base aparte en tu computador, muestra un resumen
+y la borra. No toca la base publicada ni tu base local. Compara el saldo total con el
+de la app: debe ser el mismo que tenías al hacer la copia.
+
+### Guardar una segunda copia
+
+Sube el archivo `.dump.gpg` a Google Drive o iCloud, por si tu computador se daña o se
+pierde. Va cifrado, así que allí no se puede leer. No guardes la clave en el mismo
+sitio que la copia.
+
+### Recuperar la app desde una copia
+
+Si se perdió la base de Neon:
+
+1. Crea un proyecto nuevo en Neon (paso 2). Déjalo vacío y **no cambies nada en Render
+   todavía**: si el núcleo arranca antes, crea sus tablas y la copia no entra.
+2. En «Connect», con «Connection pooling» desactivado, mira los datos por separado:
+   servidor, usuario, base y clave. En la terminal, escríbelos cuando los pida:
+
+   ```bash
+   read -rp "Servidor: " PGHOST
+   read -rp "Usuario: " PGUSER
+   read -rp "Base: " PGDATABASE
+   read -rsp "Clave de la base (no se verá): " PGPASSWORD; echo
+   export PGHOST PGUSER PGDATABASE PGPASSWORD PGSSLMODE=require
+   ```
+
+3. Restaura la copia. Pedirá la clave de la copia:
+
+   ```bash
+   gpg --pinentry-mode loopback --decrypt ~/Respaldos/finanzas/<archivo> |
+     docker run --rm -i -e PGHOST -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE \
+       postgres:16 sh -c \
+       'pg_restore --exit-on-error --no-owner --no-privileges --dbname="$PGDATABASE"'
+   unset PGPASSWORD
+   ```
+
+   Si no aparece ningún error, quedó restaurada.
+4. En Render, cambia `DATABASE_URL` (con pooler) y `MIGRATION_DATABASE_URL` (directa)
+   por las del proyecto nuevo, como en el paso 2.
+5. Comprueba V-1, entra con tu contraseña y revisa los saldos.
+
 ## Riesgo aceptado: una sesión abierta en el celular
 
 La app no guarda tu contraseña, pero deja la sesión abierta 30 días. Quien use tu
@@ -352,7 +436,9 @@ trabaja directamente en `main`.
 
 1. Trabaja en una rama y súbela a GitHub.
 2. Abre un pull request hacia `main`.
-3. Espera a que la CI (los robots que prueban todo) esté **en verde**.
+3. Espera a que la CI (los robots que prueban todo) esté **en verde**. Si el cambio
+   trae una migración (un archivo nuevo en `backend/alembic/versions/`), haz antes una
+   copia de seguridad.
 4. Fusiona. Render y Vercel publican solos en unos minutos; las migraciones corren
    al arrancar el núcleo.
 5. Comprueba V-1 y abre la app. Si estaba abierta, aparece «Hay una versión nueva
@@ -369,6 +455,8 @@ trabaja directamente en `main`.
 
 ## Fuentes
 
+- Neon, copias con `pg_dump` y conexión directa:
+  <https://neon.com/docs/manage/backup-pg-dump>
 - Render, plan gratis y horas por workspace: <https://render.com/docs/free>
 - Neon, límites del plan Free: <https://neon.com/docs/introduction/plans>
 - Cloudflare, `CF-Connecting-IP`:
