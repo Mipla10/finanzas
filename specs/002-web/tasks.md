@@ -1025,10 +1025,10 @@ en el chat.
 
 **Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
 `vercel.json`, los resultados en `docs/review-002.md`, la versión, los
-cambios de RF-27 (T73 y T74), la clave de la cookie (T75) y las copias de seguridad (T72). Los pasos en
-Neon, Render, Vercel y cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
-Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
-cadenas de conexión.
+cambios de RF-27 (T73 y T74), la clave de la cookie (T75) y las copias de
+seguridad (T72). Los pasos en Neon, Render, Vercel y cron-job.org los
+haces tú en sus paneles, con la guía `docs/deploy.md`. Yo te acompaño paso
+a paso, pero nunca escribo la contraseña ni las cadenas de conexión.
 
 **Regla de la fase:** hasta que T62 esté `[x]`, en producción solo se
 usan contraseñas incorrectas de prueba y no se crea ninguna cuenta ni
@@ -1224,7 +1224,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
 > **T72 (copias de seguridad, aprobada el 2026-12-29).** Va aquí, entre la
 > T65 y la T66, sin renumerar las demás.
 
-- [ ] **T72 · Copias de seguridad de la base**
+- [x] **T72 · Copias de seguridad de la base**
   - **Cubre:** RNF-12 · Plan §6.10, §7.7 (P-16), R-15
   - **Depende de:** T62
   - **Tests primero:** `tests/integration/test_backup.py`, con una base

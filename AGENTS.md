@@ -66,6 +66,7 @@ Cada spec entrega una versión funcional de punta a punta.
 │   ├── pyproject.toml
 │   ├── Dockerfile
 │   ├── alembic/               # migraciones
+│   ├── scripts/               # herramientas a mano: copias de seguridad
 │   ├── src/finanzas/
 │   │   ├── domain/            # lógica pura: dinero, saldos, reglas
 │   │   ├── services/          # casos de uso: orquestan dominio + db en una transacción
@@ -102,6 +103,8 @@ Cada spec entrega una versión funcional de punta a punta.
   - Lint/formato: `uv run ruff check . && uv run ruff format --check .`
   - Migraciones: `uv run alembic upgrade head` /
     `uv run alembic revision --autogenerate -m "<mensaje>"`
+  - Copias de seguridad: `uv run python scripts/backup.py create` (solo la
+    persona: pide la cadena de conexión) / `… check <archivo>`
 - Frontend (desde `frontend/`):
   - Instalar: `npm install` · Desarrollo: `npm run dev`
   - Tests: `npm test` · Lint y formato: `npm run lint` (Biome) ·

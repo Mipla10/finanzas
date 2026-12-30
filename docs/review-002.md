@@ -31,6 +31,7 @@ publicada (fase 6). Los pasos para publicar están en [deploy.md](deploy.md).
 | P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 | T64 | | |
 | P-14 | Funciona en el iPhone 16 con iOS al día y en un Android o Chrome de escritorio | RNF-2 | T64 | | |
 | P-15 | El gestor de contraseñas ofrece guardar la contraseña al entrar y la rellena después, en Safari y en la app instalada. Si no la rellena en la app instalada, se copia desde la app Contraseñas | RF-1 | T64 | | |
+| P-16 | Una copia de la base publicada se restaura en `finanzas_restore` y su resumen coincide con la app. Aquí va solo «cumple» y la fecha | RNF-12 | T72, T67 | 2026-12-29 | cumple |
 
 ### Tiempos de P-3
 
@@ -95,3 +96,7 @@ frenó el contador general.
 **Conclusión: V-9 cumple.** La guía esperaba el bloqueo en el intento 31 sin descontar
 los `429`. Se corrigió: se cuentan solo los `401` y, con 30, cualquier conexión recibe
 `429`. Con eso la T62 queda completa.
+
+**T75 publicada, 2026-12-29.** `SESSION_SECRET` está creada en Render y el núcleo
+arranca con ella: V-1 y V-3 siguen cumpliendo. El iPhone y el computador volvieron a
+pedir la contraseña, como se esperaba, y los dos pudieron entrar.
