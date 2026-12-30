@@ -57,7 +57,7 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 | V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | 2026-12-29 | cumple |
 | V-7 | `http://` lleva a `https://` | T61 | 2026-12-29 | cumple |
 | V-8 | La cookie llega con todos sus atributos y nada queda en caché | T61 | 2026-12-29 | cumple |
-| V-9 | El bloqueo también actúa a través de Vercel | T62 | 2026-12-29 | **no se bloquea** (ver Notas) |
+| V-9 | El bloqueo también actúa a través de Vercel | T62 | 2026-12-29 | se bloquea, pero un intento después de lo escrito en la guía (ver Notas) |
 | — | `S002 CL-40`: una *preview* de Vercel no puede iniciar sesión | T61 | 2026-12-29 | cumple |
 
 ## Notas
@@ -81,3 +81,14 @@ recibió `403` de Cloudflare. V-6 se hizo durante ese bloqueo.
 núcleo desde más de una dirección. La T74 agrega un contador general de 30 fallos
 entre todas las conexiones. V-9 se repite cuando esté publicada, y mientras tanto no
 se guardan datos reales.
+
+**V-9 repetida con la T74 publicada, 2026-12-29.** Los 31 intentos por Vercel
+respondieron `401`, salvo el 29 y el 31, que respondieron `429`. El directo, que debía
+dar `429`, dio `401`. Uno directo más dio `429`, con un bloqueo que empezó justo en el
+anterior.
+
+La cuenta explica la diferencia: los `429` no suman al contador general (plan §5.2).
+Por Vercel hubo 29 fallos contados y el primer directo fue el número 30, el que activa
+el bloqueo. El segundo directo venía de una conexión con un solo fallo, así que lo
+frenó el contador general. La T62 sigue abierta: falta decidir si se corrige lo que la
+guía espera de V-9.
