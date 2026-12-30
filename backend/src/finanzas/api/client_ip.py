@@ -1,4 +1,4 @@
-"""IP del cliente para el límite de intentos (plan 002 §5.2, CL-46, R-1)."""
+"""IP del cliente para el límite de intentos (plan 002 §5.2, CL-46, CL-55, R-1)."""
 
 import ipaddress
 
@@ -8,18 +8,18 @@ UNKNOWN_CLIENT = "unknown"
 
 
 def client_ip(request: Request, app_env: str) -> str:
-    """En producción, la última entrada de X-Forwarded-For; si no, la conexión.
+    """En producción, la IP que anota Cloudflare; si no, la de la conexión.
 
-    La última entrada la agrega el proxy de Render; las de la izquierda las
-    puede inventar el cliente. Se unen todas las cabeceras repetidas para que
-    una cabecera propia del cliente no desplace a la del proxy.
+    Si CF-Connecting-IP falta, viene repetida o no es una IP válida, devuelve
+    una clave fija: todas esas peticiones comparten un contador. No se recurre
+    a X-Forwarded-For ni a la IP del proxy, porque en Render cambian.
     """
     if app_env == "production":
-        values = ",".join(request.headers.getlist("x-forwarded-for"))
-        if values:
-            last = values.split(",")[-1].strip()
-            try:
-                return str(ipaddress.ip_address(last))
-            except ValueError:
-                pass
+        values = request.headers.getlist("cf-connecting-ip")
+        if len(values) != 1:
+            return UNKNOWN_CLIENT
+        try:
+            return str(ipaddress.ip_address(values[0]))
+        except ValueError:
+            return UNKNOWN_CLIENT
     return request.client.host if request.client else UNKNOWN_CLIENT
