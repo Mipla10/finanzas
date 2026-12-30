@@ -95,3 +95,7 @@ frenó el contador general.
 **Conclusión: V-9 cumple.** La guía esperaba el bloqueo en el intento 31 sin descontar
 los `429`. Se corrigió: se cuentan solo los `401` y, con 30, cualquier conexión recibe
 `429`. Con eso la T62 queda completa.
+
+**T75 publicada, 2026-12-29.** `SESSION_SECRET` está creada en Render y el núcleo
+arranca con ella: V-1 y V-3 siguen cumpliendo. **Pendiente:** confirmar que el iPhone y
+el computador volvieron a pedir la contraseña y que se puede entrar.
