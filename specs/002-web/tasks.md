@@ -1025,7 +1025,7 @@ en el chat.
 
 **Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
 `vercel.json`, los resultados en `docs/review-002.md`, la versión, los
-cambios de RF-27 (T73 y T74) y las copias de seguridad (T72). Los pasos en
+cambios de RF-27 (T73 y T74), la clave de la cookie (T75) y las copias de seguridad (T72). Los pasos en
 Neon, Render, Vercel y cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
 Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
 cadenas de conexión.
@@ -1121,7 +1121,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     común donde se suman los fallos de todas las puertas.
   - **Commit:** `feat(002): T74 contador general de intentos fallidos`
 
-- [ ] **T62 · Experimentos V-5, V-6 y V-9 (compuerta antes de datos reales)**
+- [x] **T62 · Experimentos V-5, V-6 y V-9 (compuerta antes de datos reales)**
   - **Cubre:** RF-27, RNF-5, CL-46, riesgo R-1 · Plan §6.6
   - **Depende de:** T73 y T74, ya fusionadas y publicadas
   - **Tests primero:** no aplica (experimento en producción).
@@ -1133,13 +1133,13 @@ contraseña real la escribes tú en la app, nunca en la terminal.
       `429`;
     - **V-6:** durante ese bloqueo, el iPhone entra bien por Vercel y una
       sesión ya abierta sigue funcionando;
-    - **V-9:** después de V-6, 31 intentos fallidos a través de Vercel; el
-      31.º responde `429` a más tardar, y también uno directo a Render con
-      el bloqueo de V-5 ya vencido. Se repite con la T74 publicada; V-5 y
-      V-6 no cambian y no hace falta repetirlas;
+    - **V-9:** después de V-6, intentos fallidos a través de Vercel y luego
+      directos a Render. Se cuentan solo los `401`: con 30, cualquier
+      conexión recibe `429`, también una con menos de 10 fallos propios;
     - los tres resultados, con fecha, están en `docs/review-002.md`
       (`S002 CL-46`, P-12);
-    - después se reinicia el servicio en Render para limpiar el contador.
+    - después se reinicia el servicio en Render, o se esperan 15 minutos,
+      para limpiar los contadores.
     - **Si V-5 o V-6 fallan:** la tarea queda `[ ]`, no se carga ningún
       dato real y se propone un cambio a RF-27 con lo observado.
     - **Si V-9 no bloquea:** no se improvisa; se propone un cambio a RF-27
@@ -1148,6 +1148,29 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     de verdad quién está tocando la puerta, antes de guardar tu dinero
     real.
   - **Commit:** `docs(002): T62 verificación de la ip del cliente`
+
+> **T75 (clave de la cookie, aprobada el 2026-12-29).** Resuelve el riesgo
+> R-16 antes de guardar datos reales.
+
+- [x] **T75 · Firmar la cookie con una clave aparte**
+  - **Cubre:** RNF-5, RF-2, CL-57, R-16 · Plan §5.4, §5.5, §6.3
+  - **Depende de:** T62
+  - **Tests primero:** `tests/unit/test_session_token.py`,
+    `tests/unit/test_config.py` y `tests/integration/test_sessions_api.py`:
+    - la contraseña sola no reproduce la firma de la cookie;
+    - cambiar `APP_PASSWORD` o `SESSION_SECRET` cierra todas las sesiones;
+    - CL-57: en producción, si `SESSION_SECRET` falta, está vacía o tiene
+      menos de 32 caracteres, el núcleo no arranca, y el error la nombra sin
+      mostrar su valor;
+    - en local es opcional.
+  - **Hecho cuando:** los tests pasan, la CI está en verde y
+    `docs/deploy.md` y `.env.example` explican la variable.
+  - **Antes de fusionar:** `SESSION_SECRET` ya está creada en Render. Si no,
+    la versión nueva no arranca.
+  - **En simple:** la manilla del evento lleva un sello que solo tiene el
+    organizador. Mirándola ya no se puede averiguar la contraseña de la
+    entrada.
+  - **Commit:** `feat(002): T75 firmar la cookie con una clave aparte`
 
 - [ ] **T63 · Ping externo**
   - **Cubre:** RF-3, D-2 · Plan §6.7
@@ -1165,7 +1188,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
 
 - [ ] **T64 · Instalar en el iPhone y revisión sin datos reales**
   - **Cubre:** RF-1, RF-8, RF-23, RF-24, RF-25, RNF-2, RNF-11 · Plan §6.8, §7.7
-  - **Depende de:** T62, T63
+  - **Depende de:** T62, T63, T75
   - **Tests primero:** no aplica (revisión manual).
   - **Hecho cuando:** en `docs/review-002.md` están anotados, con fecha y
     resultado:
@@ -1304,7 +1327,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RNF-2 | T24, T55, T64 |
 | RNF-3 | T67 |
 | RNF-4 | T17, T18 |
-| RNF-5 | T4, T7, T54, T60, T61, T62, T68, T70, T71 |
+| RNF-5 | T4, T7, T54, T60, T61, T62, T68, T70, T71, T75 |
 | RNF-6 | T35, T67 (y revisión en cada PR) |
 | RNF-7 | T7, T17, T49 |
 | RNF-8 | T15, T35, T56 |
@@ -1360,6 +1383,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | CL-54 | T70 |
 | CL-55 | T73 |
 | CL-56 | T74 |
+| CL-57 | T75 |
 
 | Criterio de finalización (spec §8) | Tareas |
 |------------------------------------|--------|
@@ -1370,5 +1394,5 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 5. RNF-3 medido y cumplido | T67 |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
-**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 56 casos
+**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 57 casos
 límite están cubiertos, y la prueba de T56 lo vigila de forma automática.

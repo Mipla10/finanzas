@@ -68,9 +68,7 @@ def log_in(
     """
     _check_password(request, body.password.get_secret_value())
     settings: Settings = request.app.state.settings
-    token = service.open_session(
-        session, owner_id, clock, settings.app_password.get_secret_value()
-    )
+    token = service.open_session(session, owner_id, clock, settings.session_key)
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     set_token(response, settings.app_env, token)
     return response

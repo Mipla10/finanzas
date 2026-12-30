@@ -11,12 +11,12 @@ from finanzas.domain.session_token import SESSION_LIFETIME, new_token, token_has
 
 
 def open_session(
-    session: Session, owner_id: uuid.UUID, clock: Clock, password: str
+    session: Session, owner_id: uuid.UUID, clock: Clock, signing_key: bytes
 ) -> str:
     """Abre una sesión y devuelve su token: es la única vez que existe completo."""
     now = clock.now()
     repo.delete_expired(session, owner_id, now)
-    token = new_token(password)
+    token = new_token(signing_key)
     session.add(
         UserSession(
             id=uuid.uuid4(),
