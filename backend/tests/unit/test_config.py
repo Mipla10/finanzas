@@ -6,11 +6,13 @@ import pytest
 from pydantic import ValidationError
 
 from finanzas.config import DatabaseSettings, Settings
+from finanzas.domain.session_token import signing_key
 
 VALID_PASSWORD = "clave-de-prueba-12"
 # Producción exige CORS_ORIGINS https (002 T2) y 16+ caracteres (002 T3).
 PRODUCTION_PASSWORD = "clave-de-prueba-de-16"  # 21 caracteres, sintética
 VERCEL_ORIGIN = "https://finanzas-demo.vercel.app"
+SESSION_SECRET = "secreto-de-prueba-de-32-caracter"  # 32 exactos, sintético
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +21,8 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("APP_PASSWORD", raising=False)
     monkeypatch.delenv("APP_ENV", raising=False)
     monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    # Producción la exige (002 T75). Los tests de esa regla la quitan.
+    monkeypatch.setenv("SESSION_SECRET", SESSION_SECRET)
 
 
 def load() -> Settings:
@@ -276,3 +280,52 @@ def test_migration_url_wins_when_present(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_alembic_uses_the_migrations_url() -> None:
     env_py = Path(__file__).resolve().parents[2] / "alembic" / "env.py"
     assert "DatabaseSettings().migrations_url" in env_py.read_text(encoding="utf-8")
+
+
+# --- 002 T75: clave que firma la cookie (RNF-5, plan 002 §5.5) ---
+
+
+@pytest.fixture
+def production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("APP_PASSWORD", PRODUCTION_PASSWORD)
+    monkeypatch.setenv("CORS_ORIGINS", VERCEL_ORIGIN)
+
+
+@pytest.mark.usefixtures("production")
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_s002_cl_57_production_needs_a_session_secret(
+    monkeypatch: pytest.MonkeyPatch, value: str | None
+) -> None:
+    """CL-57: no arranca y dice qué variable falta."""
+    if value is None:
+        monkeypatch.delenv("SESSION_SECRET")
+    else:
+        monkeypatch.setenv("SESSION_SECRET", value)
+    with pytest.raises(ValidationError, match="Falta SESSION_SECRET"):
+        load()
+
+
+@pytest.mark.usefixtures("production")
+def test_short_session_secret_prevents_startup_without_showing_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    short = SESSION_SECRET[:-1]  # 31 caracteres
+    monkeypatch.setenv("SESSION_SECRET", short)
+    with pytest.raises(ValidationError, match="SESSION_SECRET.*32") as error:
+        load()
+    assert short not in str(error.value)
+
+
+@pytest.mark.usefixtures("production")
+def test_session_secret_of_32_chars_is_accepted_and_kept_secret() -> None:
+    settings = load()
+    assert SESSION_SECRET not in repr(settings)
+    assert settings.session_key == signing_key(SESSION_SECRET, PRODUCTION_PASSWORD)
+
+
+def test_session_secret_is_optional_in_local(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("APP_PASSWORD", VALID_PASSWORD)
+    monkeypatch.delenv("SESSION_SECRET")
+    assert load().session_key == signing_key("", VALID_PASSWORD)

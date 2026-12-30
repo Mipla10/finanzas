@@ -7,12 +7,15 @@ from urllib.parse import urlsplit
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from finanzas.domain.session_token import signing_key
+
 # backend/src/finanzas/config.py → raíz del repositorio (donde vive .env).
 REPO_ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 MIN_PASSWORD_LENGTH = 12
 # En internet la contraseña es la defensa principal (plan 002 §5.2, CL-47).
 MIN_PRODUCTION_PASSWORD_LENGTH = 16
+MIN_SESSION_SECRET_LENGTH = 32
 
 
 _ENV_CONFIG = SettingsConfigDict(
@@ -54,11 +57,28 @@ class Settings(DatabaseSettings):
     """
 
     app_password: SecretStr
+    # Firma la cookie junto con la contraseña (plan 002 §5.5). Opcional en local.
+    session_secret: SecretStr | None = None
     app_env: Literal["local", "production"] = "production"
     # Páginas web desde las que se aceptan cambios (plan 002 §5.1). El nombre
     # viene de cuando el núcleo usaba CORS.
     # NoDecode: llega como texto separado por comas, no como JSON.
     cors_origins: Annotated[list[str], NoDecode] = []
+
+    @property
+    def session_key(self) -> bytes:
+        """Clave de las cookies: cambiar cualquiera de las dos cierra las sesiones."""
+        secret = self.session_secret.get_secret_value() if self.session_secret else ""
+        return signing_key(secret, self.app_password.get_secret_value())
+
+    @field_validator("session_secret")
+    @classmethod
+    def empty_session_secret_is_absent(
+        cls, value: SecretStr | None
+    ) -> SecretStr | None:
+        if value is None or not value.get_secret_value().strip():
+            return None
+        return SecretStr(value.get_secret_value().strip())
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -86,6 +106,16 @@ class Settings(DatabaseSettings):
                 raise ValueError(
                     "APP_PASSWORD debe tener al menos "
                     f"{MIN_PRODUCTION_PASSWORD_LENGTH} caracteres en producción."
+                )
+            if self.session_secret is None:
+                raise ValueError(
+                    "Falta SESSION_SECRET: en producción es obligatoria, porque "
+                    "firma la cookie de la sesión."
+                )
+            if len(self.session_secret.get_secret_value()) < MIN_SESSION_SECRET_LENGTH:
+                raise ValueError(
+                    "SESSION_SECRET debe tener al menos "
+                    f"{MIN_SESSION_SECRET_LENGTH} caracteres en producción."
                 )
             if not self.cors_origins:
                 raise ValueError("CORS_ORIGINS no puede estar vacío en producción.")

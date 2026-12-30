@@ -64,10 +64,9 @@ def require_session(
     """
     settings: Settings = request.app.state.settings
     token = read_token(request, settings.app_env)
-    password = settings.app_password.get_secret_value()
     if (
         token is None
-        or not is_authentic(token, password)
+        or not is_authentic(token, settings.session_key)
         or not is_open(session, owner_id, clock, token)
     ):
         raise HTTPException(

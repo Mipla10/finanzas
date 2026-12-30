@@ -15,10 +15,12 @@ from finanzas.config import Settings
 from finanzas.db.models import User, UserSession
 from finanzas.domain.dates import FixedClock
 from finanzas.domain.messages import MESSAGES
-from finanzas.domain.session_token import new_token, token_hash
+from finanzas.domain.session_token import new_token, signing_key, token_hash
 from finanzas.main import API_PREFIX, create_app
 
 PASSWORD = "clave-de-prueba-de-16"  # sintética
+SECRET = "secreto-de-prueba-de-32-caracteres"  # sintético
+KEY = signing_key(SECRET, PASSWORD)
 LOCAL_COOKIE = "finanzas_session"
 PRODUCTION_COOKIE = "__Host-finanzas_session"
 SESSION = f"{API_PREFIX}/session"
@@ -33,11 +35,15 @@ def device(db_session: Session, clock: FixedClock, owner_a: User) -> MakeDevice:
     """Un navegador nuevo, sin cookies. Todos comparten base y reloj."""
 
     def make(
-        owner: User = owner_a, app_env: str = "local", password: str = PASSWORD
+        owner: User = owner_a,
+        app_env: str = "local",
+        password: str = PASSWORD,
+        secret: str = SECRET,
     ) -> TestClient:
         settings = Settings(
             _env_file=None,
             app_password=password,
+            session_secret=secret,
             app_env=app_env,
             cors_origins=["https://finanzas-demo.vercel.app"],
         )
@@ -239,16 +245,25 @@ def test_closing_without_a_session_is_401(device: MakeDevice, path: str) -> None
 # --- Cookies que no valen ---
 
 
-def test_changing_the_password_invalidates_every_session(device: MakeDevice) -> None:
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"password": "otra-clave-de-prueba"},
+        {"secret": "otro-secreto-de-prueba-de-32-caracteres"},
+    ],
+)
+def test_changing_the_password_or_the_secret_invalidates_every_session(
+    device: MakeDevice, change: dict[str, str]
+) -> None:
     client = device()
     log_in(client)
     cookie = {"Cookie": f"{LOCAL_COOKIE}={client.cookies[LOCAL_COOKIE]}"}
-    changed = device(password="otra-clave-de-prueba")
+    changed = device(**change)
     assert changed.get(BALANCES, headers=cookie).status_code == 401
 
 
 def test_signed_token_that_was_never_issued_is_rejected(device: MakeDevice) -> None:
-    cookie = {"Cookie": f"{LOCAL_COOKIE}={new_token(PASSWORD)}"}
+    cookie = {"Cookie": f"{LOCAL_COOKIE}={new_token(KEY)}"}
     assert device().get(BALANCES, headers=cookie).status_code == 401
 
 
@@ -260,7 +275,7 @@ def test_invented_cookie_is_rejected_without_asking_the_database(
     invented = {"Cookie": f"{LOCAL_COOKIE}=inventada.del-todo"}
     assert client.get(BALANCES, headers=invented).status_code == 401
     # Contraprueba: con una firma válida sí la consulta, y aquí falla.
-    signed = {"Cookie": f"{LOCAL_COOKIE}={new_token(PASSWORD)}"}
+    signed = {"Cookie": f"{LOCAL_COOKIE}={new_token(KEY)}"}
     assert client.get(BALANCES, headers=signed).status_code == 500
 
 
