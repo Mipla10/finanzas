@@ -1025,7 +1025,7 @@ en el chat.
 
 **Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
 `vercel.json`, los resultados en `docs/review-002.md`, la versión, los
-cambios de RF-27 (T73 y T74) y las copias de seguridad (T72). Los pasos en
+cambios de RF-27 (T73 y T74), la clave de la cookie (T75) y las copias de seguridad (T72). Los pasos en
 Neon, Render, Vercel y cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
 Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
 cadenas de conexión.
@@ -1149,6 +1149,29 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     real.
   - **Commit:** `docs(002): T62 verificación de la ip del cliente`
 
+> **T75 (clave de la cookie, aprobada el 2026-12-29).** Resuelve el riesgo
+> R-16 antes de guardar datos reales.
+
+- [x] **T75 · Firmar la cookie con una clave aparte**
+  - **Cubre:** RNF-5, RF-2, CL-57, R-16 · Plan §5.4, §5.5, §6.3
+  - **Depende de:** T62
+  - **Tests primero:** `tests/unit/test_session_token.py`,
+    `tests/unit/test_config.py` y `tests/integration/test_sessions_api.py`:
+    - la contraseña sola no reproduce la firma de la cookie;
+    - cambiar `APP_PASSWORD` o `SESSION_SECRET` cierra todas las sesiones;
+    - CL-57: en producción, si `SESSION_SECRET` falta, está vacía o tiene
+      menos de 32 caracteres, el núcleo no arranca, y el error la nombra sin
+      mostrar su valor;
+    - en local es opcional.
+  - **Hecho cuando:** los tests pasan, la CI está en verde y
+    `docs/deploy.md` y `.env.example` explican la variable.
+  - **Antes de fusionar:** `SESSION_SECRET` ya está creada en Render. Si no,
+    la versión nueva no arranca.
+  - **En simple:** la manilla del evento lleva un sello que solo tiene el
+    organizador. Mirándola ya no se puede averiguar la contraseña de la
+    entrada.
+  - **Commit:** `feat(002): T75 firmar la cookie con una clave aparte`
+
 - [ ] **T63 · Ping externo**
   - **Cubre:** RF-3, D-2 · Plan §6.7
   - **Depende de:** T60
@@ -1165,7 +1188,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
 
 - [ ] **T64 · Instalar en el iPhone y revisión sin datos reales**
   - **Cubre:** RF-1, RF-8, RF-23, RF-24, RF-25, RNF-2, RNF-11 · Plan §6.8, §7.7
-  - **Depende de:** T62, T63
+  - **Depende de:** T62, T63, T75
   - **Tests primero:** no aplica (revisión manual).
   - **Hecho cuando:** en `docs/review-002.md` están anotados, con fecha y
     resultado:
@@ -1304,7 +1327,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RNF-2 | T24, T55, T64 |
 | RNF-3 | T67 |
 | RNF-4 | T17, T18 |
-| RNF-5 | T4, T7, T54, T60, T61, T62, T68, T70, T71 |
+| RNF-5 | T4, T7, T54, T60, T61, T62, T68, T70, T71, T75 |
 | RNF-6 | T35, T67 (y revisión en cada PR) |
 | RNF-7 | T7, T17, T49 |
 | RNF-8 | T15, T35, T56 |
@@ -1360,6 +1383,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | CL-54 | T70 |
 | CL-55 | T73 |
 | CL-56 | T74 |
+| CL-57 | T75 |
 
 | Criterio de finalización (spec §8) | Tareas |
 |------------------------------------|--------|
@@ -1370,5 +1394,5 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 5. RNF-3 medido y cumplido | T67 |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
-**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 56 casos
+**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 57 casos
 límite están cubiertos, y la prueba de T56 lo vigila de forma automática.

@@ -23,6 +23,8 @@ verificación → ping → iPhone.
 - Las cadenas de conexión (la dirección de la base **con su clave incluida**) van
   solo en el panel de Render. Guardarlas en tu gestor es opcional: puedes volver a
   copiarlas desde Neon cuando las necesites.
+- `SESSION_SECRET` (la clave que firma la cookie de la sesión) va solo en el panel de
+  Render. No hace falta guardarla en otro sitio: si se pierde, se crea otra.
 - Nada de esto va en un archivo del proyecto, en un chat ni en una captura de
   pantalla.
 - La contraseña real se escribe solo en la app, **nunca en la terminal**.
@@ -93,9 +95,20 @@ No crees tablas a mano: las crean las migraciones cuando arranca el núcleo.
    |----------|-------|
    | `APP_ENV` | `production` |
    | `APP_PASSWORD` | La contraseña del paso 1 |
+   | `SESSION_SECRET` | Una clave al azar, distinta de la contraseña (ver abajo) |
    | `DATABASE_URL` | La cadena de Neon **con pooler** |
    | `MIGRATION_DATABASE_URL` | La cadena de Neon **directa** |
    | `CORS_ORIGINS` | De momento, `https://pendiente.invalid` |
+
+   Para `SESSION_SECRET`, genera una clave en tu terminal y pégala en Render:
+
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   Es el sello con el que el núcleo firma la cookie de tu sesión. No tienes que
+   recordarla ni escribirla nunca en la app. Si la cambias, se cierran todas las
+   sesiones y hay que entrar otra vez. Sin ella, el núcleo no arranca.
 
    `CORS_ORIGINS` es la lista de páginas que pueden hacer cambios. Aún no conoces
    la tuya; se corrige en el paso 5.
@@ -312,10 +325,10 @@ Protege el celular con código o Face ID.
 **Si pierdes el celular o sospechas de alguien:**
 
 1. Entra desde otro dispositivo y usa «Más → Cerrar todas las sesiones».
-2. Si crees que alguien conoce la contraseña o copió tu cookie, elige otra (paso 1)
-   y cambia `APP_PASSWORD` en Render. Eso también cierra todas las sesiones. Con una
-   cookie copiada se pueden probar contraseñas sin pasar por el bloqueo, y una frase
-   débil no lo resistiría.
+   Una cookie copiada deja de servir en ese momento, y con ella no se puede
+   averiguar tu contraseña.
+2. Si crees que alguien conoce la contraseña, elige otra (paso 1) y cambia
+   `APP_PASSWORD` en Render. Eso también cierra todas las sesiones.
 
 ## Si alguien te bloquea a propósito
 
@@ -349,7 +362,7 @@ trabaja directamente en `main`.
 
 | Qué ves | Causa probable |
 |---------|----------------|
-| El núcleo no arranca en Render | Falta una variable o no cumple las reglas (contraseña de 16 caracteres o más, `CORS_ORIGINS` con `https://` y sin barra final). El *log* dice cuál, sin mostrar su valor |
+| El núcleo no arranca en Render | Falta una variable o no cumple las reglas (contraseña de 16 caracteres o más, `SESSION_SECRET` de 32 o más, `CORS_ORIGINS` con `https://` y sin barra final). El *log* dice cuál, sin mostrar su valor |
 | La app dice que no se pudo conectar con el servidor | La dirección de `vercel.json` no es la de tu servicio en Render, o el núcleo está caído (V-1) |
 | «Esta página no tiene permiso para hacer cambios» | `CORS_ORIGINS` no es idéntico al dominio que abriste, o abriste una *preview* |
 | «Demasiados intentos fallidos» | Bloqueo de 15 minutos, por 10 fallos tuyos o 30 entre todos. Las sesiones ya abiertas siguen funcionando. Ver «Si alguien te bloquea a propósito» |

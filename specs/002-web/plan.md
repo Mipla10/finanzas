@@ -29,6 +29,9 @@ conexión con `CF-Connecting-IP`, porque V-5 no cumplió (§5.2, R-1).
 no se bloqueó a través de Vercel, y la contraseña puede ser una frase (§5.2,
 §6.1).
 
+**Cambio aprobado el 2026-12-29:** la cookie de sesión se firma con una clave
+aparte, `SESSION_SECRET` (§5.5, R-16).
+
 ---
 
 ## 1. Arquitectura del frontend
@@ -888,9 +891,9 @@ si coincide:                         throttle.registrar_acierto(ip, ahora) → a
   podría inventarla.
 - **Riesgo restante:** alguien con muchas IP reales tendría 10 intentos
   por cada una, pero el contador general la detiene a los 30.
-- **Lo que el límite no cubre:** la cookie va firmada con `APP_PASSWORD`
-  (§5.5). Quien robe una podría probar contraseñas en su propio computador,
-  sin pasar por el núcleo (R-16).
+- **Sin atajos por la cookie:** va firmada con `SESSION_SECRET` (§5.5), así
+  que quien robe una no puede probar contraseñas en su propio computador,
+  sin pasar por este límite (R-16).
 
 - **El estado vive en memoria** (`app.state.login_throttle`) y se protege
   con un `threading.Lock`, porque FastAPI ejecuta las dependencias
@@ -1045,6 +1048,7 @@ GROUP BY c.id, c.name, c.kind
 |--------|-------|---------|
 | `CORS_ORIGINS` | `config.py`, `.env.example` | §5.1 |
 | Validador de 16+ caracteres en producción | `config.py` | §5.2 |
+| `SESSION_SECRET` (obligatoria en producción, de 32 caracteres o más; opcional en local) | `config.py`, `.env.example` | §5.5 |
 | `MIGRATION_DATABASE_URL` (opcional; si falta, se usa `DATABASE_URL`) | `config.py`, `alembic/env.py` | Neon recomienda conexión **directa** para migraciones y **con pooler** para la app (https://neon.com/docs/connect/connection-pooling) |
 | En producción, el engine usa `NullPool` | `db/base.py` (`make_engine(url, pooled=…)`) | La app no guarda conexiones abiertas; el pooler de Neon ya las reparte. Así no depende de si una conexión ociosa impide que Neon se apague, algo que su documentación no aclara (R-2) |
 | `CMD` con `--port ${PORT:-8000}` | `Dockerfile` | Render indica el puerto con la variable `PORT`. Se mantiene 8000 por defecto en local |
@@ -1063,14 +1067,24 @@ GROUP BY c.id, c.name, c.kind
 **Token** (`domain/session_token.py`, sin FastAPI ni base de datos):
 
 ```
+clave  ← HMAC-SHA256(clave = SESSION_SECRET, mensaje = APP_PASSWORD)
 azar   ← base64url(32 bytes de secrets.token_bytes)
-firma  ← base64url(HMAC-SHA256(clave = APP_PASSWORD, mensaje = azar))
+firma  ← base64url(HMAC-SHA256(clave = clave, mensaje = azar))
 token  ← azar + "." + firma
 huella ← SHA-256(token)                      # lo único que va a la base
 ```
 
 - Una cookie inventada se rechaza por la firma, sin consultar la base.
-- Cambiar `APP_PASSWORD` cambia la clave: invalida todas las sesiones.
+- Cambiar `APP_PASSWORD` o `SESSION_SECRET` cambia la clave: invalida todas
+  las sesiones.
+- **Por qué una clave aparte (R-16).** Si la firma dependiera solo de la
+  contraseña, quien robara una cookie podría probar contraseñas en su
+  computador hasta que una diera la misma firma. Sin `SESSION_SECRET`, que
+  es al azar y vive solo en Render, no puede comprobar ninguna.
+- **En producción** es obligatoria y de al menos 32 caracteres. Si falta, el
+  núcleo no arranca y el error dice «Falta SESSION_SECRET» (CL-57).
+- **En local** es opcional: sin ella se usa una clave vacía. Allí no hay
+  datos reales ni acceso desde internet.
 
 **Tabla `sessions`** (migración 0005; solo agrega una tabla):
 
@@ -1117,14 +1131,18 @@ permitiría probar contraseñas sin pasar por el límite.
 
 **Pruebas:**
 - **Unitarias** (`tests/unit/test_session_token.py`): un token propio es
-  auténtico; uno alterado, inventado o firmado con otra contraseña, no.
+  auténtico; uno alterado, inventado o firmado con otra contraseña u otro
+  `SESSION_SECRET`, no. La contraseña sola no reproduce la firma.
+- **Configuración** (`tests/unit/test_config.py`), CL-57: en producción, sin
+  `SESSION_SECRET`, vacía o con 31 caracteres no arranca, el error la nombra
+  y no muestra su valor; con 32 sí. En local es opcional.
 - **Integración** (`tests/integration/test_sessions_api.py`):
   - atributos exactos de la cookie en local y en producción;
   - la base guarda la huella y no el token;
   - CL-50: vale hasta los 30 días, aunque se use, y después responde `401`;
   - CL-51 y CL-52: cerrar todas y reutilizar una cookie cerrada;
   - una cookie inventada no consulta la base;
-  - cambiar la contraseña invalida las sesiones;
+  - cambiar la contraseña o `SESSION_SECRET` invalida las sesiones;
   - ni el token ni la contraseña aparecen en los registros;
   - **aislamiento** (RNF-10): cerrar mis sesiones no toca las de otro
     usuario, y la cookie de otro usuario no me sirve.
@@ -1194,6 +1212,7 @@ antes de guardar datos reales.
    |----------|-------|
    | `APP_ENV` | `production` |
    | `APP_PASSWORD` | La del paso 6.1 (≥ 16) |
+   | `SESSION_SECRET` | Una clave al azar generada para esto: `secrets.token_urlsafe(32)`. No se guarda en otro sitio |
    | `DATABASE_URL` | Neon con pooler (`postgresql+psycopg://…-pooler…?sslmode=require`) |
    | `MIGRATION_DATABASE_URL` | Neon directa |
    | `CORS_ORIGINS` | De momento, `https://pendiente.invalid`. Se cambia en 6.5 |
@@ -1554,7 +1573,7 @@ prefijo:
   `docs/review-002.md` como `S002 CL-<n>`.
 
 `frontend/tests/traceability.test.ts` recorre `frontend/tests/`,
-`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 56
+`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 57
 de la spec 002 no aparece. El backend no necesita su propia comprobación.
 
 ### 7.7 Por revisión en el iPhone 16 (`docs/review-002.md`)
@@ -1618,7 +1637,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RNF-2 Mobile-first | §7.4 | E2E 360 px y 44 px; revisión P-14 |
 | RNF-3 Rendimiento | §7.7 | Revisión P-3 (medición obligatoria) |
 | RNF-4 Dinero exacto | §3 | Unitarias §3.5 e ida y vuelta |
-| RNF-5 Seguridad | §4.5, §5.1, §5.2, §5.5, §6.6 | Backend: origen, límite y sesiones; revisión V-1 a V-9 |
+| RNF-5 Seguridad | §4.5, §5.1, §5.2, §5.5, §6.6 | Backend: origen, límite, sesiones y CL-57; revisión V-1 a V-9 |
 | RNF-6 Datos sintéticos | §7.3 | Revisión en cada PR; E2E solo con «Demo» |
 | RNF-7 Idioma | §3.2, §4.2, §5.2 | Catálogos `lib/messages.ts` y `domain/messages.py`; pruebas de mensajes |
 | RNF-8 Verificabilidad | §7.5, §7.6 | CI y trazabilidad automática |
@@ -1627,7 +1646,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RNF-11 Preparada para crecer | §1.4 | Prueba con 5 pestañas; revisión P-13 |
 | RNF-12 Copias de seguridad | §6.10 | Backend: copiar y restaurar una base sintética, cifrado, sin cadena de conexión a la vista y sin sobrescribir; revisión P-16 |
 
-Los 28 RF y los 12 RNF tienen cobertura. Los 56 casos límite quedan
+Los 28 RF y los 12 RNF tienen cobertura. Los 57 casos límite quedan
 vigilados por §7.6.
 
 ---
@@ -1651,7 +1670,7 @@ vigilados por §7.6.
 | R-13 | **Gasto de Neon:** cada uso mantiene encendido el cómputo unos 5 min después de la última consulta | Bajo | Con 0,25 CU fijo, 20 usos al día ≈ 15 CU-h al mes, frente a 100 disponibles |
 | R-14 | **El plan 001 decía «no desplegar antes de la 004»** (plan 001, R-5) | — | La spec 002 lo supera con RF-27: contraseña de 16+ caracteres y límite de intentos |
 | R-15 | **Las copias son manuales** y su clave no se puede recuperar | Medio | Rutina semanal, segunda copia fuera del computador y clave en un gestor accesible desde el celular (§6.10) |
-| R-16 | **Probar contraseñas sin conexión:** la firma de la cookie usa `APP_PASSWORD` como clave (§5.5). Quien robe una cookie puede comprobar contraseñas en su computador, sin el límite de RF-27 | Bajo si es al azar; medio si es una frase débil | La cookie es `HttpOnly`, `Secure` y `SameSite=Strict`, y la base solo guarda su huella: robarla exige acceso al dispositivo. Frase de al menos 5 palabras sin relación. Si una cookie se filtra, cambiar `APP_PASSWORD`. Firmar con una clave aparte queda como mejora posible |
+| R-16 | **Probar contraseñas sin conexión:** si la firma de la cookie dependiera solo de `APP_PASSWORD`, quien robara una cookie podría comprobar contraseñas en su computador, sin el límite de RF-27 | Resuelto con la T75 | La firma usa además `SESSION_SECRET`, una clave al azar que vive solo en Render (§5.5). Quien entre al panel de Render la vería, pero allí también está `APP_PASSWORD` |
 
 ---
 
@@ -1680,6 +1699,7 @@ Aprobados el 2026-12-29:
    **Aplicado.**
 7. **AGENTS.md, estructura de carpetas:** `backend/scripts/`. Se aplica en
    la T72.
+8. **`.env.example`:** añadir `SESSION_SECRET`. Se hace en la T75.
 
 ---
 

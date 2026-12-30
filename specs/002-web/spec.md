@@ -125,7 +125,8 @@ la respuesta del núcleo.
   confirmación y el núcleo borrar todas las mías, incluida la actual.
 - Si el núcleo no confirma el cierre, entonces el sistema deberá decirlo y
   no dar la sesión por cerrada.
-- Cambiar `APP_PASSWORD` deberá invalidar todas las sesiones.
+- Cambiar `APP_PASSWORD` o `SESSION_SECRET` (RNF-5) deberá invalidar todas
+  las sesiones.
 
 ### 4.2 Conexión
 
@@ -549,6 +550,10 @@ la respuesta del núcleo.
   - la base guarda solo el *hash* (una huella que no se puede revertir)
     del token de sesión. Ni el token ni la contraseña se escriben en
     registros;
+  - la cookie de sesión va firmada con `SESSION_SECRET`, una clave al azar
+    distinta de la contraseña y guardada solo en Render. En producción, si
+    falta o tiene menos de 32 caracteres, el núcleo no arranca y el error
+    nombra la variable sin mostrar su valor;
   - el núcleo rechaza los cambios enviados por un navegador desde orígenes
     no autorizados (RF-26);
   - el núcleo limita los inicios de sesión fallidos (RF-27);
@@ -650,6 +655,7 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-54 | Hay un bloqueo y tengo una sesión abierta | Sigo usando la app. |
 | CL-55 | En producción, `CF-Connecting-IP` falta, viene repetida o no es una IP válida | Todas esas peticiones comparten un solo contador; `X-Forwarded-For` no cambia nada. |
 | CL-56 | 30 inicios de sesión fallidos en 15 min repartidos entre varias conexiones, ninguna con 10 | El siguiente se rechaza con `429` desde cualquier conexión, incluso con la contraseña correcta. Las sesiones abiertas siguen funcionando. |
+| CL-57 | En producción falta `SESSION_SECRET` | El núcleo no arranca y el error dice que falta esa variable. |
 
 ## 7. Fuera de alcance
 
@@ -709,8 +715,8 @@ La spec 002 está terminada cuando:
   mientras la app esté abierta, puede actuar con mi sesión, pero no leer
   la contraseña ni el token, salvo la contraseña, si la escribo o se
   rellena mientras ese código está activo. Quien además copie la cookie
-  podría probar contraseñas sin conexión, fuera del límite de RF-27: contra
-  eso solo protege una contraseña al azar o una frase bien elegida.
+  puede usar esa sesión hasta que venza o se cierre, pero no le sirve para
+  adivinar la contraseña: va firmada con una clave aparte (RNF-5).
 - **D-6** Recortes del QA de clarificación (2026-11-26): la web no
   muestra la diferencia del ajuste antes de confirmarlo (RF-16), no
   detecta correcciones sin cambios (RF-19), sugiere comercios solo de la
@@ -779,3 +785,8 @@ Aprobado el 2026-12-29 (V-9 no se bloqueó a través de Vercel):
     las conexiones (RF-27, D-7, CL-56).
 16. **Contraseña de producción:** al azar, o una frase de al menos 5 palabras
     sin relación (RF-27, D-7).
+
+Aprobado el 2026-12-29 (riesgo R-16 del plan):
+
+17. **Núcleo (configuración):** variable nueva `SESSION_SECRET` para firmar
+    la cookie de sesión, obligatoria en producción (RNF-5, RF-2, CL-57).
