@@ -57,7 +57,7 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 | V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | | |
 | V-7 | `http://` lleva a `https://` | T61 | 2026-12-29 | cumple |
 | V-8 | La cookie llega con todos sus atributos y nada queda en caché | T61 | 2026-12-29 | cumple |
-| — | `S002 CL-40`: una *preview* de Vercel no puede iniciar sesión | T61 | | |
+| — | `S002 CL-40`: una *preview* de Vercel no puede iniciar sesión | T61 | 2026-12-29 | cumple |
 
 ## Notas
 
