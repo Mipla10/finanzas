@@ -53,11 +53,11 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 | V-2 | La documentación está apagada | T60 | 2026-12-29 | cumple |
 | V-3 | Sin sesión no se ven los saldos | T60 | 2026-12-29 | cumple |
 | V-4 | Un cambio desde otra página se rechaza | T61 | 2026-12-29 | cumple |
-| V-5 | `S002 CL-46`: inventar la dirección IP no evita el bloqueo | T62 | 2026-12-29 | **no cumple** (ver Notas) |
-| V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | | |
+| V-5 | `S002 CL-46`: inventar la dirección IP no evita el bloqueo | T62 | 2026-12-29 | cumple al repetirla (ver Notas) |
+| V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | 2026-12-29 | cumple |
 | V-7 | `http://` lleva a `https://` | T61 | 2026-12-29 | cumple |
 | V-8 | La cookie llega con todos sus atributos y nada queda en caché | T61 | 2026-12-29 | cumple |
-| V-9 | El bloqueo también actúa a través de Vercel | T62 | | |
+| V-9 | El bloqueo también actúa a través de Vercel | T62 | 2026-12-29 | **no se bloquea** (ver Notas) |
 | — | `S002 CL-40`: una *preview* de Vercel no puede iniciar sesión | T61 | 2026-12-29 | cumple |
 
 ## Notas
@@ -71,3 +71,12 @@ bloqueo. Hasta resolverlo, no se guardan datos reales en la app publicada.
 **Causa de V-5:** según el registro de Render, los 11 intentos llegaron desde tres
 direcciones internas, con 5, 5 y 1 fallos, así que ningún contador llegó a 10. La T73
 cambia la forma de identificar la conexión. V-5 se repite cuando esté publicada.
+
+**V-5 repetida con la T73 publicada, 2026-12-29: cumple.** Los intentos 1 a 10
+respondieron `401` y el 11, `429`. Uno más con una `CF-Connecting-IP` inventada
+recibió `403` de Cloudflare. V-6 se hizo durante ese bloqueo.
+
+**V-9, 2026-12-29: no se bloquea.** Los 11 intentos a través de Vercel respondieron
+`401`. Los fallos se repartieron entre varios contadores, porque Vercel llama al
+núcleo desde más de una dirección. La T62 sigue abierta hasta decidir un límite
+adicional, y mientras tanto no se guardan datos reales.
