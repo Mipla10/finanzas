@@ -487,11 +487,18 @@ la respuesta del núcleo.
   intentos es una capa extra. Donde el entorno sea producción, el núcleo
   deberá exigir que `APP_PASSWORD` tenga al menos 16 caracteres; si no,
   no arranca. En local sigue valiendo el mínimo de 12 (001/RNF-4).
+- **[revisión]** La contraseña de producción deberá ser una de estas dos:
+  - al azar, de unos 32 caracteres, guardada en un gestor de contraseñas;
+  - una frase que pueda recordar, de al menos 5 palabras sin relación entre
+    sí y no usada en otro sitio.
 - El límite aplica solo al inicio de sesión. Tras 10 fallos en 15 minutos
   desde una misma conexión, el núcleo deberá rechazar con `429` y un
   mensaje en español los inicios de sesión desde ella durante 15 minutos,
   incluso con la contraseña correcta. Las sesiones abiertas siguen
   funcionando.
+- Además, tras 30 fallos en 15 minutos sumando **todas** las conexiones, el
+  núcleo deberá rechazar igual todos los inicios de sesión durante 15
+  minutos. Un inicio correcto no reinicia este contador general.
 - En producción, la conexión se identifica con `CF-Connecting-IP`, la
   cabecera donde Cloudflare, que está delante de Render, anota quién se
   conectó. Nunca con `X-Forwarded-For` ni con cabeceras de Vercel. Quienes
@@ -501,8 +508,8 @@ la respuesta del núcleo.
 - Cuando llegue un inicio de sesión correcto fuera de un bloqueo, el
   núcleo deberá reiniciar el conteo de fallos de esa conexión.
 - `GET /api/v1/health` sigue siendo público y no cuenta para este límite.
-- **Riesgo aceptado (D-7):** los fallos de otra persona con la que
-  comparta contador podrían impedirme iniciar sesión hasta 15 minutos.
+- **Riesgo aceptado (D-7):** los fallos de otras personas podrían impedirme
+  iniciar sesión 15 minutos, y volver a hacerlo mientras insistan.
 
 **RF-28. Uso de categorías**
 - El núcleo deberá ofrecer, para el usuario autenticado, el orden de sus
@@ -642,6 +649,7 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-53 | El navegador tenía `finanzas.v1.password` | Se borra al abrir. |
 | CL-54 | Hay un bloqueo y tengo una sesión abierta | Sigo usando la app. |
 | CL-55 | En producción, `CF-Connecting-IP` falta, viene repetida o no es una IP válida | Todas esas peticiones comparten un solo contador; `X-Forwarded-For` no cambia nada. |
+| CL-56 | 30 inicios de sesión fallidos en 15 min repartidos entre varias conexiones, ninguna con 10 | El siguiente se rechaza con `429` desde cualquier conexión, incluso con la contraseña correcta. Las sesiones abiertas siguen funcionando. |
 
 ## 7. Fuera de alcance
 
@@ -700,7 +708,9 @@ La spec 002 está terminada cuando:
   aceptado:** quien use mi celular desbloqueado, o un código malicioso
   mientras la app esté abierta, puede actuar con mi sesión, pero no leer
   la contraseña ni el token, salvo la contraseña, si la escribo o se
-  rellena mientras ese código está activo.
+  rellena mientras ese código está activo. Quien además copie la cookie
+  podría probar contraseñas sin conexión, fuera del límite de RF-27: contra
+  eso solo protege una contraseña al azar o una frase bien elegida.
 - **D-6** Recortes del QA de clarificación (2026-11-26): la web no
   muestra la diferencia del ajuste antes de confirmarlo (RF-16), no
   detecta correcciones sin cambios (RF-19), sugiere comercios solo de la
@@ -708,9 +718,12 @@ La spec 002 está terminada cuando:
   inicial ni la fecha de inicio (RF-21), y «Más» no tiene «datos de la
   app» (RF-23).
 - **D-7** Se acepta que fallos ajenos bloqueen inicios de sesión nuevos
-  (RF-27). La defensa principal es una contraseña larga y al azar en
-  producción: el núcleo exige al menos 16 caracteres y la guía de
-  publicación genera una de unos 32.
+  (RF-27), también a propósito: con el contador general bastan 30 fallos
+  cada 15 minutos. No da acceso a mis datos ni cierra mis sesiones, y
+  reiniciar el servicio en Render borra los contadores. La defensa principal
+  es la contraseña: el núcleo exige al menos 16 caracteres y la guía de
+  publicación explica las dos opciones de RF-27. Con una frase, el límite
+  importa más que con una al azar.
 - **D-8** Vercel reenvía `/api/` al núcleo, para que Safari acepte la
   cookie (RF-26).
 
@@ -759,3 +772,10 @@ Aprobado el 2026-12-29 (V-5 no cumplió en producción):
 
 14. **Núcleo (API):** el límite de intentos identifica la conexión con
     `CF-Connecting-IP` y ya no con `X-Forwarded-For` (RF-27, CL-46, CL-55).
+
+Aprobado el 2026-12-29 (V-9 no se bloqueó a través de Vercel):
+
+15. **Núcleo (API):** contador general de 30 fallos en 15 minutos entre todas
+    las conexiones (RF-27, D-7, CL-56).
+16. **Contraseña de producción:** al azar, o una frase de al menos 5 palabras
+    sin relación (RF-27, D-7).

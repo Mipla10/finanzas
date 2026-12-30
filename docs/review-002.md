@@ -78,5 +78,6 @@ recibió `403` de Cloudflare. V-6 se hizo durante ese bloqueo.
 
 **V-9, 2026-12-29: no se bloquea.** Los 11 intentos a través de Vercel respondieron
 `401`. Los fallos se repartieron entre varios contadores, porque Vercel llama al
-núcleo desde más de una dirección. La T62 sigue abierta hasta decidir un límite
-adicional, y mientras tanto no se guardan datos reales.
+núcleo desde más de una dirección. La T74 agrega un contador general de 30 fallos
+entre todas las conexiones. V-9 se repite cuando esté publicada, y mientras tanto no
+se guardan datos reales.

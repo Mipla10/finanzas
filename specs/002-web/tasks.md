@@ -1024,9 +1024,9 @@ en el chat.
 ## Fase 6 — Publicación
 
 **Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
-`vercel.json`, los resultados en `docs/review-002.md`, la versión, el
-cambio de RF-27 (T73) y las copias de seguridad (T72). Los pasos en Neon, Render, Vercel y
-cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
+`vercel.json`, los resultados en `docs/review-002.md`, la versión, los
+cambios de RF-27 (T73 y T74) y las copias de seguridad (T72). Los pasos en
+Neon, Render, Vercel y cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
 Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
 cadenas de conexión.
 
@@ -1101,9 +1101,29 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     que cambia, y lee el que Cloudflare pone con el remitente.
   - **Commit:** `fix(002): T73 identificar la conexión con CF-Connecting-IP`
 
+> **T74 (contador general, aprobada el 2026-12-29).** V-9 no se bloqueó a
+> través de Vercel. Va aquí, antes de cerrar la T62.
+
+- [x] **T74 · Contador general de intentos fallidos**
+  - **Cubre:** RF-27, CL-56, D-7 · Plan §5.2, §6.1
+  - **Depende de:** T73
+  - **Tests primero:** `tests/unit/test_login_throttle.py` y
+    `tests/integration/test_login_throttle_api.py`:
+    - 29 fallos repartidos entre varias conexiones no bloquean y el 30.º
+      bloquea a todas, incluso con la contraseña correcta (CL-56);
+    - un acierto no reinicia el contador general;
+    - los rechazos de una conexión ya bloqueada no suman al general;
+    - se levanta a los 900 s, y una sesión abierta sigue funcionando.
+  - **Hecho cuando:** los tests pasan, la CI está en verde y
+    `docs/deploy.md` explica las dos opciones de contraseña y qué hacer si
+    alguien me bloquea a propósito.
+  - **En simple:** además de la libreta de cada portero, hay una libreta
+    común donde se suman los fallos de todas las puertas.
+  - **Commit:** `feat(002): T74 contador general de intentos fallidos`
+
 - [ ] **T62 · Experimentos V-5, V-6 y V-9 (compuerta antes de datos reales)**
   - **Cubre:** RF-27, RNF-5, CL-46, riesgo R-1 · Plan §6.6
-  - **Depende de:** T73, ya fusionada y publicada
+  - **Depende de:** T73 y T74, ya fusionadas y publicadas
   - **Tests primero:** no aplica (experimento en producción).
   - **Hecho cuando:**
     - **V-5:** desde el computador y directo a Render, 11
@@ -1113,14 +1133,16 @@ contraseña real la escribes tú en la app, nunca en la terminal.
       `429`;
     - **V-6:** durante ese bloqueo, el iPhone entra bien por Vercel y una
       sesión ya abierta sigue funcionando;
-    - **V-9:** después de V-6, 11 intentos fallidos a través de Vercel; se
-      anota si se bloquea;
+    - **V-9:** después de V-6, 31 intentos fallidos a través de Vercel; el
+      31.º responde `429` a más tardar, y también uno directo a Render con
+      el bloqueo de V-5 ya vencido. Se repite con la T74 publicada; V-5 y
+      V-6 no cambian y no hace falta repetirlas;
     - los tres resultados, con fecha, están en `docs/review-002.md`
       (`S002 CL-46`, P-12);
     - después se reinicia el servicio en Render para limpiar el contador.
     - **Si V-5 o V-6 fallan:** la tarea queda `[ ]`, no se carga ningún
       dato real y se propone un cambio a RF-27 con lo observado.
-    - **Si V-9 no bloquea:** no se improvisa; se propone un límite adicional
+    - **Si V-9 no bloquea:** no se improvisa; se propone un cambio a RF-27
       y la tarea queda `[ ]` hasta que decidas.
   - **En simple:** un experimento para confirmar que la alarma reconoce
     de verdad quién está tocando la puerta, antes de guardar tu dinero
@@ -1276,7 +1298,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RF-24 | T20, T21, T49, T64 |
 | RF-25 | T52, T53, T54, T64, T65 |
 | RF-26 | T2, T4, T11, T54, T57, T59, T60, T61, T70 |
-| RF-27 | T3, T5, T6, T7, T60, T62, T70, T73 |
+| RF-27 | T3, T5, T6, T7, T60, T62, T70, T73, T74 |
 | RF-28 | T8, T9, T10, T29 |
 | RNF-1 | T36 |
 | RNF-2 | T24, T55, T64 |
@@ -1337,6 +1359,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | CL-53 | T69, T71 |
 | CL-54 | T70 |
 | CL-55 | T73 |
+| CL-56 | T74 |
 
 | Criterio de finalización (spec §8) | Tareas |
 |------------------------------------|--------|
@@ -1347,5 +1370,5 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 5. RNF-3 medido y cumplido | T67 |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
-**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 55 casos
+**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 56 casos
 límite están cubiertos, y la prueba de T56 lo vigila de forma automática.
