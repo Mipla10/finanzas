@@ -41,16 +41,23 @@ def make_client(db_session: Session, owner_a: User) -> MakeClient:
     return make
 
 
+Headers = dict[str, str] | list[tuple[str, str]]
+
+
+def from_ip(ip: str, **others: str) -> dict[str, str]:
+    """Las cabeceras de una petición que Cloudflare recibió desde esa IP."""
+    return {"CF-Connecting-IP": ip, **others}
+
+
 def log_in(
-    client: TestClient, body: dict[str, str], forwarded: str | None = None
+    client: TestClient, body: dict[str, str], headers: Headers | None = None
 ) -> int:
-    headers = {"X-Forwarded-For": forwarded} if forwarded else {}
     return client.post(SESSION, json=body, headers=headers).status_code
 
 
-def fail(client: TestClient, times: int, forwarded: str | None = None) -> None:
+def fail(client: TestClient, times: int, headers: Headers | None = None) -> None:
     for _ in range(times):
-        assert log_in(client, BAD, forwarded) == 401
+        assert log_in(client, BAD, headers) == 401
 
 
 def test_s002_cl_34_eleventh_failure_is_blocked(make_client: MakeClient) -> None:
@@ -121,36 +128,44 @@ def test_success_before_the_block_resets_the_count(make_client: MakeClient) -> N
     assert log_in(client, GOOD) == 204
 
 
-def test_production_counts_by_the_last_forwarded_entry(
-    make_client: MakeClient,
-) -> None:
+def test_production_counts_by_cf_connecting_ip(make_client: MakeClient) -> None:
     client = make_client("production")
-    fail(client, 10, "1.1.1.1, 9.9.9.9")
-    assert log_in(client, GOOD, "9.9.9.9") == 429
+    fail(client, 10, from_ip("9.9.9.9"))
+    assert log_in(client, GOOD, from_ip("9.9.9.9")) == 429
+    # Otra IP tiene su propio contador.
+    assert log_in(client, GOOD, from_ip("8.8.8.8")) == 204
 
 
-def test_s002_cl_46_changing_the_left_entry_does_not_escape(
-    make_client: MakeClient,
-) -> None:
-    client = make_client("production")
-    fail(client, 10, "1.1.1.1, 9.9.9.9")
-    assert log_in(client, GOOD, "2.2.2.2, 9.9.9.9") == 429
-    # Otra IP a la derecha tiene su propio contador.
-    assert log_in(client, GOOD, "1.1.1.1, 8.8.8.8") == 204
-
-
-@pytest.mark.parametrize("name", ["X-Vercel-Forwarded-For", "X-Real-IP", "Forwarded"])
-def test_other_ip_headers_do_not_escape_either(
+@pytest.mark.parametrize(
+    "name",
+    ["X-Forwarded-For", "X-Vercel-Forwarded-For", "X-Real-IP", "Forwarded"],
+)
+def test_s002_cl_46_other_ip_headers_do_not_escape(
     make_client: MakeClient, name: str
 ) -> None:
     """Quien llame directo a Render podría inventarlas (plan 002 §5.2)."""
     client = make_client("production")
-    fail(client, 10, "9.9.9.9")
-    headers = {"X-Forwarded-For": "9.9.9.9", name: "8.8.8.8"}
-    assert client.post(SESSION, json=GOOD, headers=headers).status_code == 429
+    for n in range(10):
+        fail(client, 1, from_ip("9.9.9.9", **{name: f"8.8.8.{n}"}))
+    assert log_in(client, GOOD, from_ip("9.9.9.9", **{name: "7.7.7.7"})) == 429
 
 
-def test_local_ignores_x_forwarded_for(make_client: MakeClient) -> None:
+def test_s002_cl_55_unidentified_requests_share_one_counter(
+    make_client: MakeClient,
+) -> None:
+    """Sin cabecera, repetida o inválida: quien la dañe no gana intentos."""
+    client = make_client("production")
+    fail(client, 4)
+    fail(client, 3, [("CF-Connecting-IP", "9.9.9.9"), ("CF-Connecting-IP", "8.8.8.8")])
+    fail(client, 3, from_ip("no-soy-ip"))
+    assert log_in(client, GOOD) == 429
+    assert log_in(client, GOOD, {"X-Forwarded-For": "7.7.7.7"}) == 429
+    assert log_in(client, GOOD, from_ip("otra-cosa")) == 429
+    # Una conexión bien identificada no queda bloqueada.
+    assert log_in(client, GOOD, from_ip("9.9.9.9")) == 204
+
+
+def test_local_ignores_the_ip_headers(make_client: MakeClient) -> None:
     client = make_client("local")
-    fail(client, 10, "9.9.9.9")
-    assert log_in(client, GOOD, "8.8.8.8") == 429  # misma conexión: bloqueada
+    fail(client, 10, from_ip("9.9.9.9"))
+    assert log_in(client, GOOD, from_ip("8.8.8.8")) == 429  # misma conexión

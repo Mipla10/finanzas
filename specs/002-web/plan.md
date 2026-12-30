@@ -22,6 +22,9 @@ celular ni va en cada petición. Abre una sesión con cookie (§4.5, §5.5).
 
 **Agregado el 2026-12-29:** copias de seguridad de la base (§6.10).
 
+**Cambio aprobado el 2026-12-29:** el límite de intentos identifica la
+conexión con `CF-Connecting-IP`, porque V-5 no cumplió (§5.2, R-1).
+
 ---
 
 ## 1. Arquitectura del frontend
@@ -796,24 +799,25 @@ valor (ya existe `hide_input_in_errors`). En local sigue el mínimo de 12
 ```
 función client_ip(request):
     si settings.app_env = "production":
-        valores ← todas las cabeceras X-Forwarded-For de la petición,
-                  unidas con "," en orden de llegada
-        si hay valores:
-            última ← último elemento de valores.split(","), sin espacios
-            si última es una IP válida (ipaddress.ip_address):
-                devolver última          # la que agregó el proxy de Render
+        valores ← todas las cabeceras CF-Connecting-IP de la petición
+        si hay exactamente una y es una IP válida (ipaddress.ip_address):
+            devolver esa IP
+        devolver "unknown"              # un solo contador para todas
     devolver request.client.host        # local y pruebas: conexión directa
 ```
 
-- **Se toma la última entrada** porque es la que agrega el último proxy,
-  el de Render. Las de la izquierda las puede inventar el cliente
-  (CL-46).
-- **Se unen todas las cabeceras repetidas.** Si el cliente manda su
-  propia cabecera `X-Forwarded-For` y Render agrega otra, la de Render
-  sigue siendo la última.
-- **Este comportamiento de Render no está documentado oficialmente.** Por
-  eso hay un paso de verificación obligatorio al publicar (§6.6) y un
-  riesgo abierto (R-1).
+- **Por qué esa cabecera.** Delante de Render está Cloudflare, que anota
+  ahí la IP de quien se conectó
+  (https://developers.cloudflare.com/fundamentals/reference/http-headers/).
+- **Por qué no `X-Forwarded-For`.** Era la regla anterior (última entrada)
+  y falló en producción: los 11 intentos de V-5 llegaron desde tres
+  direcciones internas de Render, con 5, 5 y 1 fallos, y ningún contador
+  llegó a 10. Las entradas de la izquierda las puede inventar el cliente.
+- **Si la cabecera falta, viene repetida o no es una IP,** no se busca otra
+  forma de identificar la conexión: todas comparten un contador (CL-55).
+  Así, quien logre quitarla o dañarla no consigue intentos extra.
+- **Que el cliente no pueda inventarla en Render no está documentado.** Lo
+  comprueba V-5 (§6.6, R-1).
 
 **Lógica del bloqueo** (pura, en `domain/login_throttle.py`, sin FastAPI):
 
@@ -852,16 +856,18 @@ si coincide:                         throttle.registrar_acierto(ip, ahora) → a
   funcionando durante un bloqueo (CL-54), y una cookie inválida responde
   `401` sin contar como fallo: el token es imposible de adivinar.
 - **`/health`** nunca se bloquea.
-- **Vercel comparte contador.** Al entrar por la web, la última entrada es
-  la de los servidores de Vercel, así que otras personas podrían llenar
-  ese contador (D-7).
+- **Vercel comparte contador.** Al entrar por la web, quien se conecta a
+  Cloudflare es un servidor de Vercel, así que otras personas podrían
+  llenar ese contador (D-7). Si Vercel cambia de dirección entre
+  peticiones, los fallos se reparten y el bloqueo podría no llegar: lo mide
+  V-9.
 
 **Llamadas directas a Render:**
 - La URL de Render es pública y se puede llamar sin pasar por Vercel. No
   da ventaja: exige la misma cookie, o la contraseña con el mismo límite.
-- **Falsificar la IP:** el cliente puede inventar entradas de
-  `X-Forwarded-For`, pero no la última, que agrega Render. Esto no está
-  documentado por Render: lo comprueba V-5 antes de usar datos reales.
+- **Falsificar la IP:** `X-Forwarded-For` se ignora. Una
+  `CF-Connecting-IP` inventada debe rechazarse o no evitar el bloqueo: lo
+  comprueba V-5 antes de usar datos reales.
 - **No se usa la IP que informa Vercel:** quien llame directo a Render
   podría inventarla.
 - **Riesgo restante:** alguien con muchas IP reales tendría 10 intentos
@@ -921,11 +927,12 @@ Content-Type: application/json
   - CL-54: durante el bloqueo, una sesión abierta sigue funcionando;
   - una cookie inválida o ausente en otras rutas no cuenta como fallo;
   - `/health` sigue respondiendo `200` durante el bloqueo;
-  - con `APP_ENV=production`, `X-Forwarded-For: 1.1.1.1, 9.9.9.9` cuenta
-    para `9.9.9.9`;
-  - CL-46: cambiar la entrada de la izquierda no escapa del bloqueo, y una
-    IP de la derecha distinta tiene su propio contador;
-  - en local se usa la IP de la conexión y se ignora `X-Forwarded-For`.
+  - con `APP_ENV=production`, el conteo sigue a `CF-Connecting-IP`, y otra
+    IP tiene su propio contador;
+  - CL-46: cambiar `X-Forwarded-For` no escapa del bloqueo;
+  - CL-55: sin la cabecera, repetida o inválida, todas las peticiones
+    suman en el mismo contador, aunque cambie `X-Forwarded-For`;
+  - en local se usa la IP de la conexión y se ignoran las dos cabeceras.
 - **Configuración** (`tests/unit/test_config.py`), CL-47: en producción,
   15 caracteres no arranca y 16 sí. En local, 12 caracteres arranca.
 - **Exento de la prueba de aislamiento** (RNF-10): este cambio no lee ni
@@ -1209,14 +1216,17 @@ reinicia el servicio.
 | V-2 | Documentación apagada | Abrir `/docs` y `/openapi.json` | `404` |
 | V-3 | Sesión obligatoria | `curl …/api/v1/balances` sin cookie | `401` |
 | V-4 | Origen | `curl -i -X POST https://<servicio>.onrender.com/api/v1/session -H "Origin: https://evil.example" -H "Content-Type: application/json" -d '{"password":"inventada"}'` | `403` |
-| V-5 | **IP del cliente (R-1)** | Desde el computador y **directo a Render**, enviar 10 `POST /api/v1/session` con contraseña **incorrecta**, cada uno con un `X-Forwarded-For` inventado distinto (`-H "X-Forwarded-For: 10.0.0.<n>"`). Después, un 11.º desde el mismo computador | El 11.º responde `429` aunque la cabecera inventada cambie. Eso prueba que el núcleo ignora las entradas del cliente |
-| V-6 | **No bloquea a todos (R-1)** | Con una sesión ya abierta en un navegador, y mientras dura el bloqueo de V-5, entrar desde el iPhone por la URL de Vercel | El iPhone entra bien y la sesión ya abierta sigue funcionando. Eso prueba que la última entrada no es una IP interna compartida de Render |
+| V-5 | **IP del cliente (R-1)** | Desde el computador y **directo a Render**, enviar 11 `POST /api/v1/session` con contraseña **incorrecta**, cada uno con un `X-Forwarded-For` inventado distinto (`-H "X-Forwarded-For: 10.0.0.<n>"`). Después, uno más con una `CF-Connecting-IP` inventada (`-H "CF-Connecting-IP: 203.0.113.9"`) | El 11.º responde `429` aunque la cabecera inventada cambie. El último se rechaza (`403` de Cloudflare) o responde `429`. Si responde `401`, inventar la cabecera evita el bloqueo y V-5 no cumple |
+| V-6 | **No bloquea a todos (R-1)** | Con una sesión ya abierta en un navegador, y mientras dura el bloqueo de V-5, entrar desde el iPhone por la URL de Vercel | El iPhone entra bien y la sesión ya abierta sigue funcionando. Eso prueba que el contador no es uno compartido por todos |
 | V-7 | HTTPS | Abrir la URL de Vercel con `http://` | Redirige a `https://` |
 | V-8 | Cookie y caché por Vercel | En el navegador, al entrar por la URL de Vercel, mirar la respuesta de `POST /api/v1/session` y dos lecturas seguidas de `/api/v1/balances` | La cookie llega como `__Host-finanzas_session` con `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/` y `Max-Age=2592000`. Las lecturas llevan `Cache-Control: no-store` y `x-vercel-cache` nunca es `HIT` |
+| V-9 | **Límite a través de Vercel** | Después de V-6, desde el computador, enviar 11 `POST /api/v1/session` con contraseña **incorrecta** por la URL de Vercel | Se anota si el 11.º responde `429`. Si no, Vercel cambia de dirección entre peticiones |
 
 - **Si V-5 o V-6 fallan:** no se usa la app con datos reales. Se abre una
   propuesta de cambio a la spec (RF-27) con lo observado.
-- Para V-5 se usan contraseñas incorrectas inventadas; la real no se
+- **Si V-9 no bloquea:** no se improvisa un arreglo. Se propone un límite
+  adicional en la spec, y hasta decidirlo no se guardan datos reales.
+- Para V-5 y V-9 se usan contraseñas incorrectas inventadas; la real no se
   escribe en la terminal. Al terminar, esperar 15 min o hacer «Manual
   Deploy → Restart» en Render, que reinicia los contadores.
 
@@ -1511,7 +1521,7 @@ prefijo:
   `docs/review-002.md` como `S002 CL-<n>`.
 
 `frontend/tests/traceability.test.ts` recorre `frontend/tests/`,
-`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 54
+`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 55
 de la spec 002 no aparece. El backend no necesita su propia comprobación.
 
 ### 7.7 Por revisión en el iPhone 16 (`docs/review-002.md`)
@@ -1531,7 +1541,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | P-9 | El ping de cron-job.org está activo y Render no se durmió en 24 h (historial de cron-job.org) | RF-3 |
 | P-10 | El selector de fecha del iPhone no deja elegir fechas futuras, o la app las rechaza al instante | RF-7, R-4 |
 | P-11 | Neon se apaga solo: en «Monitoring», el cómputo queda en `Idle` 5 min después del último uso, con el ping activo | R-2 |
-| P-12 | V-1 a V-8 de §6.6 | RF-26, RF-27 |
+| P-12 | V-1 a V-9 de §6.6 | RF-26, RF-27 |
 | P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 |
 | P-14 | Dos últimas versiones mayores de Safari y Chrome: el iPhone 16 con iOS al día más un Android o Chrome de escritorio | RNF-2 |
 | P-15 | El gestor de contraseñas del iPhone ofrece guardar la contraseña al entrar y rellenarla después, en Safari y en la app instalada. Si no rellena en la app instalada, se copia desde la app Contraseñas | RF-1 |
@@ -1569,13 +1579,13 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RF-24 Datos y mensajes | §4.2, §4.3 | Componentes por tipo de `ApiError`; E2E CL-39; revisión P-7 |
 | RF-25 PWA y versiones | §4.8 | Componentes: CL-41; revisión P-1, P-8 (CL-28) |
 | RF-26 Publicación | §5.1, §6 | Backend, origen: CL-29, CL-40; revisión P-12 |
-| RF-27 Contraseña y límite | §5.2 | Backend: CL-34, CL-45, CL-46, CL-47, CL-54; revisión V-5, V-6 |
+| RF-27 Contraseña y límite | §5.2 | Backend: CL-34, CL-45, CL-46, CL-47, CL-54, CL-55; revisión V-5, V-6, V-9 |
 | RF-28 Uso de categorías | §5.3 | Backend: orden, ventana, anulados, archivadas y aislamiento |
 | RNF-1 Rapidez | §7.3 | E2E con contador de toques |
 | RNF-2 Mobile-first | §7.4 | E2E 360 px y 44 px; revisión P-14 |
 | RNF-3 Rendimiento | §7.7 | Revisión P-3 (medición obligatoria) |
 | RNF-4 Dinero exacto | §3 | Unitarias §3.5 e ida y vuelta |
-| RNF-5 Seguridad | §4.5, §5.1, §5.2, §5.5, §6.6 | Backend: origen, límite y sesiones; revisión V-1 a V-8 |
+| RNF-5 Seguridad | §4.5, §5.1, §5.2, §5.5, §6.6 | Backend: origen, límite y sesiones; revisión V-1 a V-9 |
 | RNF-6 Datos sintéticos | §7.3 | Revisión en cada PR; E2E solo con «Demo» |
 | RNF-7 Idioma | §3.2, §4.2, §5.2 | Catálogos `lib/messages.ts` y `domain/messages.py`; pruebas de mensajes |
 | RNF-8 Verificabilidad | §7.5, §7.6 | CI y trazabilidad automática |
@@ -1584,7 +1594,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RNF-11 Preparada para crecer | §1.4 | Prueba con 5 pestañas; revisión P-13 |
 | RNF-12 Copias de seguridad | §6.10 | Backend: copiar y restaurar una base sintética, cifrado, sin cadena de conexión a la vista y sin sobrescribir; revisión P-16 |
 
-Los 28 RF y los 12 RNF tienen cobertura. Los 54 casos límite quedan
+Los 28 RF y los 12 RNF tienen cobertura. Los 55 casos límite quedan
 vigilados por §7.6.
 
 ---
@@ -1593,7 +1603,7 @@ vigilados por §7.6.
 
 | # | Riesgo | Impacto | Qué propongo |
 |---|--------|---------|--------------|
-| R-1 | **Render no documenta cómo construye `X-Forwarded-For`.** La documentación oficial solo dice que su balanceador termina SSL y reenvía las peticiones por HTTP (https://render.com/docs/web-services). No hay ninguna página sobre cabeceras ni IP del cliente (índice https://render.com/llms.txt, búsqueda sin resultados). No está confirmado si Render agrega la IP real a la derecha ni si hay otro proxy delante. RF-27 depende de ello | Alto | La regla de la spec («la última entrada») se implementa y se **verifica en producción** con V-5 y V-6 (§6.6) antes de usar datos reales. Si falla, propongo cambiar RF-27 según lo observado |
+| R-1 | **Render no documenta cómo identificar al cliente.** La primera regla (última entrada de `X-Forwarded-For`) falló en V-5 el 2026-12-29: esa entrada cambia entre direcciones internas. La nueva usa `CF-Connecting-IP`, que documenta Cloudflare, pero Render no garantiza que el cliente no pueda inventarla. RF-27 depende de ello | Alto | Se **verifica en producción** con V-5, V-6 y V-9 (§6.6) antes de usar datos reales. Si la cabecera falta o es rara, un solo contador para todas (CL-55). La defensa principal sigue siendo la contraseña larga al azar |
 | R-2 | **Neon no documenta si una conexión abierta y ociosa impide que se apague** (https://neon.com/docs/introduction/scale-to-zero no define «inactivo») | Medio | Se elimina la duda: `NullPool` en producción + conexión con pooler (§5.4). Se comprueba por revisión (P-11) |
 | R-3 | **Teclado en Safari:** abrir el teclado sin un toque extra depende de detalles de iOS | Bajo | `flushSync` + foco en el mismo toque (§4.6). El toque extra está aceptado en la spec y la constitución |
 | R-4 | **`max` en `<input type="date">`:** no está confirmado que el selector del iPhone impida elegir fechas futuras | Bajo | Validación inmediata en la web + el núcleo. Si la revisión P-10 muestra que el selector sí permite elegirlas, propongo reformular la viñeta de RF-7 a «rechaza al instante» |

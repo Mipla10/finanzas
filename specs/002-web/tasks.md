@@ -111,7 +111,7 @@ en el chat.
     hablarte?», y el núcleo solo dice que sí a tu web.
   - **Commit:** `feat(002): T4 cors solo para la web propia`
 
-- [x] **T5 · IP del cliente desde `X-Forwarded-For`**
+- [x] **T5 · IP del cliente desde `X-Forwarded-For`** (regla cambiada por la T73)
   - **Cubre:** RF-27, CL-46 · Plan §5.2 (`client_ip`), R-1
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_client_ip.py`:
@@ -1024,8 +1024,8 @@ en el chat.
 ## Fase 6 — Publicación
 
 **Rama:** `002-fase-6-publicacion`, solo para la URL de Render en
-`vercel.json`, los resultados en `docs/review-002.md`, la versión y las
-copias de seguridad (T72). Los pasos en Neon, Render, Vercel y
+`vercel.json`, los resultados en `docs/review-002.md`, la versión, el
+cambio de RF-27 (T73) y las copias de seguridad (T72). Los pasos en Neon, Render, Vercel y
 cron-job.org los haces tú en sus paneles, con la guía `docs/deploy.md`.
 Yo te acompaño paso a paso, pero nunca escribo la contraseña ni las
 cadenas de conexión.
@@ -1064,7 +1064,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     vivo y cerrado con llave.
   - **Commit:** no aplica.
 
-- [ ] **T61 · Vercel y origen autorizado**
+- [x] **T61 · Vercel y origen autorizado**
   - **Cubre:** RF-26, RNF-5, CL-40 · Plan §6.4, §6.5, §6.6 (V-4, V-7, V-8)
   - **Depende de:** T60
   - **Tests primero:** no aplica.
@@ -1083,21 +1083,45 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     cambios que vengan de ella.
   - **Commit:** `docs(002): T61 resultados del origen y la cookie en producción`
 
-- [ ] **T62 · Experimentos V-5 y V-6 (compuerta antes de datos reales)**
-  - **Cubre:** RF-27, RNF-5, CL-46, riesgo R-1 · Plan §6.6
+> **T73 (identificar la conexión, aprobada el 2026-12-29).** V-5 no
+> cumplió con la regla de la T5. Va aquí, antes de la T62, sin renumerar.
+
+- [x] **T73 · Identificar la conexión con `CF-Connecting-IP`**
+  - **Cubre:** RF-27, CL-46, CL-55, R-1 · Plan §5.2
   - **Depende de:** T61
+  - **Tests primero:** `tests/unit/test_client_ip.py` y
+    `tests/integration/test_login_throttle_api.py`:
+    - en producción se usa `CF-Connecting-IP` y cada IP tiene su contador;
+    - CL-46: cambiar `X-Forwarded-For` no evita el bloqueo;
+    - CL-55: si `CF-Connecting-IP` falta, viene repetida o no es una IP
+      válida, todas esas peticiones comparten un contador;
+    - en local se ignoran las dos cabeceras.
+  - **Hecho cuando:** los tests pasan y la CI está en verde.
+  - **En simple:** el núcleo deja de leer el sello del mensajero interno,
+    que cambia, y lee el que Cloudflare pone con el remitente.
+  - **Commit:** `fix(002): T73 identificar la conexión con CF-Connecting-IP`
+
+- [ ] **T62 · Experimentos V-5, V-6 y V-9 (compuerta antes de datos reales)**
+  - **Cubre:** RF-27, RNF-5, CL-46, riesgo R-1 · Plan §6.6
+  - **Depende de:** T73, ya fusionada y publicada
   - **Tests primero:** no aplica (experimento en producción).
   - **Hecho cuando:**
-    - **V-5:** desde el computador y directo a Render, 10
+    - **V-5:** desde el computador y directo a Render, 11
       `POST /api/v1/session` con contraseña **incorrecta** inventada y un
-      `X-Forwarded-For` falso distinto en cada uno; el 11.º responde `429`;
+      `X-Forwarded-For` falso distinto en cada uno; el 11.º responde `429`.
+      Uno más con una `CF-Connecting-IP` inventada se rechaza o responde
+      `429`;
     - **V-6:** durante ese bloqueo, el iPhone entra bien por Vercel y una
       sesión ya abierta sigue funcionando;
-    - los dos resultados, con fecha, están en `docs/review-002.md`
+    - **V-9:** después de V-6, 11 intentos fallidos a través de Vercel; se
+      anota si se bloquea;
+    - los tres resultados, con fecha, están en `docs/review-002.md`
       (`S002 CL-46`, P-12);
     - después se reinicia el servicio en Render para limpiar el contador.
     - **Si V-5 o V-6 fallan:** la tarea queda `[ ]`, no se carga ningún
       dato real y se propone un cambio a RF-27 con lo observado.
+    - **Si V-9 no bloquea:** no se improvisa; se propone un límite adicional
+      y la tarea queda `[ ]` hasta que decidas.
   - **En simple:** un experimento para confirmar que la alarma reconoce
     de verdad quién está tocando la puerta, antes de guardar tu dinero
     real.
@@ -1252,7 +1276,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RF-24 | T20, T21, T49, T64 |
 | RF-25 | T52, T53, T54, T64, T65 |
 | RF-26 | T2, T4, T11, T54, T57, T59, T60, T61, T70 |
-| RF-27 | T3, T5, T6, T7, T60, T62, T70 |
+| RF-27 | T3, T5, T6, T7, T60, T62, T70, T73 |
 | RF-28 | T8, T9, T10, T29 |
 | RNF-1 | T36 |
 | RNF-2 | T24, T55, T64 |
@@ -1304,7 +1328,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | CL-43 | T17 |
 | CL-44 | T23, T33 |
 | CL-45 | T7, T70 |
-| CL-46 | T5, T7, T62, T70 |
+| CL-46 | T5, T7, T62, T70, T73 |
 | CL-47 | T3 |
 | CL-48 | T41 |
 | CL-49 | T42 |
@@ -1312,6 +1336,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | CL-51, CL-52 | T68, T71 |
 | CL-53 | T69, T71 |
 | CL-54 | T70 |
+| CL-55 | T73 |
 
 | Criterio de finalización (spec §8) | Tareas |
 |------------------------------------|--------|
@@ -1322,5 +1347,5 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 5. RNF-3 medido y cumplido | T67 |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
-**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 54 casos
+**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 55 casos
 límite están cubiertos, y la prueba de T56 lo vigila de forma automática.
