@@ -169,3 +169,18 @@ def test_local_ignores_the_ip_headers(make_client: MakeClient) -> None:
     client = make_client("local")
     fail(client, 10, from_ip("9.9.9.9"))
     assert log_in(client, GOOD, from_ip("8.8.8.8")) == 429  # misma conexión
+
+
+def test_s002_cl_56_thirty_failures_among_connections_block_everyone(
+    make_client: MakeClient,
+) -> None:
+    """Vercel llama desde varias direcciones: ninguna llega a 10 (V-9)."""
+    client = make_client("production")
+    assert log_in(client, GOOD, from_ip("9.9.9.9")) == 204  # una sesión abierta
+    for n in range(30):
+        fail(client, 1, from_ip(f"1.0.0.{n % 6}"))
+    response = client.post(SESSION, json=GOOD, headers=from_ip("8.8.8.8"))
+    assert response.status_code == 429
+    assert response.json()["error"]["type"] == "too_many_requests"
+    assert 899 <= int(response.headers["Retry-After"]) <= 900
+    assert client.get(BALANCES).status_code == 200

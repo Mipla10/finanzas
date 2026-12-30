@@ -22,8 +22,9 @@ router = APIRouter(tags=["sesión"])
 def _check_password(request: Request, given: str) -> None:
     """Compara con APP_PASSWORD; si no coincide, `401` y cuenta un fallo (RF-27).
 
-    Tras 10 fallos desde una conexión, la bloquea 15 min, incluso con la
-    contraseña correcta (plan 002 §5.2, CL-45).
+    Tras 10 fallos desde una conexión la bloquea 15 min, y tras 30 entre todas
+    las bloquea a todas, incluso con la contraseña correcta (plan 002 §5.2,
+    CL-45, CL-56).
     """
     settings: Settings = request.app.state.settings
     throttle: LoginThrottle = request.app.state.login_throttle
@@ -62,8 +63,8 @@ def log_in(
     clock: ClockDep,
 ) -> Response:
     """Con la contraseña de la app, abre una sesión de 30 días en este navegador
-    (RF-1). Tras 10 fallos en 15 minutos desde una conexión, la bloquea otros 15
-    (RF-27).
+    (RF-1). Tras 10 fallos en 15 minutos desde una conexión, o 30 entre todas,
+    bloquea otros 15 (RF-27).
     """
     _check_password(request, body.password.get_secret_value())
     settings: Settings = request.app.state.settings
