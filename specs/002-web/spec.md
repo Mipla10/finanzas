@@ -492,9 +492,12 @@ la respuesta del núcleo.
   mensaje en español los inicios de sesión desde ella durante 15 minutos,
   incluso con la contraseña correcta. Las sesiones abiertas siguen
   funcionando.
-- La conexión se identifica con la última entrada de `X-Forwarded-For`,
-  nunca con las que mande el cliente ni con cabeceras de Vercel. Quienes
+- En producción, la conexión se identifica con `CF-Connecting-IP`, la
+  cabecera donde Cloudflare, que está delante de Render, anota quién se
+  conectó. Nunca con `X-Forwarded-For` ni con cabeceras de Vercel. Quienes
   entran por Vercel pueden compartir contador.
+- Si `CF-Connecting-IP` falta, viene repetida o no es una IP válida,
+  entonces todas esas peticiones deberán compartir un solo contador.
 - Cuando llegue un inicio de sesión correcto fuera de un bloqueo, el
   núcleo deberá reiniciar el conteo de fallos de esa conexión.
 - `GET /api/v1/health` sigue siendo público y no cuenta para este límite.
@@ -629,7 +632,7 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-43 | Escribo «05.000», «007» o «1234.567» | Rechazado. «0,50» se acepta: `50`. |
 | CL-44 | Vuelvo a la app desde otra app | Cuenta como abrirla: aviso de despertar, recarga de la pantalla actual y de los comercios. |
 | CL-45 | Durante un bloqueo por intentos fallidos llega un inicio de sesión con la contraseña correcta desde esa conexión | Rechazado con `429` hasta que pasen los 15 minutos. |
-| CL-46 | Un inicio de sesión trae un `X-Forwarded-For` inventado por el cliente | El núcleo usa la última entrada, no las inventadas. |
+| CL-46 | Un inicio de sesión trae un `X-Forwarded-For` o un `CF-Connecting-IP` inventado por el cliente | El núcleo ignora el primero. El segundo se rechaza o no evita el bloqueo (se comprueba en producción). |
 | CL-47 | En producción, `APP_PASSWORD` tiene 15 caracteres | El núcleo no arranca. |
 | CL-48 | Vuelvo a la pestaña Movimientos con filtros puestos | Conserva los filtros y recarga la lista desde el principio. |
 | CL-49 | Filtro los movimientos dentro de la pantalla de una cuenta | No cambian los filtros de la pestaña Movimientos. |
@@ -638,6 +641,7 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-52 | Alguien reutiliza la cookie de una sesión cerrada | `401`. |
 | CL-53 | El navegador tenía `finanzas.v1.password` | Se borra al abrir. |
 | CL-54 | Hay un bloqueo y tengo una sesión abierta | Sigo usando la app. |
+| CL-55 | En producción, `CF-Connecting-IP` falta, viene repetida o no es una IP válida | Todas esas peticiones comparten un solo contador; `X-Forwarded-For` no cambia nada. |
 
 ## 7. Fuera de alcance
 
@@ -750,3 +754,8 @@ Aprobados el 2026-12-29 (sesión con cookie; reemplazan los puntos 1 y 3):
     remiten a esta spec. **Aplicado.**
 13. **Núcleo (herramientas):** dos comandos para copiar la base y probar
     la copia (RNF-12). No cambian la API ni el esquema de datos.
+
+Aprobado el 2026-12-29 (V-5 no cumplió en producción):
+
+14. **Núcleo (API):** el límite de intentos identifica la conexión con
+    `CF-Connecting-IP` y ya no con `X-Forwarded-For` (RF-27, CL-46, CL-55).

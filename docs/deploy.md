@@ -25,8 +25,8 @@ verificación → ping → iPhone.
 - Nada de esto va en un archivo del proyecto, en un chat ni en una captura de
   pantalla.
 - La contraseña real se escribe solo en la app, **nunca en la terminal**.
-- Hasta que V-5 y V-6 (paso 6) cumplan, no crees cuentas ni movimientos en la app
-  publicada.
+- Hasta que V-5 y V-6 (paso 6) cumplan y V-9 esté resuelta, no crees cuentas ni
+  movimientos en la app publicada.
 
 Lo que va entre `<` y `>` se reemplaza por tu valor, sin los signos.
 
@@ -208,9 +208,15 @@ for n in $(seq 1 11); do
     -H "X-Forwarded-For: 10.0.0.$n" -H "Content-Type: application/json" \
     -d '{"password":"inventada-para-probar"}'
 done
+# Un disfraz más: la cabecera que sí lee el núcleo
+curl -s -o /dev/null -w "CF inventada: %{http_code}\n" -X POST "$NUCLEO/api/v1/session" \
+  -H "CF-Connecting-IP: 203.0.113.9" -H "Content-Type: application/json" \
+  -d '{"password":"inventada-para-probar"}'
 ```
 
-**Esperado:** `401` del 1 al 10 y `429` en el 11.
+**Esperado:** `401` del 1 al 10 y `429` en el 11. El último debe dar `403`
+(Cloudflare lo rechaza) o `429` (sigue bloqueado). Si da `401`, el disfraz funcionó
+y V-5 **no cumple**.
 
 ### V-6: el bloqueo no afecta a los demás
 
@@ -219,7 +225,26 @@ Antes de que pasen 15 minutos desde V-5:
 1. En el iPhone, entra por la dirección de Vercel con tu contraseña. Debe entrar.
 2. En la ventana de V-8, toca «Actualizar». Debe seguir funcionando.
 
-Al terminar, reinicia el servicio en Render («Manual Deploy → Restart service»)
+### V-9: el bloqueo también actúa a través de Vercel
+
+Hazla después de V-6. Mientras dure este bloqueo, tú tampoco podrás iniciar sesión
+por la web; las sesiones abiertas siguen funcionando.
+
+```bash
+for n in $(seq 1 11); do
+  curl -s -o /dev/null -w "$n: %{http_code}\n" -X POST "$WEB/api/v1/session" \
+    -H "Content-Type: application/json" \
+    -d '{"password":"inventada-para-probar"}'
+done
+```
+
+**Esperado:** `401` del 1 al 10 y `429` en el 11. Si no se bloquea, es porque Vercel
+llama al núcleo desde varias direcciones: anótalo, y hay que decidir un límite
+adicional antes de guardar datos reales.
+
+### Al terminar V-5, V-6 y V-9
+
+Reinicia el servicio en Render («Manual Deploy → Restart service»)
 para borrar los contadores, o espera 15 minutos.
 
 **Si V-5 o V-6 no cumplen, no uses la app con datos reales.** Anota lo que viste en
@@ -294,5 +319,7 @@ trabaja directamente en `main`.
 
 - Render, plan gratis y horas por workspace: <https://render.com/docs/free>
 - Neon, límites del plan Free: <https://neon.com/docs/introduction/plans>
+- Cloudflare, `CF-Connecting-IP`:
+  <https://developers.cloudflare.com/fundamentals/reference/http-headers/>
 - Vercel, `vercel.json`: <https://vercel.com/docs/project-configuration/vercel-json>
 - cron-job.org, preguntas frecuentes: <https://cron-job.org/faq/>

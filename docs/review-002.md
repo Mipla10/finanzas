@@ -9,8 +9,8 @@ publicada (fase 6). Los pasos para publicar están en [deploy.md](deploy.md).
   pasó en «Notas».
 - **Nunca** escribas aquí contraseñas, cadenas de conexión, nombres de comercios,
   montos ni saldos reales: este archivo está en git.
-- Hasta que V-5 y V-6 cumplan, no crees cuentas ni movimientos en la app
-  publicada.
+- Hasta que V-5 y V-6 cumplan y V-9 esté resuelta, no crees cuentas ni
+  movimientos en la app publicada.
 
 ## Revisión en el celular
 
@@ -27,7 +27,7 @@ publicada (fase 6). Los pasos para publicar están en [deploy.md](deploy.md).
 | P-9 | El ping de cron-job.org está activo y Render no se durmió en 24 h | RF-3 | T63 | | |
 | P-10 | El selector de fecha no deja elegir fechas futuras, o la app las rechaza al instante | RF-7, R-4 | T64 | | |
 | P-11 | Neon se apaga solo: en «Monitoring» queda en `Idle` 5 min después del último uso, con el ping activo | R-2 | T63 | | |
-| P-12 | V-1 a V-8 de la tabla «Verificación al publicar» | RF-26, RF-27 | T60 a T62 | | |
+| P-12 | V-1 a V-9 de la tabla «Verificación al publicar» | RF-26, RF-27 | T60 a T62 | | |
 | P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 | T64 | | |
 | P-14 | Funciona en el iPhone 16 con iOS al día y en un Android o Chrome de escritorio | RNF-2 | T64 | | |
 | P-15 | El gestor de contraseñas ofrece guardar la contraseña al entrar y la rellena después, en Safari y en la app instalada. Si no la rellena en la app instalada, se copia desde la app Contraseñas | RF-1 | T64 | | |
@@ -57,6 +57,7 @@ Cómo se hace cada una: [deploy.md](deploy.md).
 | V-6 | Ese bloqueo no afecta al iPhone ni a una sesión ya abierta | T62 | | |
 | V-7 | `http://` lleva a `https://` | T61 | 2026-12-29 | cumple |
 | V-8 | La cookie llega con todos sus atributos y nada queda en caché | T61 | 2026-12-29 | cumple |
+| V-9 | El bloqueo también actúa a través de Vercel | T62 | | |
 | — | `S002 CL-40`: una *preview* de Vercel no puede iniciar sesión | T61 | 2026-12-29 | cumple |
 
 ## Notas
@@ -66,3 +67,7 @@ inventada, directo a Render y con un `X-Forwarded-For` falso distinto en cada un
 Los 11 respondieron `401`; el último debía responder `429`. El bloqueo por
 intentos fallidos no actuó (RF-27, R-1). V-6 no se hizo, porque necesita ese
 bloqueo. Hasta resolverlo, no se guardan datos reales en la app publicada.
+
+**Causa de V-5:** según el registro de Render, los 11 intentos llegaron desde tres
+direcciones internas, con 5, 5 y 1 fallos, así que ningún contador llegó a 10. La T73
+cambia la forma de identificar la conexión. V-5 se repite cuando esté publicada.
