@@ -1186,7 +1186,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     minutos para que no se duerma.
   - **Commit:** `docs(002): T63 ping externo activo`
 
-- [ ] **T64 · Instalar en el iPhone y revisión sin datos reales**
+- [x] **T64 · Instalar en el iPhone y revisión sin datos reales**
   - **Cubre:** RF-1, RF-8, RF-23, RF-24, RF-25, RNF-2, RNF-11 · Plan §6.8, §7.7
   - **Depende de:** T62, T63, T75
   - **Tests primero:** no aplica (revisión manual).
