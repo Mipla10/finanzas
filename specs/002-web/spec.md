@@ -1,6 +1,7 @@
 # Spec 002 — Web
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (2027-01-01), con las excepciones de la
+  sección 8.1
 - **Fecha:** 2026-11-26
 - **Roadmap:** segunda versión funcional (002 de 009)
 - **Depende de:** spec 001 (núcleo implementado)
@@ -697,6 +698,23 @@ La spec 002 está terminada cuando:
 6. Por revisión: no hay datos reales en el repositorio, la documentación
    de la API está desactivada en producción y existe la guía de
    publicación.
+
+### 8.1 Excepciones al cierre (2027-01-01)
+
+Por decisión del propietario, la spec se cierra sin comprobar en el
+iPhone estos puntos. Los requisitos no cambian y **ninguno se da por
+cumplido**:
+
+- **Criterio 5:** RNF-3 no se midió con 4G. Solo hay una impresión de
+  uso («carga bien»), sin tiempos.
+- **Criterio 4, en parte:** la app está publicada e instalada y tiene las
+  cuentas reales, pero el primer movimiento real fue un ingreso. El gasto
+  en 3 toques está comprobado por la prueba E2E (RNF-1), no todavía con
+  un gasto real.
+- **Criterio 1, en parte:** faltan las revisiones con datos reales de
+  RF-6 (P-4, colores) y RF-12 (P-5, confirmación).
+
+Se pueden completar después en `docs/review-002.md`, sin reabrir la spec.
 
 ## 9. Dudas resueltas
 
