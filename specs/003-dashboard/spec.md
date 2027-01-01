@@ -1,6 +1,6 @@
 # Spec 003 — Dashboard y reportes
 
-- **Estado:** Borrador para aprobación
+- **Estado:** Aprobada (2027-01-01)
 - **Fecha:** 2027-01-01
 - **Roadmap:** tercera versión funcional (003 de 009)
 - **Depende de:** specs 001 (núcleo) y 002 (web), implementadas
@@ -238,12 +238,18 @@ solo la muestra (002, sección 4).
 | # | Cuándo aparece | Ejemplo |
 |---|----------------|---------|
 | 1 | Una categoría superó su tope | «Te pasaste del tope de Domicilios por $ 30.000.» |
-| 2 | Mes en curso: una categoría está cerca del tope | «Llevas el 85 % del tope de Transporte y faltan 12 días.» |
+| 2 | Mes en curso: una categoría con al menos 2 gastos vigentes en el mes está cerca del tope | «Llevas el 85 % del tope de Transporte y faltan 12 días.» |
 | 3 | Mes terminado: los gastos superan a los ingresos | «Gastaste $ 120.000 más de lo que entró.» |
 | 4 | Una categoría supera su promedio (RF-9) en al menos 30 % **y** $ 20.000 | «En Ropa gastaste $ 90.000 más que tu promedio.» |
 | 5 | Los ajustes de salida del mes suman $ 20.000 o más | «Ajustaste $ 45.000 de salida. Puede haber gastos sin registrar.» |
 | 6 | Mes terminado: ahorré algo | «Ahorraste el 18 % de lo que entró.» |
 
+- La regla 2 exige 2 gastos para que un pago fijo, como el arriendo, no
+  ocupe todo el mes el único consejo de Inicio (RF-14). El estado «cerca
+  del tope» de RF-12 no depende del número de gastos.
+- Cuando sea el último día del mes, el consejo de la regla 2 deberá decir
+  «es el último día» en lugar de cuántos días faltan. Si falta uno, «falta
+  1 día».
 - El sistema deberá mostrar como máximo **3** consejos. Dentro de una
   misma regla van primero los de mayor diferencia en pesos; en la regla 2,
   los de mayor porcentaje usado.
@@ -377,6 +383,8 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-45 | Pido el reporte de un mes futuro o mal escrito | Rechazado con mensaje en español. |
 | CL-46 | Abro una categoría en Reportes y vuelvo a Movimientos | Los filtros de Movimientos no cambiaron. |
 | CL-47 | Montos cercanos al límite técnico a 360 px | Se ven completos, sin romper el diseño. |
+| CL-48 | Mes en curso: una categoría llega al 100 % de su tope con un solo gasto | Estado «cerca del tope» en la lista, pero sin consejo. Con un segundo gasto que la deje en el 80 % o más sin pasarse, el consejo aparece. |
+| CL-49 | Una categoría con 2 gastos está cerca del tope el último día del mes | El consejo dice «es el último día»; el día anterior, «falta 1 día». |
 
 ## 7. Fuera de alcance
 
@@ -397,7 +405,7 @@ Montos en centavos: `2500000` = $ 25.000.
 
 La spec 003 está terminada cuando:
 
-1. Cada RF (RF-1 a RF-16) y cada caso límite (CL-1 a CL-47) tiene al menos
+1. Cada RF (RF-1 a RF-16) y cada caso límite (CL-1 a CL-49) tiene al menos
    una prueba que pasa, salvo lo marcado **[revisión]**, que está
    revisado.
 2. El escenario de varios meses da los valores exactos de RNF-1, y las
@@ -421,7 +429,7 @@ Tomadas por el propietario el 2027-01-01:
 - **D-4** Hay un tope por categoría que se repite cada mes, y los meses
   terminados conservan el suyo.
 
-**Propuestas, por confirmar al aprobar esta spec:**
+Propuestas en el borrador y confirmadas al aprobar la spec:
 
 - **D-5** El mes en curso se compara con los mismos días del mes anterior
   (RF-8).
@@ -431,10 +439,12 @@ Tomadas por el propietario el 2027-01-01:
   ajustes, $ 20.000 (RF-13).
 - **D-9** Los saldos pasados van en Cuentas, y en Inicio solo entra un
   consejo (RF-14, RF-15).
+- **D-10** El consejo de «cerca del tope» exige al menos 2 gastos en el
+  mes (RF-13).
 
 ## 10. Cambios en otros documentos y en el núcleo
 
-Por aprobar junto con esta spec:
+Aprobados el 2027-01-01:
 
 1. **Núcleo (API):** consultar el reporte de un mes y el detalle de una
    categoría; poner y quitar topes; y consultar saldos a una fecha.
@@ -447,20 +457,21 @@ Por aprobar junto con esta spec:
 4. **Web:** quinta pestaña, y «Ahorro» en lugar de «Neto» en Inicio.
    Amplía 002/RF-13 y 002/RF-23 sin editar la spec 002.
 
-## 11. Mejoras anotadas, sin decidir
+## 11. Mejoras anotadas
 
 Encontradas al usar la app publicada (2027-01-01). **No forman parte de
-esta spec** hasta que se decida cuándo hacerlas.
+esta spec.**
 
 - **M-1. Borrar una cuenta junto con sus movimientos**, con una
-  confirmación clara. Hoy solo se borra una cuenta nunca usada (001/RF-5)
-  y ningún movimiento se borra (001/RF-21; constitución, principio 3).
-  Hacerla exige cambiar antes esas reglas y decidir:
+  confirmación clara. **Se decide después de la 003.** Hoy solo se borra
+  una cuenta nunca usada (001/RF-5) y ningún movimiento se borra
+  (001/RF-21; constitución, principio 3). Hacerla exige cambiar antes
+  esas reglas y decidir:
   - qué pasa con las transferencias hacia otras cuentas, porque borrarlas
     cambia también el saldo de la otra cuenta;
   - qué pasa con los bolsillos, si la cuenta es un banco;
   - qué pasa con los reportes de meses terminados, que cambiarían.
-- **M-2. Botón «,» en los campos de dinero.** Según la región del iPhone,
-  el teclado numérico solo muestra el punto, y entonces no se pueden
-  escribir centavos (002/RF-5). Es un cambio solo de la web: todos los
-  montos usan el mismo campo, que ya tiene un botón «±» para los saldos.
+- **M-2. Botón «,» en los campos de dinero.** **Se hace antes de la 003**,
+  como cambio de la spec 002 (versión 0.2.2). Según la región del
+  celular, el teclado numérico solo muestra el punto, y entonces no se
+  pueden escribir centavos (002/RF-5).
