@@ -139,7 +139,8 @@ P-15 cumple: el iPhone guarda la contraseña y la rellena con Face ID.
 **T67, parte adelantada, 2027-01-01.** Las cuentas reales se crearon hoy, antes de cerrar
 la T65 y la T66, por decisión del propietario. Las cuentas de prueba se borraron antes.
 Desde hoy la base publicada tiene datos reales: no se usa para pruebas. La primera copia
-de seguridad real ya está hecha; falta anotar si se restaura y subir la segunda copia.
+de seguridad real se restauró con `check` y coincide con la app (P-16). La segunda copia,
+cifrada, está en Google Drive.
 
 **T65, `S002 CL-28`, 2027-01-01: cumple.** Se publicó la 0.2.1 con la 0.2.0 abierta en el
 iPhone.
