@@ -1172,7 +1172,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     entrada.
   - **Commit:** `feat(002): T75 firmar la cookie con una clave aparte`
 
-- [ ] **T63 · Ping externo**
+- [x] **T63 · Ping externo**
   - **Cubre:** RF-3, D-2 · Plan §6.7
   - **Depende de:** T60
   - **Tests primero:** no aplica.

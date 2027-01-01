@@ -130,7 +130,8 @@ oscuro. P-4 sigue pendiente: necesita movimientos (T67).
   enero a las 11:40 a. m. seguía activo.
 - **P-11 cumple:** el 1 de enero a las 11:54 a. m. Neon aparecía en `Idle`, con el ping
   activo.
-- **Pendiente:** el historial de cron-job.org y su aviso por correo.
+- **cron-job.org:** en su historial, los únicos fallos son los de esa pausa. El aviso por
+  correo cuando falla está activado. Con esto la T63 queda completa.
 
 **T64, cierre de la revisión, 2027-01-01.** P-14 cumple en el iPhone 16 con iOS 27.2.1.
 P-15 cumple: el iPhone guarda la contraseña y la rellena con Face ID.
