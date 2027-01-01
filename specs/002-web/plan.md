@@ -390,6 +390,10 @@ función formatForInput(cents):              # para precargar «corregir»
 - **Campos de saldo:** se añade un botón «±» de al menos 44 × 44 px que
   alterna el signo y lo muestra («−»). El texto pegado con «-» o «$ -»
   también vale.
+- **Todos los campos:** un botón «,» de al menos 44 × 44 px, a la derecha,
+  porque la web no puede saber qué separador muestra el teclado. Llama a
+  `addDecimalComma` (`lib/money.ts`), que solo cambia el texto; validar
+  sigue siendo de `parseAmount`. Como «±», no le quita el foco al campo.
 
 ### 3.5 Tabla de casos (pruebas unitarias de `lib/money.ts`)
 
@@ -426,6 +430,8 @@ función formatForInput(cents):              # para precargar «corregir»
 | 29 | `0` | saldo | `0` | RF-5 |
 | 30 | `-0` | saldo | `0` | RF-5 |
 | 31 | `-90.071.992.547.409,92` | saldo | error `demasiado_grande` | CL-7 |
+| 32 | `25.000` + botón «,» + `50` | cualquiera | `2500050` | CL-58 |
+| 33 | *(vacío)* + botón «,» + `50` | cualquiera | `50` | CL-58 |
 
 **Formato (`formatCents`):**
 
@@ -1573,7 +1579,7 @@ prefijo:
   `docs/review-002.md` como `S002 CL-<n>`.
 
 `frontend/tests/traceability.test.ts` recorre `frontend/tests/`,
-`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 57
+`backend/tests/` y `docs/review-002.md`, y falla si algún CL del 1 al 58
 de la spec 002 no aparece. El backend no necesita su propia comprobación.
 
 ### 7.7 Por revisión en el iPhone 16 (`docs/review-002.md`)
@@ -1609,7 +1615,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RF-2 Cerrar sesión | §4.5, §5.5 | Backend: CL-51, CL-52, aislamiento; componentes: CL-26 y cierre sin confirmar; E2E de sesión |
 | RF-3 Despertar | §4.4, §4.7, §6.7 | Componentes: CL-11, CL-42, CL-44; revisión P-9 |
 | RF-4 Sin conexión | §1.1, §4.4 | Componentes: CL-10 (offline → banner y no guarda) |
-| RF-5 Escribir montos | §3.2, §3.4 | Unitarias §3.5: CL-1 a CL-7, CL-30 a CL-32, CL-43 |
+| RF-5 Escribir montos | §3.2, §3.4 | Unitarias §3.5: CL-1 a CL-7, CL-30 a CL-32, CL-43, CL-58 |
 | RF-6 Mostrar montos | §3.3 | Unitarias de formato; revisión P-4 |
 | RF-7 Fechas | §4.9 | Unitarias de `dates`; componentes CL-16, CL-35, CL-36; revisión P-10 |
 | RF-8 Tres toques y orden | §1.3, §4.6, §5.3 | E2E RNF-1; componentes del orden de `CategoryGrid`; revisión P-2 |
@@ -1646,7 +1652,7 @@ Al publicar se llena esta lista, con fecha y resultado:
 | RNF-11 Preparada para crecer | §1.4 | Prueba con 5 pestañas; revisión P-13 |
 | RNF-12 Copias de seguridad | §6.10 | Backend: copiar y restaurar una base sintética, cifrado, sin cadena de conexión a la vista y sin sobrescribir; revisión P-16 |
 
-Los 28 RF y los 12 RNF tienen cobertura. Los 57 casos límite quedan
+Los 28 RF y los 12 RNF tienen cobertura. Los 58 casos límite quedan
 vigilados por §7.6.
 
 ---

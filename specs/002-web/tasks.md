@@ -1290,6 +1290,24 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     registraste tu primer gasto en segundos, desde el celular.
   - **Commit:** `chore(002): T67 spec 002 implementada`
 
+### Mejora después del cierre
+
+Rama: `002-boton-coma`.
+
+- [x] **T76 · Botón «,» en los campos de dinero (versión 0.2.2)**
+  - **Cubre:** RF-5, CL-58 · Plan §3.4, §3.5
+  - **Depende de:** T27
+  - **Tests primero:**
+    - `tests/unit/money-comma.test.ts`: qué texto deja `addDecimalComma` con
+      el campo vacío, con «25.000», «25.», «-» y con una coma ya escrita;
+    - `tests/components/amount-input.test.tsx`: el botón está en todos los
+      campos, mide 44 px y no cierra el teclado. `S002 CL-58:` «25.000» +
+      «,» + «50» da `2500050`.
+  - **Hecho cuando:** los tests pasan, la versión es `0.2.2` y el PR está en
+    verde. Lo fusionas tú.
+  - **En simple:** si tu teclado no tiene coma, la app te la presta.
+  - **Commit:** `feat(002): T76 botón de coma en los montos`
+
 ---
 
 ## Verificación de cobertura
@@ -1302,7 +1320,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | RF-2 | T19, T25, T68, T69, T71 |
 | RF-3 | T21, T23, T34, T57, T63 |
 | RF-4 | T23, T52 |
-| RF-5 | T17, T27 |
+| RF-5 | T17, T27, T76 |
 | RF-6 | T18, T49, T67 |
 | RF-7 | T16, T32 |
 | RF-8 | T8, T28, T29, T36, T64 |
@@ -1387,6 +1405,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | CL-55 | T73 |
 | CL-56 | T74 |
 | CL-57 | T75 |
+| CL-58 | T76 |
 
 | Criterio de finalización (spec §8) | Tareas |
 |------------------------------------|--------|
@@ -1397,5 +1416,5 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 5. RNF-3 medido y cumplido | T67 (sin medir: spec §8.1) |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
-**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 57 casos
+**Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 58 casos
 límite están cubiertos, y la prueba de T56 lo vigila de forma automática.
