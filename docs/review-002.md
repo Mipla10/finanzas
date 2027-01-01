@@ -16,21 +16,21 @@ publicada (fase 6). Los pasos para publicar están en [deploy.md](deploy.md).
 
 | # | Qué se revisa | Spec | Tarea | Fecha | Resultado |
 |---|---------------|------|-------|-------|-----------|
-| P-1 | Se instala desde Safari, con nombre e ícono, y abre a pantalla completa | RF-25 | T64 | | |
-| P-2 | Al tocar «+», el teclado se abre solo o con un toque extra en el campo (aceptado) | RF-8 | T64 | | |
+| P-1 | Se instala desde Safari, con nombre e ícono, y abre a pantalla completa | RF-25 | T64 | 2026-12-30 | cumple |
+| P-2 | Al tocar «+», el teclado se abre solo o con un toque extra en el campo (aceptado) | RF-8 | T64 | 2026-12-30 | cumple |
 | P-3 | Velocidad con datos 4G: los tiempos de la tabla de abajo | RNF-3 | T67 | | |
 | P-4 | Entradas, salidas y negativos se distinguen en tema claro y oscuro | RF-6 | T67 | | |
 | P-5 | La confirmación al guardar es breve y no interrumpe | RF-12 | T67 | | |
-| P-6 | Se puede usar en una pantalla ancha (computador) | RF-23 | T64 | | |
-| P-7 | Los mensajes de error dicen qué pasó y qué hacer, en modo avión y con el servidor caído (simulado en local, nunca apagando producción) | RF-24 | T64 | | |
+| P-6 | Se puede usar en una pantalla ancha (computador) | RF-23 | T64 | 2026-12-30 | cumple |
+| P-7 | Los mensajes de error dicen qué pasó y qué hacer, en modo avión y con el servidor caído (simulado en local, nunca apagando producción) | RF-24 | T64 | 2026-12-30 | cumple |
 | P-8 | `S002 CL-28`: con la app abierta aparece el aviso de versión nueva; al abrirla desde cero ya es la nueva | RF-25 | T65 | | |
-| P-9 | El ping de cron-job.org está activo y Render no se durmió en 24 h | RF-3 | T63 | | |
-| P-10 | El selector de fecha no deja elegir fechas futuras, o la app las rechaza al instante | RF-7, R-4 | T64 | | |
+| P-9 | El ping de cron-job.org está activo y Render no se durmió en 24 h | RF-3 | T63 | 2027-01-01 | cumple (ver Notas) |
+| P-10 | El selector de fecha no deja elegir fechas futuras, o la app las rechaza al instante | RF-7, R-4 | T64 | 2026-12-30 | cumple |
 | P-11 | Neon se apaga solo: en «Monitoring» queda en `Idle` 5 min después del último uso, con el ping activo | R-2 | T63 | | |
 | P-12 | V-1 a V-9 de la tabla «Verificación al publicar» | RF-26, RF-27 | T60 a T62 | 2026-12-29 | cumple |
-| P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 | T64 | | |
-| P-14 | Funciona en el iPhone 16 con iOS al día y en un Android o Chrome de escritorio | RNF-2 | T64 | | |
-| P-15 | El gestor de contraseñas ofrece guardar la contraseña al entrar y la rellena después, en Safari y en la app instalada. Si no la rellena en la app instalada, se copia desde la app Contraseñas | RF-1 | T64 | | |
+| P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 | T64 | 2026-12-30 | cumple |
+| P-14 | Funciona en el iPhone 16 con iOS al día y en un Android o Chrome de escritorio | RNF-2 | T64 | 2027-01-01 | cumple |
+| P-15 | El gestor de contraseñas ofrece guardar la contraseña al entrar y la rellena después, en Safari y en la app instalada. Si no la rellena en la app instalada, se copia desde la app Contraseñas | RF-1 | T64 | 2027-01-01 | cumple |
 | P-16 | Una copia de la base publicada se restaura en `finanzas_restore` y su resumen coincide con la app. Aquí va solo «cumple» y la fecha | RNF-12 | T72, T67 | 2026-12-29 | cumple |
 
 ### Tiempos de P-3
@@ -100,3 +100,40 @@ los `429`. Se corrigió: se cuentan solo los `401` y, con 30, cualquier conexió
 **T75 publicada, 2026-12-29.** `SESSION_SECRET` está creada en Render y el núcleo
 arranca con ella: V-1 y V-3 siguen cumpliendo. El iPhone y el computador volvieron a
 pedir la contraseña, como se esperaba, y los dos pudieron entrar.
+
+**T64, revisión en el iPhone, 2026-12-30.** Con la app instalada y sin guardar nada:
+P-1, P-2 y P-10 cumplen. En modo avión la app avisa, y al quitarlo se reconecta (P-7).
+También se revisaron el comercio y la nota con el teclado abierto, y los temas claro y
+oscuro. P-4 sigue pendiente: necesita movimientos (T67).
+
+**T64, revisión en el computador, 2026-12-30.** En local, con datos sintéticos:
+
+- **P-6:** en Chromium 159, a 1440 × 900 y en los dos temas, se ven bien Inicio,
+  Movimientos, la ficha de un movimiento, Cuentas, Más, Categorías y el registro, sin
+  desplazamiento lateral. Se registró un gasto con teclado y ratón.
+- **P-7, servidor caído:** con una dirección equivocada del núcleo, la app dice «No se
+  pudo conectar con el servidor» y ofrece «Reintentar», antes y después de entrar. Si
+  el núcleo se cae justo al guardar, dice «No sabemos si se guardó. Revisa tus
+  movimientos antes de volver a intentarlo.» y conserva lo escrito.
+- **P-13:** Reportes entra con una línea en `app/nav.ts`, su ruta en `app/routes.tsx` y
+  una carpeta en `features/`. Un test ya dibuja la barra con cinco pestañas.
+- **P-14, escritorio:** cumple en ese mismo Chromium 159.
+
+**T63, ping, 2027-01-01.** Según el registro de Render:
+
+- **P-9 cumple:** el núcleo estuvo encendido sin interrupciones 47 horas, del 29 de
+  diciembre a las 9:40 p. m. al 31 a las 8:57 p. m. Todas las llamadas del ping que
+  llegaron al núcleo recibieron `200`.
+- **Pausa de 85 minutos:** se apagó el 31 a las 8:57 p. m. y volvió solo a las
+  10:22 p. m. No se durmió por falta de visitas: el último ping había llegado 7 minutos
+  antes. Render no registró la causa. Desde entonces el ping volvió a llegar, y el 1 de
+  enero a las 11:40 a. m. seguía activo.
+- **Pendiente:** P-11 y el historial de cron-job.org.
+
+**T64, cierre de la revisión, 2027-01-01.** P-14 cumple en el iPhone 16 con iOS 27.2.1.
+P-15 cumple: el iPhone guarda la contraseña y la rellena con Face ID.
+
+**T67, parte adelantada, 2027-01-01.** Las cuentas reales se crearon hoy, antes de cerrar
+la T65 y la T66, por decisión del propietario. Las cuentas de prueba se borraron antes.
+Desde hoy la base publicada tiene datos reales: no se usa para pruebas. Del resto de la
+T67 todavía no hay nada anotado, incluida la primera copia de seguridad real.
