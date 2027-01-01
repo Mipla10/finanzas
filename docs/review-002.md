@@ -23,10 +23,10 @@ publicada (fase 6). Los pasos para publicar están en [deploy.md](deploy.md).
 | P-5 | La confirmación al guardar es breve y no interrumpe | RF-12 | T67 | | |
 | P-6 | Se puede usar en una pantalla ancha (computador) | RF-23 | T64 | 2026-12-30 | cumple |
 | P-7 | Los mensajes de error dicen qué pasó y qué hacer, en modo avión y con el servidor caído (simulado en local, nunca apagando producción) | RF-24 | T64 | 2026-12-30 | cumple |
-| P-8 | `S002 CL-28`: con la app abierta aparece el aviso de versión nueva; al abrirla desde cero ya es la nueva | RF-25 | T65 | | |
+| P-8 | `S002 CL-28`: con la app abierta aparece el aviso de versión nueva; al abrirla desde cero ya es la nueva | RF-25 | T65 | 2027-01-01 | cumple |
 | P-9 | El ping de cron-job.org está activo y Render no se durmió en 24 h | RF-3 | T63 | 2027-01-01 | cumple (ver Notas) |
 | P-10 | El selector de fecha no deja elegir fechas futuras, o la app las rechaza al instante | RF-7, R-4 | T64 | 2026-12-30 | cumple |
-| P-11 | Neon se apaga solo: en «Monitoring» queda en `Idle` 5 min después del último uso, con el ping activo | R-2 | T63 | | |
+| P-11 | Neon se apaga solo: en «Monitoring» queda en `Idle` 5 min después del último uso, con el ping activo | R-2 | T63 | 2027-01-01 | cumple |
 | P-12 | V-1 a V-9 de la tabla «Verificación al publicar» | RF-26, RF-27 | T60 a T62 | 2026-12-29 | cumple |
 | P-13 | La estructura permite añadir Reportes sin reescribir (revisión del código) | RNF-11 | T64 | 2026-12-30 | cumple |
 | P-14 | Funciona en el iPhone 16 con iOS al día y en un Android o Chrome de escritorio | RNF-2 | T64 | 2027-01-01 | cumple |
@@ -128,12 +128,23 @@ oscuro. P-4 sigue pendiente: necesita movimientos (T67).
   10:22 p. m. No se durmió por falta de visitas: el último ping había llegado 7 minutos
   antes. Render no registró la causa. Desde entonces el ping volvió a llegar, y el 1 de
   enero a las 11:40 a. m. seguía activo.
-- **Pendiente:** P-11 y el historial de cron-job.org.
+- **P-11 cumple:** el 1 de enero a las 11:54 a. m. Neon aparecía en `Idle`, con el ping
+  activo.
+- **cron-job.org:** en su historial, los únicos fallos son los de esa pausa. El aviso por
+  correo cuando falla está activado. Con esto la T63 queda completa.
 
 **T64, cierre de la revisión, 2027-01-01.** P-14 cumple en el iPhone 16 con iOS 27.2.1.
 P-15 cumple: el iPhone guarda la contraseña y la rellena con Face ID.
 
 **T67, parte adelantada, 2027-01-01.** Las cuentas reales se crearon hoy, antes de cerrar
 la T65 y la T66, por decisión del propietario. Las cuentas de prueba se borraron antes.
-Desde hoy la base publicada tiene datos reales: no se usa para pruebas. Del resto de la
-T67 todavía no hay nada anotado, incluida la primera copia de seguridad real.
+Desde hoy la base publicada tiene datos reales: no se usa para pruebas. La primera copia
+de seguridad real ya está hecha; falta anotar si se restaura y subir la segunda copia.
+
+**T65, `S002 CL-28`, 2027-01-01: cumple.** Se publicó la 0.2.1 con la 0.2.0 abierta en el
+iPhone.
+
+- **App instalada:** apareció «Hay una versión nueva» y, al tocar «Actualizar», pasó a la
+  0.2.1.
+- **Safari, sin tocar el aviso:** siguió en la 0.2.0. Al cerrar la pestaña y abrir la app
+  desde cero, ya era la 0.2.1.

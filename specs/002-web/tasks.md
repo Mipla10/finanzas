@@ -1172,7 +1172,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     entrada.
   - **Commit:** `feat(002): T75 firmar la cookie con una clave aparte`
 
-- [ ] **T63 · Ping externo**
+- [x] **T63 · Ping externo**
   - **Cubre:** RF-3, D-2 · Plan §6.7
   - **Depende de:** T60
   - **Tests primero:** no aplica.
@@ -1186,7 +1186,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     minutos para que no se duerma.
   - **Commit:** `docs(002): T63 ping externo activo`
 
-- [ ] **T64 · Instalar en el iPhone y revisión sin datos reales**
+- [x] **T64 · Instalar en el iPhone y revisión sin datos reales**
   - **Cubre:** RF-1, RF-8, RF-23, RF-24, RF-25, RNF-2, RNF-11 · Plan §6.8, §7.7
   - **Depende de:** T62, T63, T75
   - **Tests primero:** no aplica (revisión manual).
@@ -1207,7 +1207,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     comporte bien, sin tocar todavía tu dinero.
   - **Commit:** `docs(002): T64 revisión en el iphone`
 
-- [ ] **T65 · Versión de prueba para el aviso de actualización**
+- [x] **T65 · Versión de prueba para el aviso de actualización**
   - **Cubre:** RF-25, CL-28 · Plan §4.8, §7.7 (P-8)
   - **Depende de:** T64
   - **Tests primero:** no aplica.
