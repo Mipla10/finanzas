@@ -1207,7 +1207,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     comporte bien, sin tocar todavía tu dinero.
   - **Commit:** `docs(002): T64 revisión en el iphone`
 
-- [ ] **T65 · Versión de prueba para el aviso de actualización**
+- [x] **T65 · Versión de prueba para el aviso de actualización**
   - **Cubre:** RF-25, CL-28 · Plan §4.8, §7.7 (P-8)
   - **Depende de:** T64
   - **Tests primero:** no aplica.
