@@ -33,6 +33,8 @@ function DemoForm({ isBalance = false }: { isBalance?: boolean }) {
 
 const field = () => screen.getByLabelText<HTMLInputElement>("Monto");
 const signButton = () => screen.getByRole("button", { name: "Cambiar signo" });
+const commaButton = () =>
+	screen.getByRole("button", { name: "Agregar coma para los centavos" });
 const cents = () => screen.getByRole("status").textContent;
 
 /** Busca el texto exacto: por defecto, U+00A0 se compararía como un espacio. */
@@ -126,7 +128,7 @@ describe("AmountInput", () => {
 
 	it("offers the «±» button only in balance fields", () => {
 		const { unmount } = render(<DemoForm />);
-		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Cambiar signo" })).toBeNull();
 		unmount();
 
 		render(<DemoForm isBalance />);
@@ -171,5 +173,33 @@ describe("AmountInput", () => {
 		render(<DemoForm isBalance />);
 		// fireEvent devuelve false si el botón evitó robar el foco del campo.
 		expect(fireEvent.mouseDown(signButton())).toBe(false);
+	});
+
+	it.each([false, true])(
+		"offers the «,» button in every field (balance: %s)",
+		(isBalance) => {
+			render(<DemoForm isBalance={isBalance} />);
+			expect(commaButton()).toHaveTextContent(",");
+			expect(commaButton()).toHaveClass("size-11");
+		},
+	);
+
+	it("S002 CL-58: «25.000», the «,» button and «50» give 2500050", () => {
+		render(<DemoForm />);
+		type("25.000");
+		fireEvent.click(commaButton());
+		expect(field()).toHaveValue("25.000,");
+
+		fireEvent.click(commaButton());
+		expect(field()).toHaveValue("25.000,");
+
+		type(`${field().value}50`);
+		expect(cents()).toBe("2500050");
+		expect(preview(`= $${NBSP}25.000,50`)).toBeInTheDocument();
+	});
+
+	it("keeps the keyboard open when touching «,»", () => {
+		render(<DemoForm />);
+		expect(fireEvent.mouseDown(commaButton())).toBe(false);
 	});
 });
