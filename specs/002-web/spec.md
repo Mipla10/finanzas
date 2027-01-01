@@ -191,6 +191,12 @@ la respuesta del núcleo.
 - El sistema deberá convertir el monto a centavos enteros sin usar
   números decimales con pérdida de precisión (constitución, principio 2).
 - En el celular, el campo de monto deberá abrir el teclado numérico.
+- El campo deberá ofrecer siempre un botón «,», porque en algunas regiones
+  ese teclado solo muestra el punto. Cuando lo toque, el sistema deberá
+  agregar la coma al final de lo escrito, sin cerrar el teclado:
+  - si todavía no hay dígitos, escribe «0,»;
+  - si lo escrito termina en punto, la coma lo reemplaza;
+  - si ya hay una coma, no cambia nada.
 
 **RF-6. Mostrar montos**
 - El sistema deberá mostrar todo monto y saldo en pesos colombianos con
@@ -657,6 +663,7 @@ Montos en centavos: `2500000` = $ 25.000.
 | CL-55 | En producción, `CF-Connecting-IP` falta, viene repetida o no es una IP válida | Todas esas peticiones comparten un solo contador; `X-Forwarded-For` no cambia nada. |
 | CL-56 | 30 inicios de sesión fallidos en 15 min repartidos entre varias conexiones, ninguna con 10 | El siguiente se rechaza con `429` desde cualquier conexión, incluso con la contraseña correcta. Las sesiones abiertas siguen funcionando. |
 | CL-57 | En producción falta `SESSION_SECRET` | El núcleo no arranca y el error dice que falta esa variable. |
+| CL-58 | El teclado del celular no tiene coma: escribo «25.000», toco «,» y escribo «50» | `2500050` ($ 25.000,50). Con el campo vacío, «,» y «50» dan `50`. Un segundo toque en «,» no agrega otra. |
 
 ## 7. Fuera de alcance
 
@@ -808,3 +815,9 @@ Aprobado el 2026-12-29 (riesgo R-16 del plan):
 
 17. **Núcleo (configuración):** variable nueva `SESSION_SECRET` para firmar
     la cookie de sesión, obligatoria en producción (RNF-5, RF-2, CL-57).
+
+Propuesto el 2027-01-01; se aprueba al fusionar su pull request (mejora M-2,
+encontrada al usar la app):
+
+18. **Web:** botón «,» en los campos de dinero (RF-5, CL-58). No cambia el
+    núcleo ni el registro en 3 toques: usarlo es opcional.

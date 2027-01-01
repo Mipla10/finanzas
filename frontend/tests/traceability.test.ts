@@ -15,7 +15,7 @@ describe("three-tap proof (RNF-1)", () => {
 	});
 });
 
-const LAST_EDGE_CASE = 57;
+const LAST_EDGE_CASE = 58;
 
 /** Los números que captura `pattern` en esos archivos. */
 function casesIn(files: string[], pattern: RegExp): Set<number> {
@@ -40,7 +40,7 @@ describe("every edge case of spec 002 is checked somewhere (plan §7.6)", () => 
 	);
 	const review = casesIn(["../docs/review-002.md"], /S002 CL-(\d+)/g);
 
-	it("from CL-1 to CL-57", () => {
+	it("from CL-1 to CL-58", () => {
 		const missing = Array.from(
 			{ length: LAST_EDGE_CASE },
 			(_, index) => index + 1,

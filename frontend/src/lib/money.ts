@@ -127,3 +127,17 @@ export function toggleSign(text: string): string {
 	const negative = NEGATIVE_TEXT.exec(trimmed);
 	return negative ? `${negative[1]}${negative[2]}` : `-${trimmed}`;
 }
+
+/** Agrega la coma de los centavos al final del texto (botón «,»). */
+export function addDecimalComma(text: string): string {
+	if (text.includes(",")) {
+		return text;
+	}
+	// «25.» es quien buscó la coma y solo encontró el punto en su teclado.
+	const whole = text.trimEnd().replace(/\.$/, "");
+	if (/[0-9]$/.test(whole)) {
+		return `${whole},`;
+	}
+	// «$ » conserva su espacio; sin dígitos hace falta el cero: «0,50».
+	return `${text.replace(/\.$/, "")}0,`;
+}

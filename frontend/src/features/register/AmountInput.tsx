@@ -4,7 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AMOUNT_ERROR_MESSAGES } from "@/lib/messages";
-import { formatCents, parseAmount, toggleSign } from "@/lib/money";
+import {
+	addDecimalComma,
+	formatCents,
+	parseAmount,
+	toggleSign,
+} from "@/lib/money";
 
 const ERROR_DELAY_MS = 500;
 /** Vacío o solo signos: todavía no hay un monto que corregir. */
@@ -57,18 +62,11 @@ export function AmountInput({
 			<Label htmlFor={id}>{label}</Label>
 			<div className="flex items-center gap-2">
 				{isBalance && (
-					<Button
-						type="button"
-						variant="outline"
-						size="icon"
-						aria-label="Cambiar signo"
-						className="text-xl"
-						// Sin esto, el toque quita el foco del campo y cierra el teclado.
-						onMouseDown={(event) => event.preventDefault()}
-						onClick={() => onChange(toggleSign(value))}
-					>
-						±
-					</Button>
+					<KeyButton
+						symbol="±"
+						label="Cambiar signo"
+						onPress={() => onChange(toggleSign(value))}
+					/>
 				)}
 				<Input
 					ref={ref}
@@ -83,6 +81,12 @@ export function AmountInput({
 					aria-invalid={error !== undefined}
 					aria-describedby={messageId}
 				/>
+				{/* Siempre visible: la web no sabe si el teclado tiene coma. */}
+				<KeyButton
+					symbol=","
+					label="Agregar coma para los centavos"
+					onPress={() => onChange(addDecimalComma(value))}
+				/>
 			</div>
 			<div id={messageId} className="min-h-5 text-sm">
 				{result.ok && (
@@ -93,5 +97,29 @@ export function AmountInput({
 				{error && <FieldError message={error} />}
 			</div>
 		</div>
+	);
+}
+
+interface KeyButtonProps {
+	symbol: string;
+	label: string;
+	onPress: () => void;
+}
+
+/** Una tecla que le falta al teclado numérico del celular. */
+function KeyButton({ symbol, label, onPress }: KeyButtonProps) {
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			size="icon"
+			aria-label={label}
+			className="text-xl"
+			// Sin esto, el toque quita el foco del campo y cierra el teclado.
+			onMouseDown={(event) => event.preventDefault()}
+			onClick={onPress}
+		>
+			{symbol}
+		</Button>
 	);
 }
