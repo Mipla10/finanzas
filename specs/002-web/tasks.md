@@ -1253,7 +1253,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     simulacro para saber que abre.
   - **Commit:** `feat(002): T72 copias de seguridad de la base`
 
-- [ ] **T66 · Fusionar la fase 6**
+- [x] **T66 · Fusionar la fase 6**
   - **Cubre:** criterio de finalización 6 · AGENTS.md regla 8
   - **Depende de:** T61 a T65 y T72
   - **Tests primero:** no aplica.
