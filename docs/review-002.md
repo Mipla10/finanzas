@@ -18,9 +18,9 @@ publicada (fase 6). Los pasos para publicar están en [deploy.md](deploy.md).
 |---|---------------|------|-------|-------|-----------|
 | P-1 | Se instala desde Safari, con nombre e ícono, y abre a pantalla completa | RF-25 | T64 | 2026-12-30 | cumple |
 | P-2 | Al tocar «+», el teclado se abre solo o con un toque extra en el campo (aceptado) | RF-8 | T64 | 2026-12-30 | cumple |
-| P-3 | Velocidad con datos 4G: los tiempos de la tabla de abajo | RNF-3 | T67 | | |
-| P-4 | Entradas, salidas y negativos se distinguen en tema claro y oscuro | RF-6 | T67 | | |
-| P-5 | La confirmación al guardar es breve y no interrumpe | RF-12 | T67 | | |
+| P-3 | Velocidad con datos 4G: los tiempos de la tabla de abajo | RNF-3 | T67 | 2027-01-01 | no se midió (ver Notas) |
+| P-4 | Entradas, salidas y negativos se distinguen en tema claro y oscuro | RF-6 | T67 | 2027-01-01 | sin confirmar (ver Notas) |
+| P-5 | La confirmación al guardar es breve y no interrumpe | RF-12 | T67 | 2027-01-01 | sin confirmar (ver Notas) |
 | P-6 | Se puede usar en una pantalla ancha (computador) | RF-23 | T64 | 2026-12-30 | cumple |
 | P-7 | Los mensajes de error dicen qué pasó y qué hacer, en modo avión y con el servidor caído (simulado en local, nunca apagando producción) | RF-24 | T64 | 2026-12-30 | cumple |
 | P-8 | `S002 CL-28`: con la app abierta aparece el aviso de versión nueva; al abrirla desde cero ya es la nueva | RF-25 | T65 | 2027-01-01 | cumple |
@@ -139,7 +139,8 @@ P-15 cumple: el iPhone guarda la contraseña y la rellena con Face ID.
 **T67, parte adelantada, 2027-01-01.** Las cuentas reales se crearon hoy, antes de cerrar
 la T65 y la T66, por decisión del propietario. Las cuentas de prueba se borraron antes.
 Desde hoy la base publicada tiene datos reales: no se usa para pruebas. La primera copia
-de seguridad real ya está hecha; falta anotar si se restaura y subir la segunda copia.
+de seguridad real se restauró con `check` y coincide con la app (P-16). La segunda copia,
+cifrada, está en Google Drive.
 
 **T65, `S002 CL-28`, 2027-01-01: cumple.** Se publicó la 0.2.1 con la 0.2.0 abierta en el
 iPhone.
@@ -148,3 +149,14 @@ iPhone.
   0.2.1.
 - **Safari, sin tocar el aviso:** siguió en la 0.2.0. Al cerrar la pestaña y abrir la app
   desde cero, ya era la 0.2.1.
+
+**T67, cierre con excepciones, 2027-01-01.** El primer movimiento real, un ingreso, se
+registró bien desde la app. El propietario la ve bien y dice que carga bien, y decidió
+cerrar la spec sin completar esto (spec §8.1):
+
+- **P-3:** no se midió. No hay tiempos, así que no se sabe si cumple RNF-3.
+- **P-4:** falta comparar una salida real con una entrada, en los dos temas.
+- **P-5:** falta confirmar que el mensaje al guardar es breve y no interrumpe.
+- **Primer gasto real:** falta. Los 3 toques los comprueba la prueba E2E.
+
+Si se completan después, se anotan aquí con su fecha.

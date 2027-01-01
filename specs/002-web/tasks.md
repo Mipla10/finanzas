@@ -1253,7 +1253,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
     simulacro para saber que abre.
   - **Commit:** `feat(002): T72 copias de seguridad de la base`
 
-- [ ] **T66 · Fusionar la fase 6**
+- [x] **T66 · Fusionar la fase 6**
   - **Cubre:** criterio de finalización 6 · AGENTS.md regla 8
   - **Depende de:** T61 a T65 y T72
   - **Tests primero:** no aplica.
@@ -1262,7 +1262,7 @@ contraseña real la escribes tú en la app, nunca en la terminal.
   - **En simple:** quedan guardados los resultados de la publicación.
   - **Commit:** no aplica.
 
-- [ ] **T67 · Crear mis cuentas reales y primer gasto real**
+- [x] **T67 · Crear mis cuentas reales y primer gasto real**
   - **Cubre:** criterios de finalización 4, 5 y 6, RNF-3, RNF-6, RNF-12, RF-6, RF-12 · Plan §6.8, §6.10, §7.7 (P-3, P-4, P-5, P-16)
   - **Depende de:** T66
   - **Tests primero:** no aplica.
@@ -1283,6 +1283,9 @@ contraseña real la escribes tú en la app, nunca en la terminal.
       archivo están `[x]`.
     - Cambiar el estado de la spec es un cambio de `specs/`, así que se
       hace con tu petición explícita (regla 5) y va en una rama con PR.
+  - **Cerrada con excepciones (2027-01-01), por decisión tuya:** P-3 no se
+    midió, y el primer gasto real, P-4 y P-5 quedan sin confirmar. No se
+    dan por cumplidos (spec §8.1).
   - **En simple:** el estreno: la app ya lleva tu dinero real y
     registraste tu primer gasto en segundos, desde el celular.
   - **Commit:** `chore(002): T67 spec 002 implementada`
@@ -1391,7 +1394,7 @@ Cada requisito y caso límite de la spec aparece en al menos una tarea.
 | 2. E2E del registro rápido | T36 |
 | 3. CI en verde con cobertura | T15, T35, y las fusiones T12, T26, T37, T51, T58 |
 | 4. Publicada, instalada y primer gasto real | T59 a T61, T64, T67 |
-| 5. RNF-3 medido y cumplido | T67 |
+| 5. RNF-3 medido y cumplido | T67 (sin medir: spec §8.1) |
 | 6. Sin datos reales, docs apagada, guía | T57, T60, T66, T67 |
 
 **Requisitos sin tarea:** ninguno. Los 28 RF, los 12 RNF y los 57 casos
