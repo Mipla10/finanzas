@@ -446,3 +446,21 @@ Por aprobar junto con esta spec:
    001.
 4. **Web:** quinta pestaña, y «Ahorro» en lugar de «Neto» en Inicio.
    Amplía 002/RF-13 y 002/RF-23 sin editar la spec 002.
+
+## 11. Mejoras anotadas, sin decidir
+
+Encontradas al usar la app publicada (2027-01-01). **No forman parte de
+esta spec** hasta que se decida cuándo hacerlas.
+
+- **M-1. Borrar una cuenta junto con sus movimientos**, con una
+  confirmación clara. Hoy solo se borra una cuenta nunca usada (001/RF-5)
+  y ningún movimiento se borra (001/RF-21; constitución, principio 3).
+  Hacerla exige cambiar antes esas reglas y decidir:
+  - qué pasa con las transferencias hacia otras cuentas, porque borrarlas
+    cambia también el saldo de la otra cuenta;
+  - qué pasa con los bolsillos, si la cuenta es un banco;
+  - qué pasa con los reportes de meses terminados, que cambiarían.
+- **M-2. Botón «,» en los campos de dinero.** Según la región del iPhone,
+  el teclado numérico solo muestra el punto, y entonces no se pueden
+  escribir centavos (002/RF-5). Es un cambio solo de la web: todos los
+  montos usan el mismo campo, que ya tiene un botón «±» para los saldos.
