@@ -17,6 +17,7 @@ from finanzas.domain.months import Month
 from finanzas.domain.movements import AdjustmentDirection, MovementType
 from finanzas.domain.ratios import average, percent
 from finanzas.domain.text import alpha_key
+from finanzas.domain.tips import CategorySpending, Tip, TipFacts, build_tips
 
 AVERAGE_MAX_MONTHS = 6  # RF-9, D-6
 AVERAGE_MIN_MONTHS = 2
@@ -291,6 +292,7 @@ class MonthReport:
     incomes: list[CategoryLine]
     budgets: BudgetSummary
     evolution: list[EvolutionPoint]
+    tips: list[Tip]
 
 
 @dataclass(frozen=True)
@@ -328,9 +330,12 @@ class _Tally:
     def __init__(self, rows: Iterable[MonthSum]) -> None:
         self._amounts: Counter[tuple[MovementType, uuid.UUID | None]] = Counter()
         self._adjustments: Counter[AdjustmentDirection | None] = Counter()
+        self.expense_counts: Counter[uuid.UUID | None] = Counter()
         for row in rows:
             if row.type in _RECORD_TYPES:
                 self._amounts[row.type, row.category_id] += row.amount_cents
+                if row.type is MovementType.EXPENSE:
+                    self.expense_counts[row.category_id] += row.count
             elif row.type is MovementType.ADJUSTMENT:
                 self._adjustments[row.adjustment_direction] += row.amount_cents
 
@@ -493,10 +498,42 @@ def _budget_summary(facts: _MonthFacts) -> BudgetSummary:
     )
 
 
+def _tips(facts: _MonthFacts, budgets: BudgetSummary) -> list[Tip]:
+    """Le cuenta a las reglas solo lo que necesitan saber (RF-13)."""
+    totals = facts.chosen.totals
+    in_progress = facts.status is MonthStatus.IN_PROGRESS
+    months_used = len(facts.average_months)
+    spending = [
+        CategorySpending(
+            category.id,
+            category.name,
+            spent_cents=facts.chosen.amount(MovementType.EXPENSE, category.id),
+            past_cents=facts.history.amount(MovementType.EXPENSE, category.id),
+        )
+        for category in facts.data.categories
+        if months_used >= AVERAGE_MIN_MONTHS
+    ]
+    return build_tips(
+        TipFacts(
+            days_left=(
+                (facts.month.last_day - facts.date_to).days if in_progress else None
+            ),
+            income_cents=totals.income_cents,
+            expense_cents=totals.expense_cents,
+            budgets=budgets.items,
+            expense_counts=facts.chosen.expense_counts,
+            outgoing_adjustments_cents=facts.chosen.adjustments.out_cents,
+            spending=spending,
+            months_used=months_used,
+        )
+    )
+
+
 def build_month_report(month: Month, today: date, data: ReportData) -> MonthReport:
     """Todo el reporte de un mes que no es futuro (RF-4)."""
     facts = _MonthFacts(month, today, data)
     totals = facts.chosen.totals
+    budgets = _budget_summary(facts)
     expense, income = MovementType.EXPENSE, MovementType.INCOME
     return MonthReport(
         month=month,
@@ -525,11 +562,12 @@ def build_month_report(month: Month, today: date, data: ReportData) -> MonthRepo
                 facts.line(MovementType.YIELD, None, totals.income_cents),
             ]
         ),
-        budgets=_budget_summary(facts),
+        budgets=budgets,
         evolution=[
             EvolutionPoint(m, facts.calendar.status(m), facts.tally_of(m).totals)
             for m in facts.evolution_months
         ],
+        tips=_tips(facts, budgets),
     )
 
 

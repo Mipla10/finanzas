@@ -22,6 +22,7 @@ from finanzas.domain.reports import (
     build_category_report,
     build_month_report,
 )
+from finanzas.domain.tips import Tip, TipCode
 
 T = MovementType
 JAN, FEB, MAR = Month(2027, 1), Month(2027, 2), Month(2027, 3)
@@ -384,3 +385,26 @@ def test_detail_without_movements_comparison_nor_average() -> None:
     assert detail.no_comparison_reason is NoComparison.PREVIOUS_INCOMPLETE
     assert (detail.average.months_missing, detail.average.amount_cents) == (2, None)
     assert detail.budget is None
+
+
+# --- T9: consejos del reporte (plan §3.8) ---
+
+
+def test_plan_tips_of_each_month() -> None:
+    """Vivienda llegó al 100 % con un solo gasto: no da consejo (CL-48)."""
+    assert plan_report(MAR).tips == [
+        Tip(TipCode.BUDGET_OVER, DELIVERY.id, "Domicilios", amount_cents=30 * K),
+        Tip(TipCode.BUDGET_NEAR, FOOD.id, "Alimentación", percent=90, days_left=21),
+    ]
+    assert plan_report(FEB).tips == [Tip(TipCode.MONTH_SAVED, percent=29)]
+    assert plan_report(JAN).tips == [
+        Tip(TipCode.OUTGOING_ADJUSTMENTS, amount_cents=45 * K),
+        Tip(TipCode.MONTH_SAVED, percent=40),
+    ]
+
+
+def test_above_average_tip_needs_two_comparable_months() -> None:
+    rows = [spent(JAN, FOOD, 100), spent(FEB, FOOD, 100), spent(MAR, FOOD, 9000 * K)]
+    [tip] = report(rows, MAR).tips
+    assert (tip.code, tip.category_id) == (TipCode.ABOVE_AVERAGE, FOOD.id)
+    assert report(rows[1:], MAR).tips == []  # solo febrero es comparable

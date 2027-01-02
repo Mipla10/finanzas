@@ -194,7 +194,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     cerca, o gastaste más de lo que entró.
   - **Commit:** `feat(003): T8 consejos de topes y de mes en rojo`
 
-- [ ] **T9 · Consejos 4 a 6, orden y límite**
+- [x] **T9 · Consejos 4 a 6, orden y límite**
   - **Cubre:** RF-13, CL-34, CL-35, CL-36 · Plan §3.7, §11 (A-1)
   - **Depende de:** T8
   - **Tests primero:** `tests/unit/test_tips.py`:
