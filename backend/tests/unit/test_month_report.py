@@ -19,6 +19,7 @@ from finanzas.domain.reports import (
     MonthSum,
     NoComparison,
     ReportData,
+    build_category_report,
     build_month_report,
 )
 
@@ -56,6 +57,9 @@ def yielded(month: Month, amount: int) -> MonthSum:
 
 def adjusted(month: Month, amount: int, direction: AdjustmentDirection) -> MonthSum:
     return MonthSum(month, T.ADJUSTMENT, None, direction, amount, 1)
+
+
+TRANSFER = MonthSum(FEB, T.TRANSFER, None, None, 5000, 1)
 
 
 def report(
@@ -198,9 +202,10 @@ def test_plan_january_has_nothing_to_compare_with() -> None:
 
 
 def test_s003_cl_1_exact_values_with_the_adjustment_aside() -> None:
-    """La transferencia de 5000 no llega: la consulta no la trae (T14)."""
+    """La consulta no trae transferencias (T14); si llegara una, no contaría."""
     result = report(
         [
+            TRANSFER,
             earned(FEB, 10000),
             yielded(FEB, 1000),
             spent(FEB, FOOD, 3000),
@@ -226,7 +231,7 @@ def test_s003_cl_2_without_income_savings_are_negative_without_percent() -> None
 
 
 def test_s003_cl_4_only_transfers_and_adjustments_is_a_month_without_records() -> None:
-    result = report([adjusted(FEB, 500, AdjustmentDirection.OUT)])
+    result = report([TRANSFER, adjusted(FEB, 500, AdjustmentDirection.OUT)])
     assert not result.has_records
     assert (result.expenses, result.incomes) == ([], [])
     assert report([spent(FEB, FOOD, 1)]).has_records
@@ -286,3 +291,96 @@ def test_budget_sums_and_what_was_spent_outside_them() -> None:
 def test_without_accounts_the_first_month_is_the_current_one() -> None:
     result = report([], MAR, start=None)
     assert (result.first_month, result.has_records) == (MAR, False)
+
+
+# --- T7: evolución (RF-10) ---
+
+
+def test_plan_evolution_of_the_three_months() -> None:
+    assert [
+        (
+            point.month,
+            point.status,
+            point.totals.income_cents,
+            point.totals.expense_cents,
+            point.totals.savings_cents,
+        )
+        for point in plan_report(MAR).evolution
+    ] == [
+        (JAN, MonthStatus.COMPLETE, 2010 * K, 1200 * K, 810 * K),
+        (FEB, MonthStatus.COMPLETE, 2010 * K, 1420 * K, 590 * K),
+        (MAR, MonthStatus.IN_PROGRESS, 2000 * K, 1110 * K, 890 * K),
+    ]
+
+
+def test_evolution_has_the_chosen_month_and_the_5_before() -> None:
+    evolution = report([], Month(2027, 8), today=date(2027, 9, 1)).evolution
+    assert [point.month.month for point in evolution] == [3, 4, 5, 6, 7, 8]
+
+
+def test_evolution_does_not_go_before_the_first_month() -> None:
+    assert [point.month for point in report([], FEB).evolution] == [JAN, FEB]
+    before = report([], Month(2026, 11))  # anterior a mis cuentas (A-5)
+    assert (before.evolution, before.has_records) == ([], False)
+    assert before.status is MonthStatus.INCOMPLETE
+
+
+def test_s003_cl_10_evolution_tells_why_a_month_is_not_comparable() -> None:
+    """Gana el primero: en curso, incompleto, sin registros (plan §4.1)."""
+    rows = [spent(JAN, FOOD, 1), spent(MAR, FOOD, 1)]
+    result = report(rows, MAR, start=date(2027, 1, 10))
+    assert [point.status for point in result.evolution] == [
+        MonthStatus.INCOMPLETE,
+        MonthStatus.NO_RECORDS,
+        MonthStatus.IN_PROGRESS,
+    ]
+    # Incompleto y además sin registros; en curso y además incompleto y vacío.
+    empty = report([], FEB, start=date(2027, 1, 10))
+    assert empty.evolution[0].status is MonthStatus.INCOMPLETE
+    first = report([], MAR, start=date(2027, 3, 5))
+    assert first.status is MonthStatus.IN_PROGRESS
+
+
+# --- T7: detalle de una categoría (RF-7) ---
+
+
+def test_plan_detail_of_food_in_march() -> None:
+    detail = build_category_report(FOOD, MAR, MARCH_10, PLAN)
+    assert detail.category == FOOD
+    assert (detail.month, detail.status) == (MAR, MonthStatus.IN_PROGRESS)
+    assert (detail.date_from, detail.date_to) == (date(2027, 3, 1), MARCH_10)
+    assert (detail.amount_cents, detail.share_percent) == (180 * K, 16)
+    assert detail.change == Change(60 * K, 50)
+    assert detail.period is not None and detail.period.same_days
+    assert detail.no_comparison_reason is None
+    assert (detail.average.months_used, detail.average.amount_cents) == (2, 325 * K)
+    assert detail.budget is not None
+    assert (detail.budget.limit_cents, detail.budget.used_percent) == (200 * K, 90)
+    assert [(p.month, p.status, p.amount_cents) for p in detail.evolution] == [
+        (JAN, MonthStatus.COMPLETE, 300 * K),
+        (FEB, MonthStatus.COMPLETE, 350 * K),
+        (MAR, MonthStatus.IN_PROGRESS, 180 * K),
+    ]
+
+
+def test_detail_of_an_income_category_has_no_budget() -> None:
+    wrong = ReportData(
+        sums=PLAN.sums,
+        same_days=PLAN.same_days,
+        categories=PLAN.categories,
+        budgets=[BudgetEntry(SALARY.id, JAN, 1)],  # la app nunca lo permite
+        earliest_start=START,
+    )
+    detail = build_category_report(SALARY, FEB, MARCH_10, wrong)
+    assert detail.budget is None
+    assert (detail.amount_cents, detail.share_percent) == (2000 * K, 100)
+    assert detail.change == Change(0, 0)
+
+
+def test_detail_without_movements_comparison_nor_average() -> None:
+    detail = build_category_report(CLOTHES, JAN, MARCH_10, PLAN)
+    assert (detail.amount_cents, detail.share_percent) == (0, 0)
+    assert (detail.change, detail.period) == (None, None)
+    assert detail.no_comparison_reason is NoComparison.PREVIOUS_INCOMPLETE
+    assert (detail.average.months_missing, detail.average.amount_cents) == (2, None)
+    assert detail.budget is None

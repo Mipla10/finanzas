@@ -162,7 +162,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     y en qué se fue.
   - **Commit:** `feat(003): T6 resumen y categorías del mes`
 
-- [ ] **T7 · Evolución y detalle de una categoría**
+- [x] **T7 · Evolución y detalle de una categoría**
   - **Cubre:** RF-7, RF-10, CL-10 · Plan §4.1, §4.2 (`domain/reports.py`)
   - **Depende de:** T6
   - **Tests primero:** `tests/unit/test_month_report.py`:

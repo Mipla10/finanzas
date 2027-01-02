@@ -20,6 +20,7 @@ from finanzas.domain.text import alpha_key
 
 AVERAGE_MAX_MONTHS = 6  # RF-9, D-6
 AVERAGE_MIN_MONTHS = 2
+EVOLUTION_MONTHS = 6  # el elegido y los 5 anteriores (RF-10)
 
 YIELD_NAME = "Rendimientos"  # su renglón entre los ingresos: no es una categoría
 
@@ -267,6 +268,13 @@ class BudgetSummary:
 
 
 @dataclass(frozen=True)
+class EvolutionPoint:
+    month: Month
+    status: MonthStatus
+    totals: MonthTotals
+
+
+@dataclass(frozen=True)
 class MonthReport:
     month: Month
     first_month: Month
@@ -282,6 +290,33 @@ class MonthReport:
     expenses: list[CategoryLine]
     incomes: list[CategoryLine]
     budgets: BudgetSummary
+    evolution: list[EvolutionPoint]
+
+
+@dataclass(frozen=True)
+class CategoryPoint:
+    month: Month
+    status: MonthStatus
+    amount_cents: int
+
+
+@dataclass(frozen=True)
+class CategoryReport:
+    """El detalle de una categoría en un mes (RF-7, plan §4.2)."""
+
+    category: CategoryInfo
+    month: Month
+    status: MonthStatus
+    date_from: date
+    date_to: date
+    amount_cents: int
+    share_percent: int | None
+    change: Change | None
+    period: ComparisonPeriod | None
+    no_comparison_reason: NoComparison | None
+    average: MonthlyAverage
+    budget: BudgetProgress | None  # None: sin tope, o de ingreso
+    evolution: list[CategoryPoint]
 
 
 # --- Cómo se arma ---
@@ -360,6 +395,16 @@ class _MonthFacts:
         """El primero que se ofrece (RF-4). Sin cuentas, solo el mes en curso."""
         start = self.data.earliest_start
         return Month.of(start) if start else self.calendar.current
+
+    @property
+    def evolution_months(self) -> list[Month]:
+        """El elegido y los 5 anteriores, sin pasar del primero (RF-10)."""
+        months = []
+        month = self.month
+        while month >= self.first_month and len(months) < EVOLUTION_MONTHS:
+            months.append(month)
+            month = month.previous
+        return months[::-1]
 
     def average(self, total_cents: int) -> int | None:
         return monthly_average(total_cents, self.average_months).amount_cents
@@ -481,4 +526,45 @@ def build_month_report(month: Month, today: date, data: ReportData) -> MonthRepo
             ]
         ),
         budgets=_budget_summary(facts),
+        evolution=[
+            EvolutionPoint(m, facts.calendar.status(m), facts.tally_of(m).totals)
+            for m in facts.evolution_months
+        ],
+    )
+
+
+def build_category_report(
+    category: CategoryInfo, month: Month, today: date, data: ReportData
+) -> CategoryReport:
+    """El detalle de una categoría en un mes que no es futuro (RF-7)."""
+    facts = _MonthFacts(month, today, data)
+    totals = facts.chosen.totals
+    if category.kind is CategoryKind.EXPENSE:
+        movement_type, total = MovementType.EXPENSE, totals.expense_cents
+    else:
+        movement_type, total = MovementType.INCOME, totals.income_cents
+    line = facts.line(movement_type, category, total)
+    return CategoryReport(
+        category=category,
+        month=month,
+        status=facts.status,
+        date_from=month.first_day,
+        date_to=facts.date_to,
+        amount_cents=line.amount_cents,
+        share_percent=line.share_percent,
+        change=line.change,
+        period=facts.period,
+        no_comparison_reason=facts.no_comparison_reason,
+        average=monthly_average(
+            facts.history.amount(movement_type, category.id), facts.average_months
+        ),
+        budget=facts.budget(category),
+        evolution=[
+            CategoryPoint(
+                m,
+                facts.calendar.status(m),
+                facts.tally_of(m).amount(movement_type, category.id),
+            )
+            for m in facts.evolution_months
+        ],
     )
