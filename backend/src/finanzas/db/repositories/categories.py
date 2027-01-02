@@ -21,6 +21,20 @@ def get_owned(
     )
 
 
+def get_owned_for_update(
+    session: Session, owner_id: uuid.UUID, category_id: uuid.UUID
+) -> Category | None:
+    """Como get_owned, pero bloquea la fila hasta el fin de la transacción.
+
+    Cambiar su tope, archivarla y borrarla esperan su turno (DT-6).
+    """
+    return session.scalar(
+        select(Category)
+        .where(Category.id == category_id, Category.owner_id == owner_id)
+        .with_for_update()
+    )
+
+
 def name_taken(
     session: Session,
     owner_id: uuid.UUID,

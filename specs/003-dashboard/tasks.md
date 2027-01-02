@@ -240,7 +240,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     mentira que agregar el cajón no mueve nada de lo que ya había.
   - **Commit:** `test(003): T11 migración y copia con topes`
 
-- [ ] **T12 · Poner, cambiar y quitar un tope**
+- [x] **T12 · Poner, cambiar y quitar un tope**
   - **Cubre:** RF-11, RNF-4, CL-26, CL-27, CL-28, CL-29, CL-44 · Plan §2.3,
     §11 (A-4) (`services/budgets.py`, `db/repositories/budgets.py`)
   - **Depende de:** T10

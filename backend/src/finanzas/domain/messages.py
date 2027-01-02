@@ -40,6 +40,8 @@ MESSAGES: dict[str, str] = {
     # Categorías (RF-6)
     "duplicate_category_name": "Ya tienes una categoría con ese nombre en esa clase.",
     "category_in_use": "La categoría ya se usó: archívala en vez de borrarla.",
+    # Topes (003 RF-11)
+    "budget_only_for_expense": "Solo las categorías de gasto pueden tener tope.",
     # Movimientos (RF-7 a RF-11)
     "not_allowed_for_type": "Este campo no aplica a este tipo de movimiento.",
     "account_archived": "La cuenta está archivada.",

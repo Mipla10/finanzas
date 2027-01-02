@@ -331,6 +331,7 @@ NOT_REACHABLE_VIA_API = {
 # El núcleo ya los usa, pero su ruta llega en la fase 2 de la spec 003 (T18, T20).
 WAITING_FOR_ROUTE = {
     "month_invalid": "/reports/{month}",
+    "budget_only_for_expense": "/categories/{category_id}/budget",
 }
 
 

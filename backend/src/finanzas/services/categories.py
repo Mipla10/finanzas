@@ -26,6 +26,16 @@ def get_category(
     return category
 
 
+def get_category_for_update(
+    session: Session, owner_id: uuid.UUID, category_id: uuid.UUID
+) -> Category:
+    """Como get_category, pero nadie más la cambia hasta que esto termine."""
+    category = repo.get_owned_for_update(session, owner_id, category_id)
+    if category is None:
+        raise NotFound("resource_not_found", field="category_id")
+    return category
+
+
 def list_categories(
     session: Session,
     owner_id: uuid.UUID,
