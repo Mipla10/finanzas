@@ -178,7 +178,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     una sola categoría.
   - **Commit:** `feat(003): T7 evolución y detalle de categoría`
 
-- [ ] **T8 · Consejos 1 a 3**
+- [x] **T8 · Consejos 1 a 3**
   - **Cubre:** RF-13, CL-37, CL-48, CL-49 · Plan §3.7 (`domain/tips.py`)
   - **Depende de:** T6
   - **Tests primero:** `tests/unit/test_tips.py`:
