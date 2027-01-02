@@ -78,7 +78,10 @@ def wait_until_someone_waits_for_a_lock(engine: Engine, timeout: float = 5) -> N
         "WHERE datname = current_database() AND wait_event_type = 'Lock'"
     )
     deadline = time.monotonic() + timeout
+    # PostgreSQL congela la lista de conexiones en la primera lectura de cada
+    # transacción. Con AUTOCOMMIT, cada vuelta ve también las recién abiertas.
     with engine.connect() as connection:
+        connection.execution_options(isolation_level="AUTOCOMMIT")
         while time.monotonic() < deadline:
             if connection.execute(query).scalar_one() > 0:
                 return
