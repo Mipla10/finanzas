@@ -308,7 +308,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     reglas arman tu reporte.
   - **Commit:** `feat(003): T15 servicio de reportes`
 
-- [ ] **T16 · Copia de seguridad antes de publicar (tú)**
+- [x] **T16 · Copia de seguridad antes de publicar (tú)**
   - **Cubre:** RNF-7 · Plan §8
   - **Depende de:** T11
   - **Tests primero:** no aplica.
@@ -324,7 +324,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     algo sale mal, sabemos exactamente cómo estaba.
   - **Commit:** `docs(003): T16 guía de revisión de la 003`
 
-- [ ] **T17 · Fusionar la fase 1 (tú)**
+- [x] **T17 · Fusionar la fase 1 (tú)**
   - **Cubre:** RNF-7 · Plan §8 · AGENTS.md regla 8
   - **Depende de:** T1 a T16
   - **Tests primero:** no aplica.
@@ -346,7 +346,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
 
 **Rama:** `003-fase-2-api`
 
-- [ ] **T18 · Ruta del reporte**
+- [x] **T18 · Ruta del reporte**
   - **Cubre:** RF-4, RF-5, RF-6, RF-12, RF-16, CL-45 · Plan §4.1, §4.4
   - **Depende de:** T17
   - **Tests primero:** `tests/integration/test_reports_api.py`:
@@ -361,7 +361,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     reporte de marzo».
   - **Commit:** `feat(003): T18 ruta del reporte`
 
-- [ ] **T19 · Ruta del detalle de una categoría**
+- [x] **T19 · Ruta del detalle de una categoría**
   - **Cubre:** RF-7, CL-44, CL-45 · Plan §4.2
   - **Depende de:** T18
   - **Tests primero:** `tests/integration/test_reports_api.py`:
@@ -372,7 +372,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
   - **En simple:** otra ventanilla, para preguntar por una sola categoría.
   - **Commit:** `feat(003): T19 ruta del detalle de categoría`
 
-- [ ] **T20 · Rutas para poner y quitar topes**
+- [x] **T20 · Rutas para poner y quitar topes**
   - **Cubre:** RF-11, CL-26 · Plan §4, §4.4
   - **Depende de:** T18
   - **Tests primero:** `tests/integration/test_budgets_api.py`:
@@ -386,7 +386,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     tanto» o «ya no quiero ese tope».
   - **Commit:** `feat(003): T20 rutas de topes`
 
-- [ ] **T21 · Saldos hasta una fecha**
+- [x] **T21 · Saldos hasta una fecha**
   - **Cubre:** RF-15, CL-39, CL-40, CL-41, CL-43 · Plan §4.3
   - **Depende de:** T17
   - **Tests primero:** `tests/integration/test_balances_service.py`:
@@ -403,7 +403,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     cuánto había en cada cuenta.
   - **Commit:** `feat(003): T21 saldos hasta una fecha`
 
-- [ ] **T22 · La fecha en la ruta de saldos**
+- [x] **T22 · La fecha en la ruta de saldos**
   - **Cubre:** RF-15, CL-42 · Plan §4, §4.3
   - **Depende de:** T21
   - **Tests primero:** `tests/integration/test_balances_api.py`:
@@ -416,7 +416,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     dices ninguna, responde como siempre.
   - **Commit:** `feat(003): T22 fecha en la ruta de saldos`
 
-- [ ] **T23 · Nadie ve lo de otro**
+- [x] **T23 · Nadie ve lo de otro**
   - **Cubre:** RNF-4, CL-44 · Plan §7
   - **Depende de:** T19, T20, T22
   - **Tests primero:** `tests/integration/test_isolation.py`:
@@ -432,7 +432,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     otro, y el núcleo responde «eso no existe».
   - **Commit:** `test(003): T23 aislamiento de reportes y topes`
 
-- [ ] **T24 · Tres meses con resultados escritos a mano**
+- [x] **T24 · Tres meses con resultados escritos a mano**
   - **Cubre:** RNF-1, RF-8, RF-9, RF-13 · Plan §3.8
   - **Depende de:** T19, T20
   - **Tests primero:** `tests/scenarios/test_reports.py`: registra por la
@@ -446,7 +446,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     exactamente lo mismo.
   - **Commit:** `test(003): T24 escenario de tres meses`
 
-- [ ] **T25 · El reporte cuadra con los movimientos**
+- [x] **T25 · El reporte cuadra con los movimientos**
   - **Cubre:** RNF-2 · Plan §7
   - **Depende de:** T19, T22
   - **Tests primero:** `tests/integration/test_reports_property.py`, con
@@ -459,7 +459,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     igual, hay un error.
   - **Commit:** `test(003): T25 coherencia del reporte`
 
-- [ ] **T26 · Velocidad con 10.000 movimientos**
+- [x] **T26 · Velocidad con 10.000 movimientos**
   - **Cubre:** RNF-3 · Plan §7, R-3
   - **Depende de:** T19, T22
   - **Tests primero:** `tests/perf/test_s003_rnf3.py`: p95 < 300 ms para el

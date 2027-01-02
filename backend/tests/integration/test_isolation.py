@@ -4,6 +4,8 @@
 y lo intenta todo sobre ellos. Lo ajeno debe responder exactamente igual que un id
 que no existe, y nunca aparecer en listados, saldos ni comercios.
 
+003 T23 añade los reportes, los topes y los saldos a una fecha (003 RNF-4, CL-44).
+
 (La segunda línea de defensa, la FK compuesta, está en los tests de esquema.)
 """
 
@@ -28,6 +30,20 @@ def act_as(client: TestClient, user: User) -> None:
 
 def created(response: Any) -> dict[str, Any]:
     assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def set_budget(client: TestClient, category_id: str, amount: int) -> None:
+    path = f"{API}/categories/{category_id}/budget"
+    response = client.put(path, json={"amount_cents": amount})
+    assert response.status_code == 204, response.text
+
+
+def month_report(client: TestClient) -> dict[str, Any]:
+    """El reporte del mes en curso (hoy: 23/11/2026)."""
+    response = client.get(f"{API}/reports/2026-11")
+    assert response.status_code == 200, response.text
     body: dict[str, Any] = response.json()
     return body
 
@@ -70,6 +86,7 @@ def ids(client: TestClient, owner_a: User, owner_b: User) -> dict[str, str]:
             },
         )
     )["movement"]
+    set_budget(client, category["id"], 400000)
 
     act_as(client, owner_b)
     own_account = created(
@@ -252,6 +269,26 @@ OPERATIONS: dict[str, tuple[str, str, str, Any, Any]] = {
     ),
 }
 
+# 003: se comprueban aparte, con el nombre de su caso límite.
+REPORT_OPERATIONS: dict[str, tuple[str, str, str, Any, Any]] = {
+    "ver detalle de categoría": (
+        "a_category",
+        "GET",
+        "/reports/2026-11/categories/{target}",
+        None,
+        None,
+    ),
+    "poner tope": (
+        "a_category",
+        "PUT",
+        "/categories/{target}/budget",
+        {"amount_cents": 1},
+        None,
+    ),
+    "quitar tope": ("a_category", "DELETE", "/categories/{target}/budget", None, None),
+}
+ALL_OPERATIONS = OPERATIONS | REPORT_OPERATIONS
+
 
 def fill(template: Any, values: dict[str, str]) -> Any:
     if template is None:
@@ -263,7 +300,7 @@ def fill(template: Any, values: dict[str, str]) -> Any:
 
 
 def send(client: TestClient, operation: str, ids: dict[str, str], target: str) -> Any:
-    _, method, path, body, params = OPERATIONS[operation]
+    _, method, path, body, params = ALL_OPERATIONS[operation]
     values = {**ids, "target": target}
     return client.request(
         method,
@@ -273,21 +310,34 @@ def send(client: TestClient, operation: str, ids: dict[str, str], target: str) -
     )
 
 
-@pytest.mark.parametrize("operation", list(OPERATIONS))
-def test_cl_39_foreign_resource_is_404_identical_to_a_missing_one(
+def expect_foreign_like_missing(
     client: TestClient, ids: dict[str, str], operation: str
 ) -> None:
-    foreign = send(client, operation, ids, ids[OPERATIONS[operation][0]])
+    foreign = send(client, operation, ids, ids[ALL_OPERATIONS[operation][0]])
     missing = send(client, operation, ids, str(uuid.uuid4()))
     assert foreign.status_code == 404, foreign.text
     assert foreign.json()["error"]["type"] == "not_found"
     assert foreign.json() == missing.json()
 
 
+@pytest.mark.parametrize("operation", list(OPERATIONS))
+def test_cl_39_foreign_resource_is_404_identical_to_a_missing_one(
+    client: TestClient, ids: dict[str, str], operation: str
+) -> None:
+    expect_foreign_like_missing(client, ids, operation)
+
+
+@pytest.mark.parametrize("operation", list(REPORT_OPERATIONS))
+def test_s003_cl_44_report_or_budget_of_a_foreign_category_is_404(
+    client: TestClient, ids: dict[str, str], operation: str
+) -> None:
+    expect_foreign_like_missing(client, ids, operation)
+
+
 def test_failed_attempts_leave_owner_a_data_untouched(
     client: TestClient, ids: dict[str, str], owner_a: User
 ) -> None:
-    for operation, (key, *_rest) in OPERATIONS.items():
+    for operation, (key, *_rest) in ALL_OPERATIONS.items():
         send(client, operation, ids, ids[key])
 
     act_as(client, owner_a)
@@ -304,6 +354,8 @@ def test_failed_attempts_leave_owner_a_data_untouched(
     assert len(history["versions"]) == 1
     balances = client.get(f"{API}/balances").json()
     assert balances["total_cents"] == 1000000 - 250000
+    [budget] = month_report(client)["budgets"]["items"]
+    assert (budget["name"], budget["limit_cents"]) == ("Comida A", 400000)
 
 
 def test_lists_balances_and_merchants_show_nothing_of_owner_a(
@@ -347,3 +399,101 @@ def test_category_usage_shows_and_counts_only_own_data(
     assert usage() == {ids["b_category"]: 1}  # el cliente actúa como owner_b
     act_as(client, owner_a)
     assert usage() == {ids["a_category"]: 1}
+
+
+# --- 003 T23: reportes y saldos a una fecha ---
+
+
+@pytest.fixture
+def old_data_of_a(client: TestClient, ids: dict[str, str], owner_a: User) -> None:
+    """`owner_a` empezó en septiembre y tiene de todo; al salir, actúa `owner_b`."""
+    act_as(client, owner_a)
+    old = created(
+        client.post(
+            f"{API}/accounts",
+            json={
+                "name": "Antigua A",
+                "type": "cash",
+                "initial_balance_cents": 7000000,
+                "start_date": "2026-09-01",
+            },
+        )
+    )["id"]
+    salary = created(
+        client.post(f"{API}/categories", json={"name": "Sueldo A", "kind": "income"})
+    )["id"]
+    for month in ("09", "10", "11"):
+        for body in (
+            {"type": "income", "to_account_id": old, "category_id": salary},
+            {"type": "yield", "to_account_id": old},
+            {
+                "type": "expense",
+                "from_account_id": old,
+                "category_id": ids["a_category"],
+            },
+        ):
+            body |= {"amount_cents": 300000, "date": f"2026-{month}-02"}
+            created(client.post(f"{API}/movements", json=body))
+    created(
+        client.post(f"{API}/accounts/{old}/adjustments", json={"real_balance_cents": 0})
+    )
+
+
+@pytest.fixture
+def as_b(client: TestClient, old_data_of_a: None, owner_b: User) -> TestClient:
+    act_as(client, owner_b)
+    return client
+
+
+def test_my_report_adds_nothing_of_another_user(
+    as_b: TestClient, ids: dict[str, str]
+) -> None:
+    report = month_report(as_b)
+    assert report["first_month"] == "2026-11"  # no septiembre, cuando empezó A
+    assert report["totals"] == {
+        "income_cents": 0,
+        "yield_cents": 0,
+        "expense_cents": 1000,
+        "savings_cents": -1000,
+        "savings_percent": None,
+    }
+    assert report["adjustments"] == {"in_cents": 0, "out_cents": 0}
+    assert (report["comparison"], report["average"]["months_used"]) == (None, 0)
+    assert [e["category_id"] for e in report["expenses"]] == [ids["b_category"]]
+    assert report["incomes"] == []
+    assert report["budgets"] == {
+        "items": [],
+        "limit_cents": 0,
+        "spent_cents": 0,
+        "unbudgeted_cents": 1000,
+    }
+    assert [e["expense_cents"] for e in report["evolution"]] == [1000]
+    assert report["tips"] == []
+
+
+def test_my_category_detail_adds_nothing_of_another_user(
+    as_b: TestClient, ids: dict[str, str]
+) -> None:
+    path = f"{API}/reports/2026-11/categories/{ids['b_category']}"
+    detail = as_b.get(path).json()
+    assert (detail["amount_cents"], detail["share_percent"]) == (1000, 100)
+    assert (detail["budget"], detail["average"]["months_used"]) == (None, 0)
+    assert len(detail["evolution"]) == 1
+
+
+def test_my_past_balances_add_nothing_of_another_user(
+    as_b: TestClient, ids: dict[str, str]
+) -> None:
+    def on(day: str) -> tuple[list[str], int, int]:
+        response = as_b.get(f"{API}/balances", params={"date": day})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        return (
+            [a["id"] for a in body["accounts"]],
+            body["total_cents"],
+            body["accounts_not_started"],
+        )
+
+    assert on("2026-11-23") == ([ids["b_account"]], 499000, 0)
+    # Ayer B no tenía cuentas; las de A ni siquiera se cuentan.
+    assert on("2026-11-22") == ([], 0, 1)

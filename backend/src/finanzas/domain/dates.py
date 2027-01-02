@@ -64,6 +64,14 @@ def _require_plain_date(value: date, field: str) -> date:
     return value
 
 
+def validate_not_future(value: date, *, today: date) -> date:
+    """Hoy sí se acepta: también para consultar saldos pasados (003 RF-15)."""
+    _require_plain_date(value, "date")
+    if value > today:
+        raise InvalidData("date_in_future", field="date")
+    return value
+
+
 def validate_movement_date(
     value: date, *, today: date, account_starts: Mapping[str, date]
 ) -> date:
@@ -72,9 +80,7 @@ def validate_movement_date(
     `account_starts` = {nombre de la cuenta: su fecha de inicio}. El día de
     inicio sí se acepta: el saldo inicial es el saldo al COMENZAR ese día.
     """
-    _require_plain_date(value, "date")
-    if value > today:
-        raise InvalidData("date_in_future", field="date")
+    validate_not_future(value, today=today)
     for account, start in account_starts.items():
         if value < start:
             raise InvalidData(

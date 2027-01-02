@@ -1,12 +1,14 @@
-"""T49: API de saldos y comercios (RF-13, RF-16, plan §4.3)."""
+"""T49 y 003 T22: API de saldos y comercios (RF-13, RF-16, 003 RF-15)."""
 
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from finanzas.db.models import Account, Movement, User
+from finanzas.domain.messages import MESSAGES
 from finanzas.domain.movements import MovementType
 
 
@@ -76,6 +78,64 @@ def test_balances_never_include_other_owner(
         "groups": [],
         "total_cents": 0,
     }
+
+
+# --- 003 T22: GET /balances?date= (hoy es 23 de noviembre de 2026) ---
+
+
+def test_balances_of_a_past_day_say_how_many_accounts_had_not_started(
+    client: TestClient, owner_a: User, make_account: Callable[..., Account]
+) -> None:
+    bank = make_account(
+        owner_a,
+        name="Banco Prueba",
+        initial_balance_cents=500,
+        start_date=date(2026, 11, 10),
+    )
+    make_account(owner_a, initial_balance_cents=70, start_date=date(2026, 11, 11))
+    response = client.get("/api/v1/balances", params={"date": "2026-11-10"})
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "accounts": [
+            {
+                "id": str(bank.id),
+                "name": "Banco Prueba",
+                "type": "bank",
+                "parent_id": None,
+                "archived": False,
+                "balance_cents": 500,
+            }
+        ],
+        "groups": [],
+        "total_cents": 500,
+        "accounts_not_started": 1,
+    }
+
+
+def test_balances_of_a_past_day_ignore_later_movements(
+    client: TestClient, month_scenario: dict[str, Account]
+) -> None:
+    def total(day: str) -> int:
+        body = client.get("/api/v1/balances", params={"date": day}).json()
+        return body["total_cents"]
+
+    # Plan 001 §2.4: el 20 entra el rendimiento (M7) y el 23 sale el ajuste (M8).
+    assert total("2026-11-19") == 671800000
+    assert total("2026-11-20") == 673034567
+    assert total("2026-11-23") == 672684567
+
+
+def test_s003_cl_42_tomorrow_is_rejected(client: TestClient) -> None:
+    response = client.get("/api/v1/balances", params={"date": "2026-11-24"})
+    error_of(response, 422, "invalid_data", "date")
+    assert response.json()["error"]["message"] == MESSAGES["date_in_future"]
+
+
+@pytest.mark.parametrize("day", ["15/11/2026", "2026-11-31", "ayer", ""])
+def test_a_misspelled_date_is_422(client: TestClient, day: str) -> None:
+    response = client.get("/api/v1/balances", params={"date": day})
+    error_of(response, 422, "invalid_data", "date")
+    assert response.json()["error"]["message"] == MESSAGES["date_invalid"]
 
 
 # --- GET /merchants ---

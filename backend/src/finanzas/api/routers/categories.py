@@ -1,4 +1,4 @@
-"""Endpoints de categorías (RF-6, plan §4.2)."""
+"""Endpoints de categorías (RF-6, plan §4.2) y sus topes (003 RF-11)."""
 
 import uuid
 
@@ -6,6 +6,7 @@ from fastapi import APIRouter, Response, status
 
 from finanzas.api.deps import ClockDep, OwnerDep, SessionDep
 from finanzas.api.schemas.categories import (
+    BudgetSet,
     CategoryCreate,
     CategoryList,
     CategoryOut,
@@ -15,6 +16,7 @@ from finanzas.api.schemas.categories import (
 )
 from finanzas.api.schemas.errors import error_responses
 from finanzas.domain.categories import CategoryKind
+from finanzas.services import budgets as budgets_service
 from finanzas.services import categories as service
 
 router = APIRouter(prefix="/categories", tags=["categorías"])
@@ -151,4 +153,42 @@ def delete_category(
 ) -> Response:
     """Borra una categoría que nunca se usó (RF-6). Si ya se usó, se archiva."""
     service.delete_category(session, owner_id, category_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put(
+    "/{category_id}/budget",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Poner o cambiar el tope",
+    response_description="Tope guardado.",
+    responses=error_responses(404, 409, 422),
+)
+def set_budget(
+    category_id: uuid.UUID,
+    body: BudgetSet,
+    session: SessionDep,
+    owner_id: OwnerDep,
+    clock: ClockDep,
+) -> Response:
+    """Pone el tope mensual de una categoría de gasto activa (003 RF-11). Vale desde el
+    mes en curso completo; los meses terminados conservan el que tenían.
+    """
+    budgets_service.set_budget(session, owner_id, clock, category_id, body.amount_cents)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete(
+    "/{category_id}/budget",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Quitar el tope",
+    response_description="Sin tope desde el mes en curso.",
+    responses=error_responses(404, 422),
+)
+def remove_budget(
+    category_id: uuid.UUID, session: SessionDep, owner_id: OwnerDep, clock: ClockDep
+) -> Response:
+    """Quita el tope desde el mes en curso (003 RF-11). Repetirlo no es un error."""
+    budgets_service.remove_budget(session, owner_id, clock, category_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

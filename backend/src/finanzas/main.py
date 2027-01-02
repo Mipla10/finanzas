@@ -17,6 +17,7 @@ from finanzas.api.routers import (
     health,
     merchants,
     movements,
+    reports,
     sessions,
 )
 from finanzas.api.schemas.errors import error_responses
@@ -35,6 +36,7 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     movements.router,
     balances.router,
     merchants.router,
+    reports.router,
     sessions.router,
 ]
 

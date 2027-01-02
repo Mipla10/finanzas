@@ -5,8 +5,6 @@ máquina varía. Datos sintéticos con semilla fija, deshechos al final del test
 """
 
 import random
-import statistics
-import time
 import uuid
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -16,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert
 from sqlalchemy.orm import Session
+from support import p95_ms
 
 from finanzas.db.models import Account, Category, Movement, MovementVersion, User
 from finanzas.domain.accounts import AccountType
@@ -26,7 +25,6 @@ from finanzas.domain.movements import MovementType
 pytestmark = pytest.mark.perf
 
 STORED = 10_000
-SAMPLES = 100
 P95_LIMIT_MS = 300
 START = date(2026, 1, 1)
 DAYS = (date(2026, 11, 23) - START).days
@@ -104,15 +102,6 @@ def stored(
     db_session.execute(insert(MovementVersion), versions)
     db_session.flush()
     return {"account": accounts[2].id, "category": expense[0].id}
-
-
-def p95_ms(action: Callable[[], Any]) -> float:
-    durations = []
-    for _ in range(SAMPLES):
-        start = time.perf_counter()
-        action()
-        durations.append((time.perf_counter() - start) * 1000)
-    return statistics.quantiles(durations, n=100)[94]
 
 
 def test_rnf_3_register_and_balances_p95_under_300_ms(
