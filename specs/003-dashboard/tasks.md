@@ -90,7 +90,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     enteros, para que nunca se pierda un centavo por el camino.
   - **Commit:** `feat(003): T2 porcentajes y promedios exactos`
 
-- [ ] **T3 · Tope vigente y su estado**
+- [x] **T3 · Tope vigente y su estado**
   - **Cubre:** RF-3, RF-12, CL-23, CL-24, CL-25 · Plan §2.2, §3.6
     (`domain/budgets.py`)
   - **Depende de:** T2
