@@ -76,7 +76,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     dónde termina y cuál viene después.
   - **Commit:** `feat(003): T1 mes calendario`
 
-- [ ] **T2 · Redondeo exacto**
+- [x] **T2 · Redondeo exacto**
   - **Cubre:** RF-3, RNF-1, CL-14, CL-18 · Plan §3.3 (`domain/ratios.py`)
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_ratios.py`:
