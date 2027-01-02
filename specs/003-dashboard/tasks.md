@@ -361,7 +361,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     reporte de marzo».
   - **Commit:** `feat(003): T18 ruta del reporte`
 
-- [ ] **T19 · Ruta del detalle de una categoría**
+- [x] **T19 · Ruta del detalle de una categoría**
   - **Cubre:** RF-7, CL-44, CL-45 · Plan §4.2
   - **Depende de:** T18
   - **Tests primero:** `tests/integration/test_reports_api.py`:

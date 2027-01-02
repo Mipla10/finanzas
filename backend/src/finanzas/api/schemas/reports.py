@@ -1,4 +1,4 @@
-"""Esquemas de los reportes (003 RF-4 a RF-13, plan 003 §4.1)."""
+"""Esquemas de los reportes (003 RF-4 a RF-13, plan 003 §4.1, §4.2)."""
 
 import datetime as dt
 import uuid
@@ -7,7 +7,9 @@ from typing import Annotated
 from pydantic import BaseModel, BeforeValidator, ConfigDict
 
 from finanzas.domain.budgets import BudgetStatus
+from finanzas.domain.categories import CategoryKind
 from finanzas.domain.reports import (
+    CategoryReport,
     Comparison,
     EvolutionPoint,
     MonthReport,
@@ -177,4 +179,63 @@ class MonthReportOut(BaseModel):
             budgets=BudgetSummaryOut.model_validate(report.budgets),
             evolution=[EvolutionPointOut.of(point) for point in report.evolution],
             tips=[TipOut.model_validate(tip) for tip in report.tips],
+        )
+
+
+class CategoryInfoOut(ReportModel):
+    id: uuid.UUID
+    name: str
+    kind: CategoryKind
+    archived: bool
+
+
+class MonthlyAverageOut(ReportModel):
+    months_used: int
+    months_missing: int
+    amount_cents: int | None  # null mientras falten meses comparables
+
+
+class CategoryPointOut(ReportModel):
+    month: MonthText
+    status: MonthStatus
+    amount_cents: int
+
+
+class CategoryReportOut(BaseModel):
+    """El detalle de una categoría. Sus movimientos se piden a GET /movements."""
+
+    category: CategoryInfoOut
+    month: MonthText
+    status: MonthStatus
+    date_from: dt.date
+    date_to: dt.date
+    amount_cents: int
+    share_percent: int | None
+    change: ChangeOut | None
+    comparison: PeriodOut | None  # contra qué días es `change`
+    no_comparison_reason: NoComparison | None
+    average: MonthlyAverageOut
+    budget: BudgetProgressOut | None  # null: sin tope, o de ingreso
+    evolution: list[CategoryPointOut]
+
+    @classmethod
+    def of(cls, report: CategoryReport) -> "CategoryReportOut":
+        return cls(
+            category=CategoryInfoOut.model_validate(report.category),
+            month=report.month,
+            status=report.status,
+            date_from=report.date_from,
+            date_to=report.date_to,
+            amount_cents=report.amount_cents,
+            share_percent=report.share_percent,
+            change=ChangeOut.model_validate(report.change) if report.change else None,
+            comparison=PeriodOut.model_validate(report.period)
+            if report.period
+            else None,
+            no_comparison_reason=report.no_comparison_reason,
+            average=MonthlyAverageOut.model_validate(report.average),
+            budget=BudgetProgressOut.model_validate(report.budget)
+            if report.budget
+            else None,
+            evolution=[CategoryPointOut.model_validate(p) for p in report.evolution],
         )

@@ -1,5 +1,6 @@
 """003 T18 y T19: API de reportes (RF-4 a RF-7, RF-12, RF-16, plan 003 §4.1, §4.2)."""
 
+import uuid
 from collections.abc import Callable, Iterator
 from datetime import date
 from typing import Any
@@ -300,3 +301,102 @@ def test_the_report_needs_a_session(client: TestClient) -> None:
     response = client.get(f"{REPORTS}/2027-03")
     assert response.status_code == 401
     assert response.json()["error"]["type"] == "unauthorized"
+
+
+# --- T19: GET /reports/{month}/categories/{category_id} ---
+
+
+def test_detail_of_an_expense_category_has_the_shape_of_the_plan(
+    client: TestClient, categories: dict[str, Category]
+) -> None:
+    food = str(categories["food"].id)
+    response = client.get(f"{REPORTS}/2027-03/categories/{food}")
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "category": {
+            "id": food,
+            "name": "Comida Prueba",
+            "kind": "expense",
+            "archived": False,
+        },
+        "month": "2027-03",
+        "status": "in_progress",
+        "date_from": "2027-03-01",
+        "date_to": "2027-03-10",
+        "amount_cents": 600,
+        "share_percent": 67,
+        "change": {"delta_cents": 100, "percent": 20},
+        "comparison": {
+            "date_from": "2027-02-01",
+            "date_to": "2027-02-10",
+            "same_days": True,
+        },
+        "no_comparison_reason": None,
+        "average": {"months_used": 2, "months_missing": 0, "amount_cents": 500},
+        "budget": {
+            "category_id": food,
+            "name": "Comida Prueba",
+            "archived": False,
+            "spent_cents": 600,
+            "limit_cents": 500,
+            "used_percent": 120,
+            "remaining_cents": -100,
+            "status": "over",
+        },
+        "evolution": [
+            {"month": "2027-01", "status": "complete", "amount_cents": 400},
+            {"month": "2027-02", "status": "complete", "amount_cents": 600},
+            {"month": "2027-03", "status": "in_progress", "amount_cents": 600},
+        ],
+    }
+
+
+def test_detail_of_an_income_category_has_no_budget(
+    client: TestClient, categories: dict[str, Category]
+) -> None:
+    salary = categories["salary"].id
+    body = client.get(f"{REPORTS}/2027-03/categories/{salary}").json()
+    assert body["category"]["kind"] == "income"
+    assert (body["amount_cents"], body["share_percent"]) == (2000, 95)
+    assert body["change"] == {"delta_cents": 1000, "percent": 100}
+    assert body["average"]["amount_cents"] == 1000
+    assert body["budget"] is None
+
+
+def test_detail_without_a_previous_month_says_why(
+    client: TestClient, categories: dict[str, Category]
+) -> None:
+    food = categories["food"].id
+    body = client.get(f"{REPORTS}/2027-01/categories/{food}").json()
+    assert (body["change"], body["comparison"]) == (None, None)
+    assert body["no_comparison_reason"] == "previous_incomplete"
+    assert body["average"] == {
+        "months_used": 0,
+        "months_missing": 2,
+        "amount_cents": None,
+    }
+
+
+def test_detail_of_a_missing_category_is_404(client: TestClient) -> None:
+    response = client.get(f"{REPORTS}/2027-03/categories/{uuid.uuid4()}")
+    assert response.status_code == 404, response.text
+    error = response.json()["error"]
+    assert (error["type"], error["field"]) == ("not_found", "category_id")
+    assert error["message"] == MESSAGES["resource_not_found"]
+
+
+@pytest.mark.parametrize(("month", "code"), BAD_MONTHS)
+def test_s003_cl_45_detail_of_a_future_or_misspelled_month_is_422(
+    client: TestClient, categories: dict[str, Category], month: str, code: str
+) -> None:
+    food = categories["food"].id
+    expect_month_error(client.get(f"{REPORTS}/{month}/categories/{food}"), code)
+
+
+def test_the_detail_needs_a_session(
+    client: TestClient, categories: dict[str, Category]
+) -> None:
+    client.cookies.clear()
+    food = categories["food"].id
+    response = client.get(f"{REPORTS}/2027-03/categories/{food}")
+    assert response.status_code == 401
