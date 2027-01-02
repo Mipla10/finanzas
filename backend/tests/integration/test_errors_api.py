@@ -328,10 +328,8 @@ NOT_REACHABLE_VIA_API = {
     "http_error": "respaldo para códigos HTTP sin traducción",
 }
 
-# El núcleo ya los usa, pero su ruta llega en la fase 2 de la spec 003 (T18, T20).
+# El núcleo ya los usa, pero su ruta llega en la fase 2 de la spec 003 (T20).
 WAITING_FOR_ROUTE = {
-    "month_invalid": "/reports/{month}",
-    "month_in_future": "/reports/{month}",
     "budget_only_for_expense": "/categories/{category_id}/budget",
 }
 
@@ -448,6 +446,10 @@ def test_walk_every_error_and_warning_through_the_api(client: TestClient) -> Non
     call("POST", f"/accounts/{wallet}/archive", 200)
     call("POST", f"/movements/{out['movement']['id']}/void", 200)
     call("DELETE", f"/accounts/{cash}", 409)  # ya se usó (sin bolsillos)
+
+    # Reportes (003)
+    call("GET", "/reports/2026-13", 422)
+    call("GET", "/reports/2026-12", 422)  # el mes que viene
 
     # Formato y HTTP
     call("POST", "/accounts", 422, json={"name": 1, "type": "bank"})

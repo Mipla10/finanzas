@@ -346,7 +346,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
 
 **Rama:** `003-fase-2-api`
 
-- [ ] **T18 · Ruta del reporte**
+- [x] **T18 · Ruta del reporte**
   - **Cubre:** RF-4, RF-5, RF-6, RF-12, RF-16, CL-45 · Plan §4.1, §4.4
   - **Depende de:** T17
   - **Tests primero:** `tests/integration/test_reports_api.py`:

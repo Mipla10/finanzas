@@ -9,7 +9,7 @@ from finanzas.config import Settings
 from finanzas.main import API_PREFIX, create_app
 
 # Los 23 endpoints del plan 001 §4.2 (archivar y desarchivar cuentan por
-# separado), 1 del plan 002 §5.3 y 3 del plan 002 §5.5.
+# separado), 1 del plan 002 §5.3, 3 del plan 002 §5.5 y los del plan 003 §4.
 ENDPOINTS = {
     ("get", "/health"),
     ("post", "/accounts"),
@@ -38,6 +38,7 @@ ENDPOINTS = {
     ("post", "/session"),  # 002 T68
     ("delete", "/session"),
     ("delete", "/sessions"),
+    ("get", "/reports/{month}"),  # 003 T18
 }
 
 # Sin sesión: comprobar que está vivo y entrar.
@@ -68,9 +69,9 @@ def operations(openapi: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]
     }
 
 
-def test_lists_exactly_the_27_endpoints_of_the_plans(openapi: dict[str, Any]) -> None:
+def test_lists_exactly_the_endpoints_of_the_plans(openapi: dict[str, Any]) -> None:
     assert set(operations(openapi)) == ENDPOINTS
-    assert len(ENDPOINTS) == 27
+    assert len(ENDPOINTS) == 28
 
 
 @pytest.mark.parametrize("endpoint", sorted(ENDPOINTS))
