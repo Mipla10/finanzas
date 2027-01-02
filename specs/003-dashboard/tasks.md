@@ -60,7 +60,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
 
 **Rama:** `003-fase-1-calculos`
 
-- [ ] **T1 · El mes como pieza propia**
+- [x] **T1 · El mes como pieza propia**
   - **Cubre:** RF-1, RF-4, CL-38 · Plan §3.1 (`domain/months.py`)
   - **Depende de:** —
   - **Tests primero:** `tests/unit/test_months.py`:
@@ -76,7 +76,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     dónde termina y cuál viene después.
   - **Commit:** `feat(003): T1 mes calendario`
 
-- [ ] **T2 · Redondeo exacto**
+- [x] **T2 · Redondeo exacto**
   - **Cubre:** RF-3, RNF-1, CL-14, CL-18 · Plan §3.3 (`domain/ratios.py`)
   - **Depende de:** T1
   - **Tests primero:** `tests/unit/test_ratios.py`:
@@ -90,7 +90,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     enteros, para que nunca se pierda un centavo por el camino.
   - **Commit:** `feat(003): T2 porcentajes y promedios exactos`
 
-- [ ] **T3 · Tope vigente y su estado**
+- [x] **T3 · Tope vigente y su estado**
   - **Cubre:** RF-3, RF-12, CL-23, CL-24, CL-25 · Plan §2.2, §3.6
     (`domain/budgets.py`)
   - **Depende de:** T2
@@ -107,7 +107,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     pasaste», y cuál tope valía en cada mes.
   - **Commit:** `feat(003): T3 tope vigente y estado`
 
-- [ ] **T4 · Meses comparables y promedio**
+- [x] **T4 · Meses comparables y promedio**
   - **Cubre:** RF-2, RF-9, CL-8, CL-9, CL-10, CL-11, CL-12, CL-13 · Plan
     §3.4 (`domain/reports.py`)
   - **Depende de:** T2
@@ -124,7 +124,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     medias no cuenta, porque haría parecer que gastaste menos.
   - **Commit:** `feat(003): T4 meses comparables y promedio`
 
-- [ ] **T5 · Comparación con el mes anterior**
+- [x] **T5 · Comparación con el mes anterior**
   - **Cubre:** RF-8, CL-5, CL-6, CL-7, CL-15, CL-16 · Plan §3.5
     (`domain/reports.py`)
   - **Depende de:** T4
@@ -142,7 +142,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     días del mes pasado, no con el mes entero.
   - **Commit:** `feat(003): T5 comparación con el mes anterior`
 
-- [ ] **T6 · Resumen y categorías del mes**
+- [x] **T6 · Resumen y categorías del mes**
   - **Cubre:** RF-1, RF-5, RF-6, RF-12, CL-1, CL-2, CL-4, CL-17, CL-19 ·
     Plan §3.1, §4.1 (`domain/reports.py`)
   - **Depende de:** T3, T5
@@ -162,7 +162,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     y en qué se fue.
   - **Commit:** `feat(003): T6 resumen y categorías del mes`
 
-- [ ] **T7 · Evolución y detalle de una categoría**
+- [x] **T7 · Evolución y detalle de una categoría**
   - **Cubre:** RF-7, RF-10, CL-10 · Plan §4.1, §4.2 (`domain/reports.py`)
   - **Depende de:** T6
   - **Tests primero:** `tests/unit/test_month_report.py`:
@@ -178,7 +178,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     una sola categoría.
   - **Commit:** `feat(003): T7 evolución y detalle de categoría`
 
-- [ ] **T8 · Consejos 1 a 3**
+- [x] **T8 · Consejos 1 a 3**
   - **Cubre:** RF-13, CL-37, CL-48, CL-49 · Plan §3.7 (`domain/tips.py`)
   - **Depende de:** T6
   - **Tests primero:** `tests/unit/test_tips.py`:
@@ -194,7 +194,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     cerca, o gastaste más de lo que entró.
   - **Commit:** `feat(003): T8 consejos de topes y de mes en rojo`
 
-- [ ] **T9 · Consejos 4 a 6, orden y límite**
+- [x] **T9 · Consejos 4 a 6, orden y límite**
   - **Cubre:** RF-13, CL-34, CL-35, CL-36 · Plan §3.7, §11 (A-1)
   - **Depende de:** T8
   - **Tests primero:** `tests/unit/test_tips.py`:
@@ -212,7 +212,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     para no cansarte.
   - **Commit:** `feat(003): T9 consejos de promedio, ajustes y ahorro`
 
-- [ ] **T10 · Tabla de topes y migración 0006**
+- [x] **T10 · Tabla de topes y migración 0006**
   - **Cubre:** RF-11, RNF-4, RNF-7 · Plan §2.1, §2.4
   - **Depende de:** T3
   - **Tests primero:** `tests/integration/test_schema_budgets.py`, contra
@@ -227,7 +227,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     misma rechaza lo que no tenga sentido, aunque el código se equivoque.
   - **Commit:** `feat(003): T10 tabla de topes`
 
-- [ ] **T11 · Tus datos no cambian, y los topes se respaldan**
+- [x] **T11 · Tus datos no cambian, y los topes se respaldan**
   - **Cubre:** RNF-7 · Plan §2.4, §7, R-1
   - **Depende de:** T10
   - **Tests primero:**
@@ -240,7 +240,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     mentira que agregar el cajón no mueve nada de lo que ya había.
   - **Commit:** `test(003): T11 migración y copia con topes`
 
-- [ ] **T12 · Poner, cambiar y quitar un tope**
+- [x] **T12 · Poner, cambiar y quitar un tope**
   - **Cubre:** RF-11, RNF-4, CL-26, CL-27, CL-28, CL-29, CL-44 · Plan §2.3,
     §11 (A-4) (`services/budgets.py`, `db/repositories/budgets.py`)
   - **Depende de:** T10
@@ -257,7 +257,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     y los recibos viejos no cambian.
   - **Commit:** `feat(003): T12 poner y quitar topes`
 
-- [ ] **T13 · Archivar y borrar una categoría con tope**
+- [x] **T13 · Archivar y borrar una categoría con tope**
   - **Cubre:** RF-11, CL-30, CL-31, CL-32 · Plan §2.3
     (`services/categories.py`)
   - **Depende de:** T12
@@ -274,7 +274,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     la borras, se va con ella.
   - **Commit:** `feat(003): T13 topes al archivar y borrar categorías`
 
-- [ ] **T14 · Consultas del reporte**
+- [x] **T14 · Consultas del reporte**
   - **Cubre:** RF-1, RNF-4 · Plan §3.2 (`db/repositories/reports.py`)
   - **Depende de:** T4
   - **Tests primero:** `tests/integration/test_report_queries.py`:
@@ -288,7 +288,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     lugar de traer miles de movimientos uno por uno.
   - **Commit:** `feat(003): T14 consultas del reporte`
 
-- [ ] **T15 · Servicio de reportes**
+- [x] **T15 · Servicio de reportes**
   - **Cubre:** RF-1, RF-5, RF-7, CL-3, CL-20, CL-21, CL-22 · Plan §3.1, §3.2
     (`services/reports.py`)
   - **Depende de:** T7, T9, T13, T14

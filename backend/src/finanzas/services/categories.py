@@ -7,10 +7,13 @@ from datetime import timedelta
 from sqlalchemy.orm import Session
 
 from finanzas.db.models import Category
+from finanzas.db.repositories import budgets as budgets_repo
 from finanzas.db.repositories import categories as repo
+from finanzas.domain.budgets import budget_in
 from finanzas.domain.categories import CategoryKind
 from finanzas.domain.dates import Clock
 from finanzas.domain.errors import Conflict, NotFound
+from finanzas.domain.months import Month
 from finanzas.domain.text import CATEGORY_NAME_MAX, alpha_key, normalize_name
 
 USAGE_WINDOW_DAYS = 90  # contando hoy (plan 002 §5.3)
@@ -21,6 +24,16 @@ def get_category(
     session: Session, owner_id: uuid.UUID, category_id: uuid.UUID
 ) -> Category:
     category = repo.get_owned(session, owner_id, category_id)
+    if category is None:
+        raise NotFound("resource_not_found", field="category_id")
+    return category
+
+
+def get_category_for_update(
+    session: Session, owner_id: uuid.UUID, category_id: uuid.UUID
+) -> Category:
+    """Como get_category, pero nadie más la cambia hasta que esto termine."""
+    category = repo.get_owned_for_update(session, owner_id, category_id)
     if category is None:
         raise NotFound("resource_not_found", field="category_id")
     return category
@@ -85,11 +98,18 @@ def rename_category(
 def archive_category(
     session: Session, owner_id: uuid.UUID, clock: Clock, category_id: uuid.UUID
 ) -> Category:
-    """Deja de ofrecerse en movimientos nuevos; los existentes la conservan (RF-6)."""
-    category = get_category(session, owner_id, category_id)
+    """Deja de ofrecerse en movimientos nuevos; los existentes la conservan (RF-6).
+
+    Si tiene tope, vale hasta el fin de este mes (003 RF-11).
+    """
+    category = get_category_for_update(session, owner_id, category_id)
     if category.archived_at is not None:
         raise Conflict("already_archived")
-    category.archived_at = clock.now()
+    now, current = clock.now(), Month.of(clock.today())
+    category.archived_at = now
+    budgets = budgets_repo.list_owned(session, owner_id)
+    if budget_in(budgets, category.id, current) is not None:
+        budgets_repo.save(session, owner_id, category.id, current.next, None, now)
     session.commit()
     return category
 
@@ -108,10 +128,14 @@ def unarchive_category(
 def delete_category(
     session: Session, owner_id: uuid.UUID, category_id: uuid.UUID
 ) -> None:
-    """Borra una categoría que NUNCA se usó (RF-6, plan §3.8). Si se usó, se archiva."""
-    category = get_category(session, owner_id, category_id)
+    """Borra una categoría que NUNCA se usó (RF-6, plan §3.8). Si se usó, se archiva.
+
+    Un tope no cuenta como uso: se borra con ella (003 RF-11).
+    """
+    category = get_category_for_update(session, owner_id, category_id)
     if repo.used_by_movements(session, owner_id, category.id):
         raise Conflict("category_in_use")
+    budgets_repo.delete_all(session, owner_id, category.id)
     session.delete(category)
     session.commit()
 
