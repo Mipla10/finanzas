@@ -12,7 +12,7 @@ from enum import StrEnum
 
 from finanzas.domain.months import Month
 from finanzas.domain.movements import AdjustmentDirection, MovementType
-from finanzas.domain.ratios import average
+from finanzas.domain.ratios import average, percent
 
 AVERAGE_MAX_MONTHS = 6  # RF-9, D-6
 AVERAGE_MIN_MONTHS = 2
@@ -62,11 +62,19 @@ class ReportCalendar:
     def current(self) -> Month:
         return Month.of(self.today)
 
+    @property
+    def first_full_month(self) -> Month | None:
+        """El primero cuyo día 1 no es anterior a mi cuenta más antigua (RF-2)."""
+        if self.earliest_start is None:
+            return None
+        month = Month.of(self.earliest_start)
+        return month if self.earliest_start == month.first_day else month.next
+
     def status(self, month: Month) -> MonthStatus:
         """Si cumple varios, gana el primero en este orden (plan §4.1)."""
         if month >= self.current:
             return MonthStatus.IN_PROGRESS
-        if self.earliest_start is None or month.first_day < self.earliest_start:
+        if self.first_full_month is None or month < self.first_full_month:
             return MonthStatus.INCOMPLETE
         if month not in self.recorded:
             return MonthStatus.NO_RECORDS
@@ -102,3 +110,62 @@ def monthly_average(total_cents: int, months: Sequence[Month]) -> MonthlyAverage
     used = len(months)
     enough = used >= AVERAGE_MIN_MONTHS
     return MonthlyAverage(used, average(total_cents, used) if enough else None)
+
+
+# --- Comparación con el mes anterior (RF-8, plan §3.5) ---
+
+
+class NoComparison(StrEnum):
+    """Por qué no hay con qué comparar."""
+
+    PREVIOUS_INCOMPLETE = "previous_incomplete"
+    PREVIOUS_EMPTY = "previous_empty"
+
+
+def no_comparison_reason(
+    chosen: Month, calendar: ReportCalendar
+) -> NoComparison | None:
+    """None si el mes anterior es comparable."""
+    match calendar.status(chosen.previous):
+        case MonthStatus.COMPLETE:
+            return None
+        case MonthStatus.NO_RECORDS:
+            return NoComparison.PREVIOUS_EMPTY
+        case _:
+            return NoComparison.PREVIOUS_INCOMPLETE
+
+
+@dataclass(frozen=True)
+class ComparisonPeriod:
+    """Los días del mes anterior contra los que se compara."""
+
+    date_from: date
+    date_to: date
+    same_days: bool
+
+
+def previous_period(chosen: Month, today: date) -> ComparisonPeriod:
+    """Mes terminado: el anterior completo. Mes en curso: solo los mismos días."""
+    previous = chosen.previous
+    last = previous.last_day
+    in_progress = chosen == Month.of(today)
+    if in_progress and today.day < last.day:
+        last = last.replace(day=today.day)
+    return ComparisonPeriod(previous.first_day, last, same_days=in_progress)
+
+
+@dataclass(frozen=True)
+class Change:
+    delta_cents: int
+    percent: int | None  # None: no aplica
+
+
+def change(current_cents: int, previous_cents: int) -> Change:
+    """El porcentaje solo existe si antes había algo mayor que cero."""
+    delta = current_cents - previous_cents
+    return Change(delta, percent(delta, previous_cents) if previous_cents > 0 else None)
+
+
+def savings_change(current_cents: int, previous_cents: int) -> Change:
+    """El ahorro puede ser negativo: se compara solo en pesos."""
+    return Change(current_cents - previous_cents, None)

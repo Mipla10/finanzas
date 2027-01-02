@@ -6,10 +6,17 @@ from datetime import date
 from finanzas.domain.months import Month
 from finanzas.domain.movements import AdjustmentDirection, MovementType
 from finanzas.domain.reports import (
+    Change,
+    ComparisonPeriod,
     MonthlyAverage,
     MonthSum,
+    NoComparison,
     ReportCalendar,
+    change,
     monthly_average,
+    no_comparison_reason,
+    previous_period,
+    savings_change,
 )
 
 CLOTHES = uuid.uuid4()
@@ -105,3 +112,72 @@ def test_s003_cl_13_a_month_without_the_category_counts_as_zero() -> None:
     average = monthly_average(9000000, months)  # $ 90.000 en uno de los tres
     assert average == MonthlyAverage(months_used=3, amount_cents=3000000)
     assert average.months_missing == 0
+
+
+# --- T5: con qué fechas se compara ---
+
+
+def test_s003_cl_5_the_current_month_is_compared_with_the_same_days() -> None:
+    assert previous_period(month(3), date(2027, 3, 10)) == ComparisonPeriod(
+        date(2027, 2, 1), date(2027, 2, 10), same_days=True
+    )
+
+
+def test_s003_cl_6_a_shorter_previous_month_ends_on_its_last_day() -> None:
+    assert previous_period(month(3), date(2027, 3, 31)) == ComparisonPeriod(
+        date(2027, 2, 1), date(2027, 2, 28), same_days=True
+    )
+
+
+def test_s003_cl_7_a_finished_month_is_compared_complete() -> None:
+    assert previous_period(month(3), date(2027, 4, 1)) == ComparisonPeriod(
+        date(2027, 2, 1), date(2027, 2, 28), same_days=False
+    )
+
+
+# --- T5: cuánto cambió ---
+
+
+def test_change_in_pesos_and_percent() -> None:
+    assert change(111000000, 96000000) == Change(15000000, 16)  # plan §3.8
+    assert change(875, 1000) == Change(-125, -13)  # la mitad se aleja de cero
+    assert change(500, 500) == Change(0, 0)
+
+
+def test_s003_cl_15_from_zero_there_is_no_percent() -> None:
+    assert change(5000000, 0) == Change(5000000, None)
+
+
+def test_s003_cl_16_down_to_zero_is_minus_100_percent() -> None:
+    assert change(0, 5000000) == Change(-5000000, -100)
+
+
+def test_savings_never_have_percent() -> None:
+    assert savings_change(89000000, 104000000) == Change(-15000000, None)
+    assert savings_change(100, -100) == Change(200, None)
+
+
+# --- T5: por qué no hay comparación ---
+
+
+def test_reason_when_the_previous_month_is_not_comparable() -> None:
+    assert no_comparison_reason(month(2), calendar(1, 2)) is None
+    started_late = calendar(1, 2, start=date(2027, 1, 10))
+    assert (
+        no_comparison_reason(month(2), started_late) is NoComparison.PREVIOUS_INCOMPLETE
+    )
+    # El primer mes: el anterior es de antes de mis cuentas.
+    assert (
+        no_comparison_reason(month(1), calendar(1)) is NoComparison.PREVIOUS_INCOMPLETE
+    )
+    assert no_comparison_reason(month(4), calendar(2)) is NoComparison.PREVIOUS_EMPTY
+    assert NoComparison.PREVIOUS_INCOMPLETE == "previous_incomplete"
+    assert NoComparison.PREVIOUS_EMPTY == "previous_empty"
+
+
+def test_the_first_month_of_the_calendar_has_a_reason_too() -> None:
+    """Enero del año 1 se puede pedir (A-5) y su mes anterior no existe."""
+    assert (
+        no_comparison_reason(Month(1, 1), calendar(1))
+        is NoComparison.PREVIOUS_INCOMPLETE
+    )

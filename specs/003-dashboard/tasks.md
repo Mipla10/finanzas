@@ -124,7 +124,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     medias no cuenta, porque haría parecer que gastaste menos.
   - **Commit:** `feat(003): T4 meses comparables y promedio`
 
-- [ ] **T5 · Comparación con el mes anterior**
+- [x] **T5 · Comparación con el mes anterior**
   - **Cubre:** RF-8, CL-5, CL-6, CL-7, CL-15, CL-16 · Plan §3.5
     (`domain/reports.py`)
   - **Depende de:** T4
