@@ -459,7 +459,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     igual, hay un error.
   - **Commit:** `test(003): T25 coherencia del reporte`
 
-- [ ] **T26 · Velocidad con 10.000 movimientos**
+- [x] **T26 · Velocidad con 10.000 movimientos**
   - **Cubre:** RNF-3 · Plan §7, R-3
   - **Depende de:** T19, T22
   - **Tests primero:** `tests/perf/test_s003_rnf3.py`: p95 < 300 ms para el

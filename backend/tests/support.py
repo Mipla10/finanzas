@@ -1,6 +1,10 @@
 """Ayudas para las pruebas que arman su propia app."""
 
+import statistics
+import time
 import uuid
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -32,3 +36,13 @@ def log_in(client: TestClient) -> None:
     """Abre una sesión del dueño actual y guarda su cookie en el cliente."""
     response = client.post("/api/v1/session", json={"password": TEST_PASSWORD})
     assert response.status_code == 204, response.text
+
+
+def p95_ms(action: Callable[[], Any], samples: int = 100) -> float:
+    """Milisegundos que no supera el 95 % de las repeticiones (RNF-3)."""
+    durations = []
+    for _ in range(samples):
+        start = time.perf_counter()
+        action()
+        durations.append((time.perf_counter() - start) * 1000)
+    return statistics.quantiles(durations, n=100)[94]
