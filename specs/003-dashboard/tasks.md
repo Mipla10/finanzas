@@ -446,7 +446,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     exactamente lo mismo.
   - **Commit:** `test(003): T24 escenario de tres meses`
 
-- [ ] **T25 · El reporte cuadra con los movimientos**
+- [x] **T25 · El reporte cuadra con los movimientos**
   - **Cubre:** RNF-2 · Plan §7
   - **Depende de:** T19, T22
   - **Tests primero:** `tests/integration/test_reports_property.py`, con
