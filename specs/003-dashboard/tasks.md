@@ -386,7 +386,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     tanto» o «ya no quiero ese tope».
   - **Commit:** `feat(003): T20 rutas de topes`
 
-- [ ] **T21 · Saldos hasta una fecha**
+- [x] **T21 · Saldos hasta una fecha**
   - **Cubre:** RF-15, CL-39, CL-40, CL-41, CL-43 · Plan §4.3
   - **Depende de:** T17
   - **Tests primero:** `tests/integration/test_balances_service.py`:

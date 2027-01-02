@@ -6,6 +6,7 @@ comprueba que ambas coinciden siempre.
 
 import uuid
 from collections.abc import Iterable
+from datetime import date
 
 from sqlalchemy import BigInteger, cast, func, select, union_all
 from sqlalchemy.orm import Session
@@ -17,9 +18,15 @@ def balances_for_owner(
     session: Session,
     owner_id: uuid.UUID,
     account_ids: Iterable[uuid.UUID] | None = None,
+    until: date | None = None,
 ) -> dict[uuid.UUID, int]:
-    """{cuenta: saldo actual} de las cuentas del dueño (o solo de `account_ids`)."""
-    active = (Movement.owner_id == owner_id, Movement.voided_at.is_(None))
+    """{cuenta: saldo actual} de las cuentas del dueño (o solo de `account_ids`).
+
+    Con `until`, el saldo al terminar ese día (plan 003 §4.3).
+    """
+    active = [Movement.owner_id == owner_id, Movement.voided_at.is_(None)]
+    if until is not None:
+        active.append(Movement.date <= until)
     flows = union_all(
         # Lo que entra suma…
         select(
