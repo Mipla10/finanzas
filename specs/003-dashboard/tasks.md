@@ -288,7 +288,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     lugar de traer miles de movimientos uno por uno.
   - **Commit:** `feat(003): T14 consultas del reporte`
 
-- [ ] **T15 · Servicio de reportes**
+- [x] **T15 · Servicio de reportes**
   - **Cubre:** RF-1, RF-5, RF-7, CL-3, CL-20, CL-21, CL-22 · Plan §3.1, §3.2
     (`services/reports.py`)
   - **Depende de:** T7, T9, T13, T14

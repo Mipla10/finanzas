@@ -53,3 +53,10 @@ class Month:
         if self.month == 12:
             return Month(self.year + 1, 1)
         return Month(self.year, self.month + 1)
+
+
+def validate_month(month: Month, *, today: date) -> Month:
+    """No hay reportes de meses futuros (RF-4)."""
+    if month > Month.of(today):
+        raise InvalidData("month_in_future", field="month")
+    return month

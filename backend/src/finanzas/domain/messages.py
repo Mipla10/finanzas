@@ -23,6 +23,7 @@ MESSAGES: dict[str, str] = {
     "start_date_in_future": "La fecha de inicio no puede ser futura.",
     # Meses (003 RF-4)
     "month_invalid": "Debe ser un mes válido con formato AAAA-MM.",
+    "month_in_future": "Ese mes todavía no ha llegado.",
     # Cuentas (RF-4, RF-5)
     "duplicate_account_name": "Ya tienes una cuenta con ese nombre.",
     "parent_only_for_pocket": "Solo un bolsillo puede tener cuenta padre.",
