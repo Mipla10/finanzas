@@ -11,6 +11,7 @@ TABLES = {
     "movements",
     "movement_versions",
     "sessions",
+    "category_budgets",
 }
 
 

@@ -108,6 +108,38 @@ class Category(Base):
     )
 
 
+class CategoryBudget(Base):
+    """El tope de una categoría «desde tal mes» (plan 003 §2.1).
+
+    Rige hasta la siguiente fila. Un monto nulo significa «sin tope desde ese mes».
+    """
+
+    __tablename__ = "category_budgets"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
+    category_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    effective_from: Mapped[date] = mapped_column(Date)
+    amount_cents: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        # Una decisión por categoría y mes; también sirve de índice por dueño.
+        UniqueConstraint("owner_id", "category_id", "effective_from"),
+        CheckConstraint(
+            "amount_cents IS NULL OR amount_cents > 0", name="amount_positive"
+        ),
+        CheckConstraint("EXTRACT(DAY FROM effective_from) = 1", name="starts_on_day_1"),
+        # Nadie pone un tope en la categoría de otro (RNF-4).
+        ForeignKeyConstraint(
+            ["category_id", "owner_id"],
+            ["categories.id", "categories.owner_id"],
+            name="fk_category_budgets_category_owner",
+        ),
+    )
+
+
 # Forma de cada tipo (tabla de plan §2.2). Si el código se equivoca, la BD lo frena.
 # COALESCE(..., FALSE): en SQL una comparación con NULL da «desconocido» y un
 # CHECK «desconocido» se acepta; así lo desconocido cuenta como falso.

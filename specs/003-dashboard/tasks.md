@@ -212,7 +212,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     para no cansarte.
   - **Commit:** `feat(003): T9 consejos de promedio, ajustes y ahorro`
 
-- [ ] **T10 · Tabla de topes y migración 0006**
+- [x] **T10 · Tabla de topes y migración 0006**
   - **Cubre:** RF-11, RNF-4, RNF-7 · Plan §2.1, §2.4
   - **Depende de:** T3
   - **Tests primero:** `tests/integration/test_schema_budgets.py`, contra
