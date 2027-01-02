@@ -10,7 +10,7 @@ import subprocess
 import sys
 import uuid
 from collections.abc import Callable, Iterator
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -23,7 +23,7 @@ from sqlalchemy import Engine, make_url, select, text
 from sqlalchemy.orm import Session
 
 from finanzas.db.base import Base, make_engine
-from finanzas.db.models import Account, User, UserSession
+from finanzas.db.models import Account, Category, CategoryBudget, User, UserSession
 from finanzas.domain.dates import FixedClock
 from finanzas.services.balances import get_balances
 
@@ -189,6 +189,34 @@ def test_restoring_keeps_everything_except_the_sessions(
     before.pop("sessions")
     assert after == before
     assert not _exists(admin, backup.RESTORE_DATABASE)  # la borra al terminar
+
+
+def test_003_t11_a_budget_is_copied_and_restored(
+    filled: Session,
+    clock: FixedClock,
+    owner_a: User,
+    make_category: Callable[..., Category],
+    make_backup: Callable[[], Path],
+) -> None:
+    category = make_category(owner_a, name="Domicilios Prueba")
+    for month, amount in ((1, 40000000), (3, None)):  # un tope y su final
+        filled.add(
+            CategoryBudget(
+                id=uuid.uuid4(),
+                owner_id=owner_a.id,
+                category_id=category.id,
+                effective_from=date(2027, month, 1),
+                amount_cents=amount,
+                created_at=clock.now(),
+                updated_at=clock.now(),
+            )
+        )
+    filled.commit()
+    before = rows(filled.get_bind())["category_budgets"]
+    assert len(before) == 2
+
+    with backup.restored(make_backup(), KEY) as engine:
+        assert rows(engine)["category_budgets"] == before
 
 
 def test_check_shows_a_summary_to_compare_with_the_app(

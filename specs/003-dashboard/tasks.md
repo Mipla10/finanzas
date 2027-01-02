@@ -227,7 +227,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     misma rechaza lo que no tenga sentido, aunque el código se equivoque.
   - **Commit:** `feat(003): T10 tabla de topes`
 
-- [ ] **T11 · Tus datos no cambian, y los topes se respaldan**
+- [x] **T11 · Tus datos no cambian, y los topes se respaldan**
   - **Cubre:** RNF-7 · Plan §2.4, §7, R-1
   - **Depende de:** T10
   - **Tests primero:**
