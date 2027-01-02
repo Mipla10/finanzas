@@ -40,6 +40,8 @@ ENDPOINTS = {
     ("delete", "/sessions"),
     ("get", "/reports/{month}"),  # 003 T18
     ("get", "/reports/{month}/categories/{category_id}"),  # 003 T19
+    ("put", "/categories/{category_id}/budget"),  # 003 T20
+    ("delete", "/categories/{category_id}/budget"),
 }
 
 # Sin sesión: comprobar que está vivo y entrar.
@@ -72,7 +74,7 @@ def operations(openapi: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]
 
 def test_lists_exactly_the_endpoints_of_the_plans(openapi: dict[str, Any]) -> None:
     assert set(operations(openapi)) == ENDPOINTS
-    assert len(ENDPOINTS) == 29
+    assert len(ENDPOINTS) == 31
 
 
 @pytest.mark.parametrize("endpoint", sorted(ENDPOINTS))

@@ -372,7 +372,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
   - **En simple:** otra ventanilla, para preguntar por una sola categoría.
   - **Commit:** `feat(003): T19 ruta del detalle de categoría`
 
-- [ ] **T20 · Rutas para poner y quitar topes**
+- [x] **T20 · Rutas para poner y quitar topes**
   - **Cubre:** RF-11, CL-26 · Plan §4, §4.4
   - **Depende de:** T18
   - **Tests primero:** `tests/integration/test_budgets_api.py`:

@@ -328,19 +328,6 @@ NOT_REACHABLE_VIA_API = {
     "http_error": "respaldo para códigos HTTP sin traducción",
 }
 
-# El núcleo ya los usa, pero su ruta llega en la fase 2 de la spec 003 (T20).
-WAITING_FOR_ROUTE = {
-    "budget_only_for_expense": "/categories/{category_id}/budget",
-}
-
-
-def test_waiting_codes_leave_the_list_when_their_route_exists() -> None:
-    """Al crear la ruta, esto falla: se quita el código y se provoca por la API."""
-    settings = Settings(_env_file=None, app_password=PASSWORD, app_env="local")
-    existing = set(create_app(settings).openapi()["paths"])
-    assert API_PREFIX + "/movements" in existing  # la comprobación mira donde debe
-    assert existing.isdisjoint(API_PREFIX + p for p in WAITING_FOR_ROUTE.values())
-
 
 def test_walk_every_error_and_warning_through_the_api(client: TestClient) -> None:
     """Provoca cada error y advertencia posibles por la API real (hoy: 23/11/2026).
@@ -450,6 +437,8 @@ def test_walk_every_error_and_warning_through_the_api(client: TestClient) -> Non
     # Reportes (003)
     call("GET", "/reports/2026-13", 422)
     call("GET", "/reports/2026-12", 422)  # el mes que viene
+    budget = {"amount_cents": 100}
+    call("PUT", f"/categories/{salary}/budget", 422, json=budget)
 
     # Formato y HTTP
     call("POST", "/accounts", 422, json={"name": 1, "type": "bank"})
@@ -475,5 +464,4 @@ def test_walk_every_error_and_warning_through_the_api(client: TestClient) -> Non
     call("POST", "/session", 429, json={"password": "otra"})
 
     expected = set(messages.MESSAGES) - set(NOT_REACHABLE_VIA_API) - {"internal"}
-    expected -= set(WAITING_FOR_ROUTE)
     assert seen >= expected, sorted(expected - seen)
