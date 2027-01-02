@@ -257,7 +257,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     y los recibos viejos no cambian.
   - **Commit:** `feat(003): T12 poner y quitar topes`
 
-- [ ] **T13 · Archivar y borrar una categoría con tope**
+- [x] **T13 · Archivar y borrar una categoría con tope**
   - **Cubre:** RF-11, CL-30, CL-31, CL-32 · Plan §2.3
     (`services/categories.py`)
   - **Depende de:** T12

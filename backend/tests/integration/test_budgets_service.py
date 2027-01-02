@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from finanzas.db.models import Category, CategoryBudget, User
+from finanzas.db.models import Category, CategoryBudget, Movement, User
 from finanzas.db.repositories import budgets as repo
 from finanzas.domain.budgets import budget_in
 from finanzas.domain.categories import CategoryKind
@@ -17,6 +17,7 @@ from finanzas.domain.dates import FixedClock
 from finanzas.domain.errors import Conflict, DomainError, InvalidData, NotFound
 from finanzas.domain.months import Month
 from finanzas.services import budgets as service
+from finanzas.services import categories as categories_service
 
 JAN, FEB, MAR, APR, DEC = (Month(2027, n) for n in (1, 2, 3, 4, 12))
 MakeCategory = Callable[..., Category]
@@ -193,3 +194,87 @@ def test_each_operation_is_a_single_transaction(
     assert len(commits) == 1
     service.remove_budget(db_session, owner_a.id, clock, food.id)
     assert len(commits) == 2
+
+
+# --- T13: archivar y borrar la categoría ---
+
+
+def test_s003_cl_30_archived_in_march_it_ends_with_the_month(
+    db_session: Session, owner_a: User, clock: FixedClock, food: Category, go_to: GoTo
+) -> None:
+    service.set_budget(db_session, owner_a.id, clock, food.id, 400)
+    go_to(MAR)
+    categories_service.archive_category(db_session, owner_a.id, clock, food.id)
+    assert in_force(db_session, food, JAN, MAR, APR, DEC) == [400, 400, None, None]
+
+
+def test_unarchiving_does_not_bring_it_back(
+    db_session: Session, owner_a: User, clock: FixedClock, food: Category, go_to: GoTo
+) -> None:
+    service.set_budget(db_session, owner_a.id, clock, food.id, 400)
+    categories_service.archive_category(db_session, owner_a.id, clock, food.id)
+    categories_service.unarchive_category(db_session, owner_a.id, food.id)
+    assert in_force(db_session, food, JAN, FEB) == [400, None]
+    # Archivarla otra vez el mismo mes reemplaza la fila, no choca con ella.
+    categories_service.archive_category(db_session, owner_a.id, clock, food.id)
+    assert rows(db_session) == [(JAN.first_day, 400), (FEB.first_day, None)]
+
+
+def test_s003_cl_31_a_new_budget_after_unarchiving_also_rules_in_april(
+    db_session: Session, owner_a: User, clock: FixedClock, food: Category, go_to: GoTo
+) -> None:
+    service.set_budget(db_session, owner_a.id, clock, food.id, 400)
+    go_to(MAR)
+    categories_service.archive_category(db_session, owner_a.id, clock, food.id)
+    categories_service.unarchive_category(db_session, owner_a.id, food.id)
+    service.set_budget(db_session, owner_a.id, clock, food.id, 250)
+    assert in_force(db_session, food, FEB, MAR, APR, DEC) == [400, 250, 250, 250]
+
+
+def test_s003_cl_32_an_unused_category_is_deleted_with_its_budgets(
+    db_session: Session,
+    owner_a: User,
+    clock: FixedClock,
+    food: Category,
+    make_category: MakeCategory,
+    go_to: GoTo,
+) -> None:
+    other = make_category(owner_a)
+    service.set_budget(db_session, owner_a.id, clock, other.id, 999)
+    service.set_budget(db_session, owner_a.id, clock, food.id, 400)
+    go_to(MAR)
+    service.set_budget(db_session, owner_a.id, clock, food.id, 200)
+    food_id = food.id
+    categories_service.delete_category(db_session, owner_a.id, food_id)
+    assert db_session.get(Category, food_id) is None
+    assert rows(db_session) == [(JAN.first_day, 999)]  # el de la otra sigue
+
+
+def test_a_used_category_keeps_its_budgets_when_deleting_is_rejected(
+    db_session: Session,
+    owner_a: User,
+    clock: FixedClock,
+    food: Category,
+    make_movement: Callable[..., Movement],
+) -> None:
+    make_movement(owner_a, category=food)
+    service.set_budget(db_session, owner_a.id, clock, food.id, 400)
+    expect(
+        Conflict,
+        "category_in_use",
+        None,
+        lambda: categories_service.delete_category(db_session, owner_a.id, food.id),
+    )
+    assert in_force(db_session, food, JAN) == [400]
+
+
+def test_archiving_without_a_budget_creates_no_rows(
+    db_session: Session, owner_a: User, clock: FixedClock, food: Category, go_to: GoTo
+) -> None:
+    categories_service.archive_category(db_session, owner_a.id, clock, food.id)
+    assert rows(db_session) == []
+    categories_service.unarchive_category(db_session, owner_a.id, food.id)
+    service.set_budget(db_session, owner_a.id, clock, food.id, 400)
+    service.remove_budget(db_session, owner_a.id, clock, food.id)
+    categories_service.archive_category(db_session, owner_a.id, clock, food.id)
+    assert rows(db_session) == [(JAN.first_day, None)]  # ya no tenía tope

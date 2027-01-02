@@ -64,3 +64,13 @@ def delete_after(
             CategoryBudget.effective_from > month.first_day,
         )
     )
+
+
+def delete_all(session: Session, owner_id: uuid.UUID, category_id: uuid.UUID) -> None:
+    """Todas las filas de la categoría: solo cuando ella misma se va a borrar."""
+    session.execute(
+        delete(CategoryBudget).where(
+            CategoryBudget.owner_id == owner_id,
+            CategoryBudget.category_id == category_id,
+        )
+    )
