@@ -274,7 +274,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     la borras, se va con ella.
   - **Commit:** `feat(003): T13 topes al archivar y borrar categorías`
 
-- [ ] **T14 · Consultas del reporte**
+- [x] **T14 · Consultas del reporte**
   - **Cubre:** RF-1, RNF-4 · Plan §3.2 (`db/repositories/reports.py`)
   - **Depende de:** T4
   - **Tests primero:** `tests/integration/test_report_queries.py`:
