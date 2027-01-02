@@ -60,7 +60,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
 
 **Rama:** `003-fase-1-calculos`
 
-- [ ] **T1 · El mes como pieza propia**
+- [x] **T1 · El mes como pieza propia**
   - **Cubre:** RF-1, RF-4, CL-38 · Plan §3.1 (`domain/months.py`)
   - **Depende de:** —
   - **Tests primero:** `tests/unit/test_months.py`:
