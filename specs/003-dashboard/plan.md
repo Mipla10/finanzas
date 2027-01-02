@@ -1,7 +1,7 @@
 # Plan 003 — Dashboard y reportes
 
 - **Spec:** [spec.md](spec.md) (aprobada el 2027-01-01)
-- **Estado:** Borrador para revisión
+- **Estado:** Aprobado (2027-01-02)
 - **Fecha:** 2027-01-01
 
 Este documento describe **cómo** se construye la spec 003. Si algo de aquí
@@ -10,7 +10,7 @@ contradice la spec, manda la spec.
 - Sección 1: el plan en lenguaje no técnico.
 - Secciones 2 a 6: base de datos, cálculos, API y web.
 - Secciones 7 a 9: pruebas, publicación y fases.
-- Secciones 10 a 13: decisiones, precisiones por aprobar, riesgos y
+- Secciones 10 a 13: decisiones, precisiones a la spec, riesgos y
   trazabilidad.
 
 **En una frase:** una tabla nueva para los topes, todos los cálculos en
@@ -474,7 +474,9 @@ La base publicada tiene datos reales, así que el orden importa:
 2. Al fusionar, Render aplica la migración al arrancar. Si falla, el núcleo
    nuevo no arranca y la base queda como estaba: PostgreSQL deshace la
    migración completa.
-3. El propietario hace P-1 desde la app.
+3. El propietario hace P-1: una segunda copia, cuyo resumen de `check` debe
+   ser igual al de la primera, salvo el número de la migración. La app no
+   muestra cuántos movimientos hay; ese resumen sí.
 
 **Volver atrás:** el núcleo anterior funciona con la tabla nueva, porque no
 la usa. Basta revertir el código; no hay que deshacer la migración ni
@@ -488,7 +490,7 @@ pantalla que la usa.
 
 ## 9. Fases
 
-El detalle irá en `tasks.md`. Cada fase es una rama, un PR en verde y una
+El detalle está en [tasks.md](tasks.md). Cada fase es una rama, un PR en verde y una
 versión que funciona.
 
 | Fase | Contenido | Qué se nota en el celular |
@@ -514,9 +516,9 @@ versión que funciona.
 
 ---
 
-## 11. Precisiones a la spec, por aprobar
+## 11. Precisiones a la spec
 
-Detalles que la spec no dice y que necesito fijar para programar:
+Detalles que la spec no dice, aprobados el 2027-01-02:
 
 - **A-1. Consejo 4 con promedio cero.** Si nunca gasté en una categoría, no
   hay un hábito con qué comparar: no sale el consejo «más que tu
