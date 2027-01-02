@@ -107,7 +107,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     pasaste», y cuál tope valía en cada mes.
   - **Commit:** `feat(003): T3 tope vigente y estado`
 
-- [ ] **T4 · Meses comparables y promedio**
+- [x] **T4 · Meses comparables y promedio**
   - **Cubre:** RF-2, RF-9, CL-8, CL-9, CL-10, CL-11, CL-12, CL-13 · Plan
     §3.4 (`domain/reports.py`)
   - **Depende de:** T2
