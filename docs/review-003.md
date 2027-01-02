@@ -14,7 +14,7 @@ comprobar una copia está en [deploy.md](deploy.md#copias-de-seguridad).
 
 | # | Qué se revisa | Spec | Tarea | Fecha | Resultado |
 |---|---------------|------|-------|-------|-----------|
-| P-1 | Tras la migración 0006, el saldo total y el número de movimientos son los mismos de antes | RNF-7 | T17 | | |
+| P-1 | Tras la migración 0006, el saldo total y el número de movimientos son los mismos de antes | RNF-7 | T17 | 2027-01-02 | cumple |
 | P-2 | Los gráficos se entienden de un vistazo en el iPhone 16, en tema claro y oscuro | RNF-6 | T58 | | |
 | P-3 | Los consejos describen hechos y montos, sin juzgar ni inventar causas | RF-13 | T58 | | |
 

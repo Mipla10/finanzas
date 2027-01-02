@@ -308,7 +308,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     reglas arman tu reporte.
   - **Commit:** `feat(003): T15 servicio de reportes`
 
-- [ ] **T16 · Copia de seguridad antes de publicar (tú)**
+- [x] **T16 · Copia de seguridad antes de publicar (tú)**
   - **Cubre:** RNF-7 · Plan §8
   - **Depende de:** T11
   - **Tests primero:** no aplica.
@@ -324,7 +324,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     algo sale mal, sabemos exactamente cómo estaba.
   - **Commit:** `docs(003): T16 guía de revisión de la 003`
 
-- [ ] **T17 · Fusionar la fase 1 (tú)**
+- [x] **T17 · Fusionar la fase 1 (tú)**
   - **Cubre:** RNF-7 · Plan §8 · AGENTS.md regla 8
   - **Depende de:** T1 a T16
   - **Tests primero:** no aplica.
