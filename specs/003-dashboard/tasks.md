@@ -403,7 +403,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     cuánto había en cada cuenta.
   - **Commit:** `feat(003): T21 saldos hasta una fecha`
 
-- [ ] **T22 · La fecha en la ruta de saldos**
+- [x] **T22 · La fecha en la ruta de saldos**
   - **Cubre:** RF-15, CL-42 · Plan §4, §4.3
   - **Depende de:** T21
   - **Tests primero:** `tests/integration/test_balances_api.py`:

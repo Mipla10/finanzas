@@ -1,4 +1,4 @@
-"""Esquemas de saldos y comercios (RF-13, RF-16, plan §4.3)."""
+"""Esquemas de saldos y comercios (RF-13, RF-16, 003 RF-15, plan §4.3)."""
 
 import uuid
 
@@ -28,6 +28,12 @@ class BalancesOut(BaseModel):
     accounts: list[AccountBalanceOut]
     groups: list[BankGroupOut]
     total_cents: int  # cada cuenta una sola vez, incluidas las archivadas
+
+
+class PastBalancesOut(BalancesOut):
+    """Los saldos al terminar un día pasado (003 RF-15)."""
+
+    accounts_not_started: int  # empezaron después de ese día: no están en la lista
 
 
 class MerchantOut(BaseModel):
