@@ -416,7 +416,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     dices ninguna, responde como siempre.
   - **Commit:** `feat(003): T22 fecha en la ruta de saldos`
 
-- [ ] **T23 · Nadie ve lo de otro**
+- [x] **T23 · Nadie ve lo de otro**
   - **Cubre:** RNF-4, CL-44 · Plan §7
   - **Depende de:** T19, T20, T22
   - **Tests primero:** `tests/integration/test_isolation.py`:
