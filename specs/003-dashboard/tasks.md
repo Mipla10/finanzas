@@ -142,7 +142,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     días del mes pasado, no con el mes entero.
   - **Commit:** `feat(003): T5 comparación con el mes anterior`
 
-- [ ] **T6 · Resumen y categorías del mes**
+- [x] **T6 · Resumen y categorías del mes**
   - **Cubre:** RF-1, RF-5, RF-6, RF-12, CL-1, CL-2, CL-4, CL-17, CL-19 ·
     Plan §3.1, §4.1 (`domain/reports.py`)
   - **Depende de:** T3, T5
