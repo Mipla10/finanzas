@@ -432,7 +432,7 @@ copia de seguridad, las fusiones y la revisión en el iPhone.
     otro, y el núcleo responde «eso no existe».
   - **Commit:** `test(003): T23 aislamiento de reportes y topes`
 
-- [ ] **T24 · Tres meses con resultados escritos a mano**
+- [x] **T24 · Tres meses con resultados escritos a mano**
   - **Cubre:** RNF-1, RF-8, RF-9, RF-13 · Plan §3.8
   - **Depende de:** T19, T20
   - **Tests primero:** `tests/scenarios/test_reports.py`: registra por la
